@@ -39,8 +39,14 @@ export function saveTheme(theme: Theme): void {
 }
 
 /** The single DOM write for theming: components read CSS custom properties. */
+/** DESIGN_SYSTEM §3.4: the high-contrast mapping is pinned to `data-theme="hc"`
+ *  (the persisted choice keeps the readable `high-contrast` value). */
+export function themeAttribute(theme: Theme): string {
+  return theme === 'high-contrast' ? 'hc' : theme;
+}
+
 export function applyTheme(theme: Theme, root: HTMLElement | null = null): void {
   const el = root ?? (typeof document === 'undefined' ? null : document.documentElement);
   if (!el) return;
-  el.dataset.theme = theme;
+  el.dataset.theme = themeAttribute(theme);
 }

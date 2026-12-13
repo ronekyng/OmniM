@@ -74,7 +74,7 @@ evidence: "n/a (product requirement)"
 | UI-DS-08 | Z-index scale | DESIGN_SYSTEM §7 | `check_ui_contracts.py --only zindex` (0) + `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-09 | Icon sizes and stroke, no emoji icons | DESIGN_SYSTEM §8 | `check_ui_contracts.py --only emoji` (0) + single `Icons.tsx` set | G2 | ✅ |
 | UI-DS-10 | Component state matrix complete | DESIGN_SYSTEM §9 | component inventory review | G3 | 📅 |
-| UI-DS-11 | High-contrast accessibility theme | DESIGN_SYSTEM §3.4 | contrast audit | G3 | 📅 |
+| UI-DS-11 | High-contrast accessibility theme | DESIGN_SYSTEM §3.4 | the third mapping `data-theme="hc"` (the contract value) lives in `globals.css`: black background, white text, `#808080` borders (≥3:1), `#4fc3f7` accent (≥4.5:1), a 2 px white focus ring with a 1 px black inner ring and all shadow tokens `none`; the contrast audit is `e2e/highContrast.spec.ts` (in-page WCAG ratios) plus the three-theme CRITICAL pairs in `e2e/theme.spec.ts`; the theme button cycles and persists `omnim.theme`, and `prefers-contrast: more` auto-applies | G3 | ✅ |
 | UI-DS-12 | Per-theme viewport token set | DESIGN_SYSTEM §10 | tokens + theme e2e · viewport token layer defined in both themes (`globals.css` viewport §) + named viewport territory; `theme.spec` live-switch/AA contrast | G2 | ✅ |
 
 ## 5. Register: INT — Interaction and Command Model
@@ -147,7 +147,7 @@ evidence: "n/a (product requirement)"
 | UI-I18N-04 | Locale-aware numbers/dates/units | I18N_L10N §5 | format fixtures · 3-decimal coordinates / grouped counts / short dates / clock / angle formatters + fixtures; panel consumption rolling in | G2 | ✅ |
 | UI-I18N-05 | Pseudo-localization passes | I18N_L10N §6 | pseudo-locale screenshots | G3 | 📅 |
 | UI-I18N-06 | Key convention and unused-key detection | I18N_L10N §7 | key lint `scripts/check_i18n_keys.py` (wired into `test-all.sh`): missing-key and zh/en parity hard gates with 0 violations (plural categories exempted per language); unused keys reported per version (3 currently, removed one minor version later); duplicate values report 51 groups (same-label panels are the per-domain keys the structure rule asks for); legacy key prefixes (panel/assy/layer/quick/domain/left/nav/library/mat/grid/feature/avail/catp/toolbar/viewer/pick/crumb/storey) remain a recorded deviation in CODE_DEVIATIONS §7.14, full rename tracked as a separate batch → 🔀 | G3 | 🔀 |
-| UI-I18N-07 | RTL structural readiness | I18N_L10N §8 | logical-property scan | G3 | 📅 |
+| UI-I18N-07 | RTL structural readiness | I18N_L10N §8 | logical-property scan `check_ui_contracts.py --rtl`: physical layout properties **64→0** (margin/padding/border left/right → inline-start/end, left/right → inset-inline-start/end, text-align left/right → start/end), with the metric guarded by `--baseline`; still outstanding: the `data-dir` mirroring hook for directional icons and numeric bidi isolation (RTL is out of scope this round) → 🔀 | G3 | 🔀 |
 
 ## 10. Register: PRF — Performance
 

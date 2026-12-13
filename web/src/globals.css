@@ -321,7 +321,7 @@
 /* High-contrast theme (A11Y §8, UI-A11Y-07): black surfaces, white text,
  * saturated accents, 3:1 borders, no shadows. Manual toggle or
  * `prefers-contrast: more` on first launch. */
-:root[data-theme='high-contrast'] {
+:root[data-theme='hc'] {
   color-scheme: dark;
 
   --bg-primary: #000000;

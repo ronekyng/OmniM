@@ -78,7 +78,7 @@ test('high-contrast theme meets the contrast contract', async ({ page }) => {
     };
   });
 
-  expect(audit.theme).toBe('high-contrast');
+  expect(audit.theme).toBe('hc');
 
   const bodyBg = parseColor(audit.bodyBg);
   // Black surfaces, white text (contract rows 2).
@@ -123,7 +123,7 @@ test('prefers-contrast: more auto-applies high contrast without a stored choice'
   await page.goto('/projects');
   await expect
     .poll(async () => page.evaluate(() => document.documentElement.dataset.theme))
-    .toBe('high-contrast');
+    .toBe('hc');
 });
 
 test('an explicit stored choice wins over prefers-contrast: more', async ({ page }) => {

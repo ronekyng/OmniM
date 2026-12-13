@@ -126,7 +126,7 @@ test('theme follows OS, switches without reload, persists, and stays legible', a
   for (const theme of ['light', 'high-contrast', 'dark'] as const) {
     if (theme === 'high-contrast') {
       await page.getByRole('button', { name: 'Switch to high-contrast theme' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'high-contrast');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'hc');
     }
     if (theme === 'dark') {
       await page.getByRole('button', { name: 'Switch to dark theme' }).click();

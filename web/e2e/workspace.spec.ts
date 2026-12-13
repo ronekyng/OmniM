@@ -25,7 +25,7 @@ test('sample project: theme, dock tabs and storey creation', async ({ page }) =>
     .poll(async () => html.getAttribute('data-theme'), { timeout: 5_000 })
     .not.toBe(before);
   const after = await html.getAttribute('data-theme');
-  expect(['light', 'dark', 'high-contrast']).toContain(after);
+  expect(['light', 'dark', 'hc']).toContain(after);
 
   // Left dock: levels live next to grids (IA_SHELL §3.4).
   await page.getByRole('tab', { name: '轴网' }).click();

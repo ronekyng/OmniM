@@ -74,7 +74,7 @@ evidence: "n/a (product requirement)"
 | UI-DS-08 | z-index 分层 | DESIGN_SYSTEM §7 | `check_ui_contracts.py --only zindex`（0）+ `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-09 | 图标尺寸与描边，无 emoji 图标 | DESIGN_SYSTEM §8 | `check_ui_contracts.py --only emoji`（0）+ `Icons.tsx` 单一图标集 | G2 | ✅ |
 | UI-DS-10 | 组件状态矩阵完整 | DESIGN_SYSTEM §9 | 组件清单评审 | G3 | 📅 |
-| UI-DS-11 | 高对比可访问性主题 | DESIGN_SYSTEM §3.4 | 对比度审计 | G3 | 📅 |
+| UI-DS-11 | 高对比可访问性主题 | DESIGN_SYSTEM §3.4 | 第三套映射 `data-theme="hc"`（契约值）落于 `globals.css`：纯黑背景、纯白文本、边框 #808080（≥3:1）、强调 #4fc3f7（≥4.5:1）、2 px 白焦点环 + 1 px 黑内环、阴影令牌全 none；对比度审计见 `e2e/highContrast.spec.ts`（页内 WCAG 计算）与 `e2e/theme.spec.ts`（三主题 CRITICAL 对）；主题按钮循环与持久化 `omnim.theme`，`prefers-contrast: more` 自动应用 | G3 | ✅ |
 | UI-DS-12 | 双主题视口令牌集 | DESIGN_SYSTEM §10 | 令牌+主题 e2e · 视口令牌层在双主题定义（`globals.css` §viewport）+ 标签可命名；`theme.spec` 断言无重载切换/AA 对比度 | G2 | ✅ |
 
 ## 5. 登记：INT — 交互与命令模型
@@ -147,7 +147,7 @@ evidence: "n/a (product requirement)"
 | UI-I18N-04 | 语言环境感知的数字/日期/单位 | I18N_L10N §5 | 格式夹具 · 坐标 3 位小数/分组计数/短日期/时间制/角度格式器 + 夹具；面板消费分批接入中 | G2 | ✅ |
 | UI-I18N-05 | 伪本地化通过 | I18N_L10N §6 | 伪语言截图 | G3 | 📅 |
 | UI-I18N-06 | 键名规范与未使用键检测 | I18N_L10N §7 | 键校验 `scripts/check_i18n_keys.py`（接入 `test-all.sh`）：缺失键与 zh/en 配对硬门禁 0 违规（复数类别按语言豁免）；未使用键逐版本报告（当前 3 个，一个次要版本后移除）；重复值报告 51 组（跨面板同义标签属键结构规则要求的分域键）；键名 legacy 前缀（panel/assy/layer/quick/domain/left/nav/library/mat/grid/feature/avail/catp/toolbar/viewer/pick/crumb/storey）为遗留偏差，登记 CODE_DEVIATIONS §7.14，完整重命名待专门批次 → 🔀 | G3 | 🔀 |
-| UI-I18N-07 | RTL 结构就绪 | I18N_L10N §8 | 逻辑属性扫描 | G3 | 📅 |
+| UI-I18N-07 | RTL 结构就绪 | I18N_L10N §8 | 逻辑属性扫描 `check_ui_contracts.py --rtl`：物理布局属性 **64→0**（margin/padding/border 的 left/right → inline-start/end，left/right → inset-inline-start/end，text-align left/right → start/end），度量入 `--baseline` 防回退；仍未完成：方向性图标的 `data-dir` 镜像钩子与数字 bidi 隔离（RTL 本轮不交付）→ 🔀 | G3 | 🔀 |
 
 ## 10. 登记：PRF — 性能
 

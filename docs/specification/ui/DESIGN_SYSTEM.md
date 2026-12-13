@@ -141,6 +141,16 @@ A third mapping (`data-theme="hc"`) for accessibility, not a brand theme: pure b
 
 Requirement: UI-DS-11, UI-A11Y-07.
 
+| Token | High-contrast value |
+|---|---|
+| `--bg-primary` / `--bg-secondary` | `#000000` |
+| `--text-primary` | `#ffffff` |
+| `--text-secondary` | `#e6e6e6` |
+| `--border` | `#808080` (≥3:1) |
+| `--accent` | `#4fc3f7` (≥4.5:1) |
+| `--focus-ring` / `--focus-ring-inner` | `#ffffff` / `#000000` |
+| `--shadow-*` | `none` |
+
 ## 4. Semantic State Matrix
 
 Every interactive role must define six states. Missing states block component registration.

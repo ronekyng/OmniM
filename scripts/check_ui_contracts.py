@@ -79,6 +79,8 @@ DEBT_BASELINE = {
     "postinstall": 0,
     "object_url_created": 3,
     "object_url_revoked": 3,
+    # I18N_L10N §8 (UI-I18N-07): measured 2026-11-27 after the logical-property pass.
+    "rtl_physical": 0,
 }
 
 
@@ -219,6 +221,26 @@ def _px_off(value: str, scale: set[int]) -> list[float]:
 DANGEROUS_HTML_RE = re.compile(r"dangerouslySetInnerHTML")
 ESCAPING_RE = re.compile(r"replace\(/&/g, '&amp;'\)")
 
+
+# I18N_L10N §8 (UI-I18N-07): no physical left/right layout properties — the
+# layout must not block a future RTL pass.
+PHYSICAL_RE = re.compile(
+    r"(?m)^\s*(?:margin|padding|border)-(?:left|right)\s*:|^\s*(?:left|right)\s*:|text-align\s*:\s*(?:left|right)\b"
+)
+
+
+def check_rtl() -> tuple[list[str], dict[str, int]]:
+    total = 0
+    detail = []
+    for path in iter_files((".css",)):
+        if "tokens" in path.name:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        hits = PHYSICAL_RE.findall(text)
+        if hits:
+            total += len(hits)
+            detail.append(f"{rel(path)}: {len(hits)}")
+    return [], {"rtl_physical": total, "_rtl_detail": detail}  # type: ignore[dict-item]
 
 def check_hardening() -> tuple[list[str], dict[str, int]]:
     """Fail on the contract violations that are machine-checkable:
@@ -460,10 +482,11 @@ def main() -> int:
     parser.add_argument("--errors", action="store_true", help="alias for --only errors")
     parser.add_argument("--spacing", action="store_true", help="alias for --only spacing")
     parser.add_argument("--hardening", action="store_true", help="alias for --only hardening")
+    parser.add_argument("--rtl", action="store_true", help="alias for --only rtl")
     args = parser.parse_args()
 
     wanted = {p.strip() for p in args.only.split(",") if p.strip()}
-    for flag in ("ids", "tokens", "zindex", "emoji", "dialogs", "strings", "keymap", "errors", "spacing", "hardening"):
+    for flag in ("ids", "tokens", "zindex", "emoji", "dialogs", "strings", "keymap", "errors", "spacing", "hardening", "rtl"):
         if getattr(args, flag):
             wanted.add(flag)
     failures: list[str] = []
@@ -487,6 +510,7 @@ def main() -> int:
     run("font_size", check_font_size)
     run("spacing", check_spacing)
     run("hardening", check_hardening)
+    run("rtl", check_rtl)
     run("global_keydown", check_global_keydown)
     run("zindex", check_zindex)
     run("emoji", check_emoji)

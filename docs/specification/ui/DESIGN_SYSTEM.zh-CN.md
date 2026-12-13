@@ -141,6 +141,16 @@ evidence: "n/a (design contract)"
 
 需求：UI-DS-11, UI-A11Y-07。
 
+| 令牌 | 高对比取值 |
+|---|---|
+| `--bg-primary` / `--bg-secondary` | `#000000` |
+| `--text-primary` | `#ffffff` |
+| `--text-secondary` | `#e6e6e6` |
+| `--border` | `#808080`（≥3:1） |
+| `--accent` | `#4fc3f7`（≥4.5:1） |
+| `--focus-ring` / `--focus-ring-inner` | `#ffffff` / `#000000` |
+| `--shadow-*` | `none` |
+
 ## 4. 语义状态矩阵
 
 每个交互角色必须定义六态。缺态将阻止组件注册。
