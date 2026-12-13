@@ -99,6 +99,8 @@ Declaring a non-feature is part of the compatibility contract: users must not di
 | Partial response failure | Operation-level error with retry; no silent partial model |
 | Requirement | UI-CMP-06 |
 
+**Delivered (2026-11-27, UI-CMP-06 ✅):** connectivity monitoring (`shared/connectivity.ts`, zustand): a startup `/api/health` probe failure shows the blocking screen (start-the-service copy + retry), and a successful retry enters the app; a session drop (navigator offline event or a failed probe) shows the persistent "Disconnected — changes may not be saved" banner, disables the title-bar Save/Save-as and the palette Save command, and retries with 1→2→4→8→15→30 s backoff; recovery clears the banner and announces "Connection restored". There is no offline edit queue — no fake saves. Evidence: `e2e/offline.spec.ts`.
+
 Rules: no offline editing queue in this release; the user is told the truth instead of being given a false "saved" state.
 
 ## 7. Test Procedure

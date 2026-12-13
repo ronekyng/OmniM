@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **离线/弱网降级（UI-CMP-06 ✅）与路径穿越测试（UI-SEC-03 ✅）**：联通性监视（启动探测失败→阻断面+重试；掉线→常驻横幅、保存/另存为与命令面板 Save 禁用、1→2→4→8→15→30 s 退避重试；恢复播报）；无离线队列；`e2e/offline.spec.ts`。路径穿越测试补强多级 `..` 与根内符号链接指向根外（unix），既有 canonicalize 防护全数 400 拒绝。
+
 - **CSP 与客户端加固（UI-SEC-04 ✅）**：axum 全响应安全头（契约 CSP、nosniff、no-referrer）；`--hardening` 扫描硬门禁（dangerouslySetInnerHTML 仅限先转义 `&<>` 的控制台高亮、`javascript:` URL 0、post-install 0），对象 URL 3/3 配对报告；CI 增 `npm audit --omit=dev --audit-level=high`，`npm audit fix` 修复 6 个 high（vite/react-router 等 patch 级）后 0 漏洞；`e2e/securityHeaders.spec.ts` 断言响应头。安全域 🔀 2/5。
 
 - **`?` 上下文帮助（UI-TLM-06 ✅）**：左/右停靠、底面板、视口、标题栏加 `data-help` 标记，聚焦时按 `?` 经 `role=status` 播报区域说明（`help.context.*`）；命令面板内 `?` 解释聚焦命令，禁用命令给出原因（撤销/重做/删除/全选），可用命令播报「命令名（作用域）」；输入框内 `?` 不劫持；`e2e/contextHelp.spec.ts` 3 用例；TLM-06 收口 ✅，遥测与支持 2/6。

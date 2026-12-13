@@ -7,10 +7,12 @@ import { ToastProvider } from './shared/toast';
 import { ConfirmProvider } from './app/components/ConfirmDialog';
 import { ErrorBoundary } from './app/components/ErrorBoundary';
 import { installLogCapture } from './shared/diagnostics';
+import { startConnectivity } from './shared/connectivity';
 import './globals.css';
 import './styles.css';
 
 installLogCapture();
+startConnectivity();
 
 const queryClient = new QueryClient({
   defaultOptions: {

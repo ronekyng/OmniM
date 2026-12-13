@@ -6,6 +6,7 @@ import { saveLabelKey } from '../../shared/saveState';
 import { useDialogFocus } from './useDialogFocus';
 import { IcoInfo, IcoMoon, IcoSun, IcoTarget } from './Icons';
 import { nextTheme } from '../../shared/theme';
+import { useConnectivity } from '../../shared/connectivity';
 import { api } from '../../shared/api';
 import type { ProjectMeta } from '../../shared/types';
 import { notify } from '../../shared/toast';
@@ -19,6 +20,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   const saveState = useAppStore((s) => s.saveState);
   const saveProject = useAppStore((s) => s.saveProject);
   const openSettings = useAppStore((s) => s.openSettings);
+  const online = useConnectivity((s) => s.online);
   const saveProjectAs = useAppStore((s) => s.saveProjectAs);
   const resetLayout = useAppStore((s) => s.resetLayout);
   const theme = useAppStore((s) => s.theme);
@@ -137,10 +139,10 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
         >
           {theme === 'dark' ? <IcoSun /> : theme === 'light' ? <IcoMoon /> : <IcoTarget />}
         </button>
-        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving'} title={t('shell.action.save_shortcut')}>
+        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online} title={!online ? t('offline.save_disabled') : t('shell.action.save_shortcut')}>
           {t('shell.action.save')}
         </button>
-        <button type="button" onClick={() => setSaveAsOpen(true)}>{t('shell.action.save_as')}</button>
+        <button type="button" onClick={() => setSaveAsOpen(true)} disabled={!online}>{t('shell.action.save_as')}</button>
         <button
           type="button"
           onClick={() => openSettings('general')}

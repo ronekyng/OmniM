@@ -4869,3 +4869,37 @@ textarea:focus-visible,
 .settings-path { word-break: break-all; font-family: var(--font-mono); font-size: var(--fs-xs); }
 .settings-actions { display: flex; gap: var(--sp-4); align-items: center; }
 .settings-link { color: var(--accent); }
+
+/* COMPATIBILITY §6 (UI-CMP-06): network degradation surfaces. */
+.offline-banner {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: var(--z-toast);
+  padding: var(--sp-2) var(--sp-6);
+  background: var(--danger-surface-strong);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--danger-text);
+  text-align: center;
+  font-size: var(--fs-sm);
+}
+.service-blocked {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: var(--sp-10);
+  text-align: center;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.service-blocked button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  padding: var(--sp-2) var(--sp-6);
+  cursor: pointer;
+}

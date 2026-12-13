@@ -10,6 +10,7 @@ import { creationReducer, initialCreationState, type CreationAction, type Creati
 import { DEFAULT_LAYOUT, loadLayout, resetLayout as resetPersistedLayout, saveLayout } from '../../shared/layout';
 import { beginSave, initialSaveState, markDirty as markDirtyState, saveFailed, saveSucceeded, type SaveState } from '../../shared/saveState';
 import { notify } from '../../shared/toast';
+import { useConnectivity } from '../../shared/connectivity';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../../shared/theme';
 
 export type AppState = {
@@ -208,6 +209,8 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     markDirty: () => set((s) => ({ saveState: markDirtyState(s.saveState) })),
     saveProject: async () => {
       if (get().saveState.status === 'saving') return false;
+      // COMPATIBILITY §6: never claim a save while disconnected.
+      if (!useConnectivity.getState().online) return false;
       set((s) => ({ saveState: beginSave(s.saveState) }));
       try {
         await api.saveProject();

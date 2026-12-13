@@ -12,6 +12,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { useConfirm } from './components/ConfirmDialog';
 import { usePaletteStore } from './store/paletteStore';
 import { SecurityBanner } from './components/SecurityBanner';
+import { useConnectivity, probeService } from '../shared/connectivity';
 import { SettingsDialog } from './components/SettingsDialog';
 import { downloadDiagnostics } from '../shared/diagnostics';
 import { shouldWarnBeforeUnload } from '../shared/saveState';
@@ -152,6 +153,14 @@ export function App() {
     return walk(tree);
   }, [activeStoreyId, tree]);
   const [helpOpen, setHelpOpen] = useState(false);
+  const online = useConnectivity((s) => s.online);
+  const serviceDown = useConnectivity((s) => s.serviceDown);
+  const setOnline = useConnectivity((s) => s.setOnline);
+  const wasOnline = useRef(true);
+  useEffect(() => {
+    if (online && !wasOnline.current) toast.success(t('offline.reconnected'));
+    wasOnline.current = online;
+  }, [online, toast, t]);
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const openSettings = useAppStore((s) => s.openSettings);
   const closeSettings = useAppStore((s) => s.closeSettings);
@@ -455,6 +464,7 @@ export function App() {
     help: () => setHelpOpen(true),
     // UI-TLM-06 / UI-SEC-01: one settings surface hosts general, security and
     // about (versions, GPU, license, release notes).
+    online,
     settings: () => openSettings('general'),
     about: () => openSettings('about'),
     exportDiagnostics: () => {
@@ -467,6 +477,27 @@ export function App() {
     },
   });
 
+
+  if (serviceDown) {
+    // COMPATIBILITY §6: blocking screen when the local service is unreachable
+    // at startup — state it plainly and offer a retry.
+    return (
+      <div className="service-blocked" role="alert" data-testid="service-blocked">
+        <h1>{t('offline.blocked.title')}</h1>
+        <p>{t('offline.blocked.body')}</p>
+        <button
+          type="button"
+          onClick={() => {
+            void probeService().then((ok) => {
+              if (ok) setOnline(true);
+            });
+          }}
+        >
+          {t('offline.blocked.retry')}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <ErrorBoundary scope="Workspace" resetKey={location.pathname}>
@@ -589,6 +620,11 @@ export function App() {
     </Routes>
     <ToastContainer />
     <SecurityBanner />
+    {!online && (
+      <div className="offline-banner" role="status" data-testid="offline-banner">
+        {t('offline.banner')}
+      </div>
+    )}
     <SettingsDialog
       open={settingsOpen !== null}
       initialTab={settingsOpen ?? 'general'}

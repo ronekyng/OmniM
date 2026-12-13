@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Offline/degraded network (UI-CMP-06 ✅) and path-traversal tests (UI-SEC-03 ✅)**: connectivity monitoring (startup probe failure → blocking screen + retry; session drop → persistent banner, Save/Save-as and palette Save disabled, 1→2→4→8→15→30 s backoff retry; recovery announced); no offline queue; `e2e/offline.spec.ts`. Path-traversal tests now cover multi-level `..` and an in-root symlink pointing outside (unix); the existing canonicalise guard rejects them all with 400.
+
 - **CSP and client hardening (UI-SEC-04 ✅)**: axum security headers on every response (contract CSP, nosniff, no-referrer); `--hardening` scan hard-gates (dangerouslySetInnerHTML only in the `&<>`-escaping console highlighter, `javascript:` URLs 0, post-install 0) and reports object-URL pairing 3/3; CI gains `npm audit --omit=dev --audit-level=high`, and `npm audit fix` clears six high advisories (vite/react-router patch-level) to 0; `e2e/securityHeaders.spec.ts` asserts the headers. Security domain 🔀 2/5.
 
 - **`?` context help (UI-TLM-06 ✅)**: the left/right docks, bottom panel, viewport and title bar carry `data-help` markers; pressing `?` while focused announces the region description via `role=status` (`help.context.*`); in the palette, `?` explains the focused command — disabled commands give the reason (undo/redo/delete/select-all), enabled ones announce "title (scope)"; `?` in text fields is not hijacked; `e2e/contextHelp.spec.ts` with 3 cases; TLM-06 closed ✅, telemetry & support 2/6.

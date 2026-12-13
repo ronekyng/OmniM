@@ -212,6 +212,34 @@ async fn path_traversal_and_save_as_outside_the_root_are_rejected() {
     assert_eq!(status, 400);
     assert!(!outside.exists());
 
+    // Multi-level traversal is rejected the same way.
+    let (status, _) = post(
+        port,
+        "/api/project/open",
+        serde_json::json!({ "path": "sub/../../escape.omnim" }),
+    )
+    .await;
+    assert_eq!(status, 400);
+
+    #[cfg(unix)]
+    {
+        // UI-SEC-03: a symlink inside the root that points outside must not be
+        // followed (the final component is canonicalised too).
+        let secret = std::env::temp_dir().join(format!("omnim-secret-{}.omnim", std::process::id()));
+        std::fs::write(&secret, "{}").unwrap();
+        let link = dir.join("link.omnim");
+        std::os::unix::fs::symlink(&secret, &link).unwrap();
+        let (status, _) = post(
+            port,
+            "/api/project/open",
+            serde_json::json!({ "path": link.to_string_lossy() }),
+        )
+        .await;
+        assert_eq!(status, 400);
+        std::fs::remove_file(&link).ok();
+        std::fs::remove_file(&secret).ok();
+    }
+
     // A path is also rejected when it is not a project file.
     let (status, _) = post(
         port,

@@ -171,7 +171,7 @@ evidence: "n/a (product requirement)"
 | UI-CMP-03 | DPI and zoom matrix | COMPATIBILITY §4 | screenshot matrix | G3 | 📅 |
 | UI-CMP-04 | 3D mouse support or explicit exclusion | COMPATIBILITY §5 | decision record | G3 | 📅 |
 | UI-CMP-05 | Usable from 1280×720 | COMPATIBILITY §4.2 | minimum-size walkthrough · 1280×720 keeps the full docked layout usable (`e2e/narrow.spec` CMP-05 block) | G2 | ✅ |
-| UI-CMP-06 | Offline/weak-network degradation | COMPATIBILITY §6 | offline banner test | G3 | 📅 |
+| UI-CMP-06 | Offline/weak-network degradation | COMPATIBILITY §6 | offline-banner test `e2e/offline.spec.ts`: aborting `/api/**` at startup shows the blocking screen (start-the-local-service copy + retry), and retrying after recovery returns to the project home; a session drop (`setOffline(true)`) shows the persistent "Disconnected — changes may not be saved" banner, disables the title-bar Save/Save-as and the palette Save command; recovery clears the banner and re-enables saving; there is no offline edit queue | G3 | ✅ |
 
 ## 12. Register: SEC — Security and Privacy
 
@@ -179,7 +179,7 @@ evidence: "n/a (product requirement)"
 |---|---|---|---|---|---|
 | UI-SEC-01 | Local-only disclosure when unauthenticated | SECURITY_PRIVACY §2 | copy review `e2e/securityNotice.spec.ts`: first-launch banner (unauthenticated local service, dismissible and persisted) plus a permanent warning without a dismiss button when the binding is non-loopback; the settings Security tab lists bind address/authentication (none, local only)/data directory and offers Copy diagnostics summary (clipboard asserted) plus export; the About tab repeats bind/auth/data dir; server `/api/system` (host/port/loopback/auth/data_dir); the shell exposes no share-link/invite/publish actions | G3 | ✅ |
 | UI-SEC-02 | Permission-gated commands, hidden not erroring | SECURITY_PRIVACY §3 | role matrix test | G3 | 📅 |
-| UI-SEC-03 | Project open restricted to allowed roots | SECURITY_PRIVACY §4 | traversal test | G3 | 📅 |
+| UI-SEC-03 | Project open restricted to allowed roots | SECURITY_PRIVACY §4 | path-traversal tests `crates/server/tests/projects.rs`: `../escape.omnim`, multi-level `sub/../../escape.omnim`, absolute paths outside the root, non-`.omnim` extensions and a symlink inside the root pointing outside (unix case) are all rejected with 400 and the outside file is never created; `resolve_project_path` canonicalises both the parent and the final component (symlink-escape guard) | G3 | ✅ |
 | UI-SEC-04 | CSP and no untrusted HTML | SECURITY_PRIVACY §5 | response-header e2e `e2e/securityHeaders.spec.ts` (CSP `default-src 'self'; script-src 'self'`, nosniff, no-referrer); code scan `check_ui_contracts.py --hardening` (hard gate): dangerouslySetInnerHTML only in files that escape `&<>` first (console highlighter, 1 use), `javascript:` URLs 0, post-install scripts 0; object URL create/revoke paired 3/3 (report); the lockfile `web/package-lock.json` is committed; CI runs `npm audit --omit=dev --audit-level=high`, and dependency fixes bring it to 0 vulnerabilities | G3 | ✅ |
 | UI-SEC-05 | Opt-in telemetry, no PII | SECURITY_PRIVACY §6 | consent + payload audit | G3 | 📅 |
 

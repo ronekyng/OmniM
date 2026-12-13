@@ -40,6 +40,8 @@ export function buildWorkspaceCommands(ctx: {
   create: (objectType: 'storey' | 'door') => void;
   describeScene: () => void;
   exportDiagnostics: () => void;
+  /** COMPATIBILITY §6 (UI-CMP-06): saves are disabled while disconnected. */
+  online: boolean;
   settings: () => void;
   about: () => void;
   navigate: (to: NavTarget) => void;
@@ -60,7 +62,7 @@ export function buildWorkspaceCommands(ctx: {
     },
   });
   return [
-    { id: 'file.save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', run: ctx.save },
+    { id: 'file.save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', disabled: !ctx.online, run: ctx.save },
     { id: 'edit.undo', descriptionKey: 'help.command.undo_disabled', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', disabled: !ctx.canUndo, run: ctx.undo },
     { id: 'edit.redo', descriptionKey: 'help.command.redo_disabled', title: 'Redo', shortcut: 'Ctrl/Cmd+Shift+Z', scope: 'Global', disabled: !ctx.canRedo, run: ctx.redo },
     { id: 'edit.delete', descriptionKey: 'help.command.delete_disabled', title: 'Delete selected objects', shortcut: 'Delete', scope: 'Global', disabled: ctx.selectionCount === 0, run: ctx.delete },
