@@ -8,7 +8,7 @@ test.use({ locale: 'zh-CN' });
 
 test('creation forms show unit suffixes on numeric inputs', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Storey: the elevation input carries the m suffix.
@@ -17,7 +17,7 @@ test('creation forms show unit suffixes on numeric inputs', async ({ page }) => 
   await page.keyboard.press('Enter');
   const panel = page.locator('.create-panel');
   await expect(panel).toBeVisible();
-  const elevation = panel.getByLabel('Elevation');
+  const elevation = panel.getByLabel(/Elevation|标高/);
   await expect(elevation.locator('xpath=following-sibling::span[@class="field-unit"][1]')).toHaveText('m');
 
   // Door fields need a host wall — create one through the API first.
@@ -30,7 +30,7 @@ test('creation forms show unit suffixes on numeric inputs', async ({ page }) => 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '门', exact: true }).click();
   await expect(panel).toBeVisible();
-  for (const label of ['Opening width', 'Opening height', 'Horizontal offset', 'Vertical offset']) {
+  for (const label of [/洞口宽度/, /洞口高度/, /水平偏移/, /垂直偏移/]) {
     const field = panel.getByLabel(label);
     await expect(field.locator('xpath=following-sibling::span[@class="field-unit"][1]')).toHaveText('m');
   }

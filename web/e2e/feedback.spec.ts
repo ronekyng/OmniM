@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
 test('panel crash is contained; toasts obey timing and placement', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('omnim.crashTest', 'panel'));
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Panel crash caught in place inside the bottom dock.

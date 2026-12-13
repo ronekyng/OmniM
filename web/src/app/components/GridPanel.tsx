@@ -262,7 +262,7 @@ export function GridPanel() {
         <label>
           <span>{t('grid.f.label')}</span>
           <input
-            placeholder="A / 1"
+            placeholder={t('create.grid.a_1')}
             value={draft.label}
             onChange={(e) => setDraft({ ...draft, label: e.target.value })}
           />

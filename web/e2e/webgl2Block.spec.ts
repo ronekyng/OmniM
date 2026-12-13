@@ -18,7 +18,7 @@ test('missing WebGL2 blocks the viewport with diagnostics', async ({ page }) => 
   });
 
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
 
   const blocked = page.getByTestId('webgl2-blocked');
   await expect(blocked).toBeVisible({ timeout: 20_000 });
@@ -40,7 +40,7 @@ test('missing WebGL2 blocks the viewport with diagnostics', async ({ page }) => 
 
 test('a present WebGL2 context builds the scene', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('webgl2-blocked')).toHaveCount(0);
   await expect(page.locator('.three-viewer canvas').first()).toBeVisible({ timeout: 20_000 });

@@ -1,4 +1,5 @@
 import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '../../shared/i18n';
 
 type Props = {
   children: ReactNode;
@@ -49,22 +50,22 @@ export class ErrorBoundary extends Component<Props, State> {
     const scope = this.props.scope ?? 'This panel';
     return (
       <div className="error-boundary" role="alert">
-        <h3 ref={this.headingRef} tabIndex={-1}>{scope} crashed</h3>
-        <p>The rest of the workspace is still usable. Retry to remount this area.</p>
+        <h3 ref={this.headingRef} tabIndex={-1}>{scope} {t('shell.error.crashed')}</h3>
+        <p>{t('shell.error.still_usable')}</p>
         <p className="error-boundary-code">
           {error.name}: {error.message}
         </p>
         <div className="confirm-actions">
           <button type="button" onClick={this.retry}>
-            Retry
+            {t('shell.error.retry')}
           </button>
           <button type="button" onClick={() => window.location.reload()}>
-            Reload app
+            {t('shell.error.reload')}
           </button>
         </div>
         {info && (
           <details>
-            <summary>Details</summary>
+            <summary>{t('shell.error.details')}</summary>
             <pre>{info}</pre>
           </details>
         )}

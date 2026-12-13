@@ -29,14 +29,14 @@ async function measure(page: Page): Promise<Report> {
     return paints.find((p) => p.name === 'first-contentful-paint')?.startTime ?? NaN;
   });
   const clickAt = Date.now();
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await page.locator('.title-bar').waitFor({ timeout: 20_000 });
   report.shell_ready_ms = Date.now() - clickAt;
   report.workspace_mount_ms = Date.now() - t0;
 
   // Interaction latencies (PRF-02 budgets live in §3.2; recording only).
   const tSel = Date.now();
-  await page.getByRole('tree', { name: 'Object tree' }).getByRole('treeitem').first().click();
+  await page.getByRole('tree', { name: /Object tree|对象树/ }).getByRole('treeitem').first().click();
   await page.locator('.properties-panel').first().waitFor({ timeout: 10_000 });
   report.props_render_ms = Date.now() - tSel;
 
@@ -73,7 +73,7 @@ async function measure(page: Page): Promise<Report> {
     setTimeout(() => resolve(performance.now() - t0), 10_000);
   }));
   const tPal = Date.now();
-  await page.getByRole('dialog', { name: 'Command palette' }).waitFor({ timeout: 10_000 });
+  await page.getByRole('dialog', { name: /Command palette|命令面板/ }).waitFor({ timeout: 10_000 });
   report.palette_visible_ms = Date.now() - tPal;
   await page.keyboard.press('Escape');
 
@@ -86,7 +86,7 @@ async function measure(page: Page): Promise<Report> {
   if (await leave.isVisible().catch(() => false)) await leave.click();
   await page.waitForURL('**/projects', { timeout: 15_000 }).catch(() => {});
   const t2 = Date.now();
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await page.locator('.title-bar').waitFor({ timeout: 20_000 });
   report.reopen_ms = Date.now() - t2;
   return report;
@@ -111,9 +111,9 @@ test('PRF-01/02 fixture: records FCP + shell/interaction timings', async ({ page
 test('PRF-03/04 fixture: frame-time vs object count + idle CPU sampling', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('application', { name: '3D viewport' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('application', { name: /3D viewport|3D 视口/ })).toBeVisible({ timeout: 10_000 });
 
   const sampleFps = await page.evaluate(() => new Promise<number>((resolve) => {
     let n = 0;
@@ -131,7 +131,7 @@ test('PRF-03/04 fixture: frame-time vs object count + idle CPU sampling', async 
   void resp;
   await page.reload();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('application', { name: '3D viewport' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('application', { name: /3D viewport|3D 视口/ })).toBeVisible({ timeout: 10_000 });
   const scaledFps = await page.evaluate(() => new Promise<number>((resolve) => {
     let n = 0;
     const t0 = performance.now();

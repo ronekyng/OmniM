@@ -12,9 +12,9 @@ test.describe('reduced motion: reduce', () => {
 
   test('decorative animations stop', async ({ page }) => {
     await page.goto('/projects');
-    await page.getByRole('button', { name: /Open sample project/ }).click();
+    await page.locator('.sample-button').click();
     await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('tree', { name: 'Object tree' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('tree', { name: /Object tree|对象树/ })).toBeVisible({ timeout: 20_000 });
 
     const animationOf = (selector: string) =>
       page.locator(selector).first().evaluate((el) => getComputedStyle(el).animationName);
@@ -27,7 +27,7 @@ test.describe('reduced motion: reduce', () => {
     }
 
     // AI chat typing dots off.
-    await page.getByRole('button', { name: /Open sample project/ }).click();
+    await page.locator('.sample-button').click();
     await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
     const dot = page.locator('.aichat-dot').first();
     if (await dot.isVisible().catch(() => false)) {
@@ -53,7 +53,7 @@ test.describe('reduced motion: control', () => {
 
   test('decorative animations still run without the preference', async ({ page }) => {
     await page.goto('/projects');
-    await page.getByRole('button', { name: /Open sample project/ }).click();
+    await page.locator('.sample-button').click();
     await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1000);
     const toast = page.locator('.toast-item').first();

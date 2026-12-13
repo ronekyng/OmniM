@@ -222,7 +222,7 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
     <div className="domain-panel">
       <div className="domain-panel-header">
         <span>{(() => { const k = DOMAIN_LABEL_KEYS[domain]; return k ? t(k as never) : domain; })()}</span>
-        <button className="icon-btn" onClick={() => setOpen(domain, false)} title="Close"><IcoClose /></button>
+        <button className="icon-btn" onClick={() => setOpen(domain, false)} title={t('shell.domain.close')}><IcoClose /></button>
       </div>
 
       {/* Quick-create buttons */}
@@ -252,14 +252,14 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
         </label>
         <div className="domain-panel-list">
           {loading && showSkeleton && (
-            <div aria-busy="true" aria-label="Loading components">
+            <div aria-busy="true" aria-label={t('shell.domain.loading_components')}>
               <SkeletonLines count={4} />
             </div>
           )}
           {error && (
             <div className="panel-state panel-state--error" role="alert">
               <p>{error}</p>
-              <button type="button" onClick={() => setReloadKey((n) => n + 1)}>Retry</button>
+              <button type="button" onClick={() => setReloadKey((n) => n + 1)}>{t('shell.domain.retry')}</button>
             </div>
           )}
           {!loading && !error && filtered.length === 0 && (
@@ -340,7 +340,7 @@ function SelectedJointsSection() {
         <div className="panel-state">{t('panel.domain.joints_none')}</div>
       )}
       {joints !== null && joints.length > 0 && (
-        <div className="domain-panel-list" role="list" aria-label="Motion joints">
+        <div className="domain-panel-list" role="list" aria-label={t('shell.domain.motion_joints')}>
           {joints.map((j) => (
             <div className="domain-panel-item" role="listitem" key={j.id}>
               <div className="domain-panel-item-info">
@@ -409,7 +409,7 @@ function OpeningsScheduleSection() {
         <div className="panel-state">{t('panel.domain.schedule_none')}</div>
       )}
       {rows !== null && rows.length > 0 && (
-        <div className="domain-panel-list" role="table" aria-label="Openings schedule">
+        <div className="domain-panel-list" role="table" aria-label={t('shell.domain.openings_schedule')}>
           <div className="schedule-row schedule-row-head" role="row">
             <span role="columnheader">{t('panel.domain.col_type')}</span>
             <span role="columnheader">{t('panel.domain.col_size')}</span>

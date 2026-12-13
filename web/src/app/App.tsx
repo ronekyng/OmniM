@@ -158,7 +158,7 @@ export function App() {
   const setOnline = useConnectivity((s) => s.setOnline);
   const wasOnline = useRef(true);
   useEffect(() => {
-    if (online && !wasOnline.current) toast.success(t('offline.reconnected'));
+    if (online && !wasOnline.current) toast.success(t('shell.offline.reconnected'));
     wasOnline.current = online;
   }, [online, toast, t]);
   const settingsOpen = useAppStore((s) => s.settingsOpen);
@@ -296,7 +296,7 @@ export function App() {
           toast.info(t(key as never));
           return;
         }
-        toast.info(t('help.command.generic', {
+        toast.info(t('shell.help_command.generic', {
           title: (document.activeElement as HTMLElement | null)?.getAttribute('aria-label')
             ?? (document.activeElement as HTMLElement | null)?.tagName?.toLowerCase()
             ?? '—',
@@ -469,10 +469,10 @@ export function App() {
     about: () => openSettings('about'),
     exportDiagnostics: () => {
       void downloadDiagnostics()
-        .then(() => toast.success(t('diagnostics.export.done')))
+        .then(() => toast.success(t('shell.diagnostics.export.done')))
         .catch((error: unknown) => {
           console.error('diagnostics export failed', error);
-          toast.error(t('diagnostics.export.failed'));
+          toast.error(t('shell.diagnostics.export.failed'));
         });
     },
   });
@@ -483,8 +483,8 @@ export function App() {
     // at startup — state it plainly and offer a retry.
     return (
       <div className="service-blocked" role="alert" data-testid="service-blocked">
-        <h1>{t('offline.blocked.title')}</h1>
-        <p>{t('offline.blocked.body')}</p>
+        <h1>{t('shell.offline.blocked.title')}</h1>
+        <p>{t('shell.offline.blocked.body')}</p>
         <button
           type="button"
           onClick={() => {
@@ -493,7 +493,7 @@ export function App() {
             });
           }}
         >
-          {t('offline.blocked.retry')}
+          {t('shell.offline.blocked.retry')}
         </button>
       </div>
     );
@@ -535,7 +535,7 @@ export function App() {
             onTogglePanelMode={() => setPanelMode(panelMode === 'floating' ? 'docked' : 'floating')}
           >
             <div className="viewport-area">
-              <div className="viewport-storey-control" title="Storey view">
+              <div className="viewport-storey-control" title={t('shell.viewport.storey_view')}>
                 <StoreyViewSelect />
               </div>
               {/* Fallback mirrors the viewer's application landmass so the
@@ -548,7 +548,7 @@ export function App() {
                     aria-label="3D viewport"
                     className="viewport-loading"
                   >
-                    <span role="status" aria-live="polite">Loading viewport…</span>
+                    <span role="status" aria-live="polite">{t('shell.viewport.viewport_loading')}</span>
                   </div>
                 }
               >
@@ -578,8 +578,8 @@ export function App() {
                   </button>
                   {transformOpen && (
                     <div className="transform-popover">
-                      <button className={transformMode === 'translate' ? 'active' : ''} onClick={() => { setTransformMode(transformMode === 'translate' ? null : 'translate'); setTransformOpen(false); }} title="Move (W)"><IcoMove /></button>
-                      <button className={transformMode === 'rotate' ? 'active' : ''} onClick={() => { setTransformMode(transformMode === 'rotate' ? null : 'rotate'); setTransformOpen(false); }} title="Rotate (E)"><IcoRotate /></button>
+                      <button className={transformMode === 'translate' ? 'active' : ''} onClick={() => { setTransformMode(transformMode === 'translate' ? null : 'translate'); setTransformOpen(false); }} title={t('shell.viewport.move_w')}><IcoMove /></button>
+                      <button className={transformMode === 'rotate' ? 'active' : ''} onClick={() => { setTransformMode(transformMode === 'rotate' ? null : 'rotate'); setTransformOpen(false); }} title={t('shell.viewport.rotate_e')}><IcoRotate /></button>
                     </div>
                   )}
                 </div>
@@ -590,29 +590,29 @@ export function App() {
                   </button>
                   {visualOpen && (
                     <div className="transform-popover">
-                      <button className={visualMode === 'shaded' ? 'active' : ''} onClick={() => { setVisualMode('shaded'); setVisualOpen(false); }} title="Shaded"><IcoShaded /></button>
-                      <button className={visualMode === 'wireframe' ? 'active' : ''} onClick={() => { setVisualMode('wireframe'); setVisualOpen(false); }} title="Wireframe"><IcoWireframe /></button>
-                      <button className={visualMode === 'hidden-line' ? 'active' : ''} onClick={() => { setVisualMode('hidden-line'); setVisualOpen(false); }} title="Hidden Line"><IcoHiddenLine /></button>
-                      <button className={visualMode === 'realistic' ? 'active' : ''} onClick={() => { setVisualMode('realistic'); setVisualOpen(false); }} title="Realistic"><IcoRealistic /></button>
-                      <button className={visualMode === 'x-ray' ? 'active' : ''} onClick={() => { setVisualMode('x-ray'); setVisualOpen(false); }} title="X-Ray"><IcoXray /></button>
+                      <button className={visualMode === 'shaded' ? 'active' : ''} onClick={() => { setVisualMode('shaded'); setVisualOpen(false); }} title={t('shell.viewport.shaded')}><IcoShaded /></button>
+                      <button className={visualMode === 'wireframe' ? 'active' : ''} onClick={() => { setVisualMode('wireframe'); setVisualOpen(false); }} title={t('shell.viewport.wireframe')}><IcoWireframe /></button>
+                      <button className={visualMode === 'hidden-line' ? 'active' : ''} onClick={() => { setVisualMode('hidden-line'); setVisualOpen(false); }} title={t('shell.viewport.hidden_line')}><IcoHiddenLine /></button>
+                      <button className={visualMode === 'realistic' ? 'active' : ''} onClick={() => { setVisualMode('realistic'); setVisualOpen(false); }} title={t('shell.viewport.realistic')}><IcoRealistic /></button>
+                      <button className={visualMode === 'x-ray' ? 'active' : ''} onClick={() => { setVisualMode('x-ray'); setVisualOpen(false); }} title={t('shell.viewport.x_ray')}><IcoXray /></button>
                     </div>
                   )}
                 </div>
                 <span className="separator" />
-                <button className={measureMode === 'distance' ? 'active' : ''} onClick={() => { setMeasureMode((prev) => prev === 'distance' ? 'none' : 'distance'); viewerRef.current?.clearMeasurements(); }} title="Measure distance"><IcoMeasureDist /></button>
-                <button className={measureMode === 'angle' ? 'active' : ''} onClick={() => { setMeasureMode((prev) => prev === 'angle' ? 'none' : 'angle'); viewerRef.current?.clearMeasurements(); }} title="Measure angle"><IcoMeasureAngle /></button>
-                <button className={measureMode === 'area' ? 'active' : ''} onClick={() => { setMeasureMode((prev) => prev === 'area' ? 'none' : 'area'); viewerRef.current?.clearMeasurements(); }} title="Measure area (right-click to finish)"><IcoMeasureArea /></button>
+                <button className={measureMode === 'distance' ? 'active' : ''} onClick={() => { setMeasureMode((prev) => prev === 'distance' ? 'none' : 'distance'); viewerRef.current?.clearMeasurements(); }} title={t('shell.viewport.measure_distance')}><IcoMeasureDist /></button>
+                <button className={measureMode === 'angle' ? 'active' : ''} onClick={() => { setMeasureMode((prev) => prev === 'angle' ? 'none' : 'angle'); viewerRef.current?.clearMeasurements(); }} title={t('shell.viewport.measure_angle')}><IcoMeasureAngle /></button>
+                <button className={measureMode === 'area' ? 'active' : ''} onClick={() => { setMeasureMode((prev) => prev === 'area' ? 'none' : 'area'); viewerRef.current?.clearMeasurements(); }} title={t('shell.viewport.measure_area_right_click_to_finish')}><IcoMeasureArea /></button>
                 <span className="separator" />
-                <button className={section.enabled ? 'active' : ''} onClick={() => setSection((v) => ({ ...v, enabled: !v.enabled }))} title="Section cut"><IcoSection /></button>
+                <button className={section.enabled ? 'active' : ''} onClick={() => setSection((v) => ({ ...v, enabled: !v.enabled }))} title={t('shell.viewport.section_cut')}><IcoSection /></button>
                 <button onClick={() => viewerRef.current?.fit()} title="Fit view (F)"><IcoFit /></button>
-                <button onClick={() => { viewerRef.current?.home(); }} title="Home view (H)"><IcoHome /></button>
+                <button onClick={() => { viewerRef.current?.home(); }} title={t('shell.viewport.home_view_h')}><IcoHome /></button>
                 <span className="separator" />
-                <button className={!gridVisible ? 'active' : ''} onClick={() => { setGridVisible((v) => !v); viewerRef.current?.toggleGrid(); }} title="Toggle grid (G)"><IcoGrid /></button>
-                <button className={snapSettings.enabled ? 'active' : ''} onClick={() => setSnapSettings((prev) => ({ ...prev, enabled: !prev.enabled }))} title="Toggle snap"><IcoSnap /></button>
-                <button className={isOrtho ? 'active' : ''} onClick={() => { setIsOrtho((v) => !v); viewerRef.current?.toggleOrtho(); }} title="Toggle ortho/perspective (O)"><IcoOrtho /></button>
+                <button className={!gridVisible ? 'active' : ''} onClick={() => { setGridVisible((v) => !v); viewerRef.current?.toggleGrid(); }} title={t('shell.viewport.toggle_grid_g')}><IcoGrid /></button>
+                <button className={snapSettings.enabled ? 'active' : ''} onClick={() => setSnapSettings((prev) => ({ ...prev, enabled: !prev.enabled }))} title={t('shell.viewport.toggle_snap')}><IcoSnap /></button>
+                <button className={isOrtho ? 'active' : ''} onClick={() => { setIsOrtho((v) => !v); viewerRef.current?.toggleOrtho(); }} title={t('shell.viewport.toggle_ortho_perspective_o')}><IcoOrtho /></button>
                 <button className={transformSpace === 'local' ? 'active' : ''} onClick={() => { const next = transformSpace === 'world' ? 'local' : 'world'; setTransformSpace(next); viewerRef.current?.setTransformSpace(next); }} title={`Transform space: ${transformSpace} (X)`}><IcoLocal /></button>
               </div>
-              <div className="hint" title="W move · E rotate · F fit · H home · G grid · O ortho · X axis · Del delete · Click select · Ctrl+click toggle · Ctrl+drag box-select">W/E transform · F fit · H home · G grid · O ortho · Del delete · Ctrl+drag box select</div>
+              <div className="hint" title={t('shell.viewport.w_move_e_rotate_f_fit_h_home_g_grid_o_ortho_x_ax')}>W/E transform · F fit · H home · G grid · O ortho · Del delete · Ctrl+drag box select</div>
             </div>
           </AppLayout>
         </ThreeViewerContext.Provider>
@@ -622,7 +622,7 @@ export function App() {
     <SecurityBanner />
     {!online && (
       <div className="offline-banner" role="status" data-testid="offline-banner">
-        {t('offline.banner')}
+        {t('shell.offline.banner')}
       </div>
     )}
     <SettingsDialog

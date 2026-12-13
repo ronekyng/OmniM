@@ -12,7 +12,7 @@ import { t as translate } from '../../shared/i18n';
  */
 export function PageBreadcrumb({ trail }: { trail: string[] }) {
   return (
-    <nav className="breadcrumb page-breadcrumb" aria-label="Breadcrumb">
+    <nav className="breadcrumb page-breadcrumb" aria-label={translate('shell.crumb.breadcrumb')}>
       {trail.map((raw, index) => {
         const segment =
           raw === 'crumb.projects' || raw === 'crumb.editors' ? translate(raw) : raw;

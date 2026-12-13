@@ -101,7 +101,7 @@ test('theme follows OS, switches without reload, persists, and stays legible', a
 
   // 2. Open the workspace and switch from the title bar.
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => {
     (window as unknown as { __noReloadMarker: number }).__noReloadMarker = 42;

@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  */
 test('dirty state, explicit save and leave guard', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // A mutation marks the session dirty; server auto-persist copy is explicit.
@@ -59,12 +59,12 @@ test('dirty state, explicit save and leave guard', async ({ page }) => {
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'OmniM Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /OmniM (Projects|项目)/ })).toBeVisible();
 });
 
 test('unsaved-changes guard: save-and-leave, Esc stays, Enter saves', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Make the session dirty.
@@ -91,5 +91,5 @@ test('unsaved-changes guard: save-and-leave, Esc stays, Enter saves', async ({ p
   );
   await page.keyboard.press('Enter');
   expect((await saved).ok()).toBe(true);
-  await expect(page.getByRole('heading', { name: 'OmniM Projects' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: /OmniM (Projects|项目)/ })).toBeVisible({ timeout: 15_000 });
 });

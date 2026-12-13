@@ -25,7 +25,7 @@ test.use({ locale: 'en-US' });
 
 test('export diagnostics bundle ships the four contract files', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Run a registry command first so commands.json has history.

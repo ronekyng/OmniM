@@ -110,6 +110,7 @@ function ObjectTreeNode({
   onKeyboardContextMenu,
   onRename,
 }: ObjectTreeNodeProps) {
+  const { t } = useI18n();
   const color = colorForType(node.ifc_class || node.object_type);
   const hexColor = '#' + color.toString(16).padStart(6, '0');
   const isSelected = selectedIds?.includes(node.id) ?? false;
@@ -316,7 +317,7 @@ function ObjectTreeNode({
           <input
             ref={renameRef}
             className="tree-rename"
-            aria-label="Object name"
+            aria-label={t('tree.object_name')}
             value={draftName}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => setDraftName(e.target.value)}
@@ -583,7 +584,7 @@ export function ObjectTree({
         ref={treeRef}
         className="object-tree"
         role="tree"
-        aria-label="Object tree"
+        aria-label={t('tree.object_tree')}
         aria-multiselectable="true"
       >
         {filtered.map((node) => (
@@ -618,7 +619,7 @@ export function ObjectTree({
           ref={contextMenuRef}
           className="tree-context-menu"
           role="menu"
-          aria-label="Object actions"
+          aria-label={t('tree.object_actions')}
           onKeyDown={handleMenuKeyDown}
           style={{
             position: 'fixed',

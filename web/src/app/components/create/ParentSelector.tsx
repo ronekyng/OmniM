@@ -28,7 +28,7 @@ export function ParentSelector({ tree, value, onChange }: { tree?: TreeNode[]; v
   return (
     <div className="create-row create-row--labeled">
       <span className="field-label">{t('create.parent.label')}</span>
-      <select aria-label="Parent container" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={t('create.parent.parent_container')} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{t('create.parent.root_opt')}</option>
         {containers.map((c) => (
           <option key={c.id} value={c.id}>

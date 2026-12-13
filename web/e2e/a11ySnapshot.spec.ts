@@ -9,7 +9,7 @@ test('captures aria snapshots for the manual review', async ({ page }) => {
   const out: Record<string, string> = {};
 
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await page.locator('.title-bar').waitFor({ timeout: 20_000 });
 
   // Seed geometry so the viewport description has a non-zero object count.
@@ -30,8 +30,8 @@ test('captures aria snapshots for the manual review', async ({ page }) => {
   const statusRegion = page.locator('.toast-container');
   const before = (await statusRegion.textContent({ timeout: 3000 }).catch(() => '')) ?? '';
   await page.keyboard.press('ControlOrMeta+K');
-  const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await palette.getByRole('combobox', { name: 'Search commands' }).fill('describe scene');
+  const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
+  await palette.getByRole('combobox', { name: /Search commands|搜索命令/ }).fill('describe scene');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   const after = (await statusRegion.textContent({ timeout: 3000 }).catch(() => '')) ?? '';

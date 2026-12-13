@@ -201,7 +201,7 @@ export function AssemblyPanel({
     <div className="create-panel">
       <div className="panel-header">
         <strong>{t('assy.title')}</strong>
-        <button className="panel-close" onClick={() => setPanelOpen(false)} title="Close">
+        <button className="panel-close" onClick={() => setPanelOpen(false)} title={t('create.assembly.close')}>
           &times;
         </button>
       </div>

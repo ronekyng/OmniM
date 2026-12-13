@@ -6,10 +6,10 @@ import { expect, test } from '@playwright/test';
 
 async function openWorkspace(page: import('@playwright/test').Page) {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   // Focus an object so the properties panel (the floatable surface) is up.
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
   await tree.getByRole('treeitem').first().click();
   await expect(page.locator('.properties-panel').first()).toBeVisible({ timeout: 10_000 });
 }
@@ -65,7 +65,7 @@ test('floating panel: drag, clamp, resize, persist across reload', async ({ page
   await page.reload();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   // Restore a selection so the properties panel (floating surface) registers.
-  await page.getByRole('tree', { name: 'Object tree' }).getByRole('treeitem').first().click();
+  await page.getByRole('tree', { name: /Object tree|对象树/ }).getByRole('treeitem').first().click();
   const panel2 = page.locator('.floating-panel');
   await expect(panel2).toBeVisible();
   const after = await panel2.boundingBox();

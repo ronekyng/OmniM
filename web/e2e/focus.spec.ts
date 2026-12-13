@@ -6,7 +6,7 @@ test.use({ locale: 'zh-CN' });
 
 async function openSample(page: import('@playwright/test').Page) {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -45,7 +45,7 @@ test('deleting the focused tree row moves focus to a neighbour', async ({ page }
   await page.reload();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
-  const assembly = page.getByRole('tree', { name: 'Object tree' }).getByRole('treeitem', { name: /Focus Assembly/ });
+  const assembly = page.getByRole('tree', { name: /Object tree|对象树/ }).getByRole('treeitem', { name: /Focus Assembly/ });
   await assembly.locator('> .tree-info').click();
   await assembly.focus();
   await page.keyboard.press('Delete');
@@ -65,17 +65,17 @@ test('deleting the focused tree row moves focus to a neighbour', async ({ page }
 test('route changes and error fallbacks take focus', async ({ page }) => {
   // Route change: workspace heading → projects h1.
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-page-heading]')).toBeFocused();
 
   await page.locator('.title-project').click();
-  await expect(page.getByRole('heading', { name: 'OmniM Projects' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /OmniM (Projects|项目)/ })).toBeFocused();
 
   // Error fallback: heading receives focus and is announced.
   await page.addInitScript(() => sessionStorage.setItem('omnim.crashTest', 'panel'));
   await page.reload();
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   const heading = page.locator('.bottom-panel .error-boundary h3').first();
   await expect(heading).toBeVisible();

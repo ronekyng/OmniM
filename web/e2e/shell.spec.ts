@@ -10,7 +10,7 @@ test.use({ locale: 'zh-CN' });
 test('workspace exposes the seven regions and guards shortcuts in inputs', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('omnim.developer', '1'));
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Seven regions: left, title, toolbar, viewport, right, bottom, status.

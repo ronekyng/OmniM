@@ -16,7 +16,7 @@ async function openSampleWithKeyboard(page: Page) {
   // The sample button is disabled until the recent list resolves; in a
   // long-lived E2E root the list can take a few hundred ms, so wait for the
   // enabled state (the tab walk alone only matches textContent).
-  const sample = page.getByRole('button', { name: /Open sample project/ });
+  const sample = page.locator('.sample-button');
   await expect(sample).toBeDisabled({ timeout: 10_000 }).catch(() => {});
   await expect(sample).toBeEnabled({ timeout: 10_000 });
   await sample.focus();
@@ -28,9 +28,9 @@ test('command palette runs commands from the keyboard', async ({ page }) => {
   await openSampleWithKeyboard(page);
 
   await page.keyboard.press('ControlOrMeta+K');
-  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
   await expect(palette).toBeVisible();
-  await expect(palette.getByRole('combobox', { name: 'Search commands' })).toBeFocused();
+  await expect(palette.getByRole('combobox', { name: /Search commands|搜索命令/ })).toBeFocused();
 
   await page.keyboard.type('save project');
   await expect(palette.getByRole('option', { name: /Save project/ })).toHaveAttribute(
@@ -53,7 +53,7 @@ test('F1 shortcut help lists the command registry and closes with Esc', async ({
   await openSampleWithKeyboard(page);
   await page.keyboard.press('F1');
 
-  const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  const help = page.getByRole('dialog', { name: /Keyboard shortcuts|键盘快捷键/ });
   await expect(help).toBeVisible();
   await expect(help).toContainText('Command palette');
   await expect(help).toContainText('Ctrl/Cmd+K');

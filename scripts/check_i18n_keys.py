@@ -27,7 +27,7 @@ EN = WEB / "shared" / "i18n" / "en-US.ts"
 KEY_RE = re.compile(r"'([a-zA-Z0-9_.]+)':")
 REF_RE = re.compile(r"\b(?:t|tPlural|hasMessage)\('([a-zA-Z0-9_.]+)'")
 TEMPLATE_RE = re.compile(r"`([a-zA-Z0-9_.]+)\.\$\{")
-LITERAL_RE = re.compile(r"'([a-z0-9_]+(?:\.[a-z0-9_]+)+)'")
+LITERAL_RE = re.compile(r"['\"]([a-z0-9_]+(?:\.[a-z0-9_]+)+)['\"]")
 
 # Non-message strings that share the key shape but are not i18n keys.
 NON_KEY_LITERALS = {

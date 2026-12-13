@@ -16,7 +16,7 @@ for (const scale of DPI_LEVELS) {
 
     test(`layout stays unclipped at ${Math.round(scale * 100)}%`, async ({ page }) => {
       await page.goto('/projects');
-      await page.getByRole('button', { name: /Open sample project/ }).click();
+      await page.locator('.sample-button').click();
       await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
       await expect(page.locator('.three-viewer canvas').first()).toBeVisible({ timeout: 20_000 });
 
@@ -87,7 +87,7 @@ for (const size of VIEWPORTS) {
 
     test(`reflows without overlap at ${size.label}`, async ({ page }) => {
       await page.goto('/projects');
-      await page.getByRole('button', { name: /Open sample project/ }).click();
+      await page.locator('.sample-button').click();
       await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
       await expect(page.locator('.three-viewer canvas').first()).toBeVisible({ timeout: 20_000 });
 

@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
  *  pending until a calibrated camera test. */
 test('tree gestures: click replaces, ctrl toggles, Esc clears', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const first = page.locator('.tree-node').first();
@@ -26,7 +26,7 @@ test('tree gestures: click replaces, ctrl toggles, Esc clears', async ({ page })
 
 test('tree gestures: shift range select and Ctrl/Cmd+A select all', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Seed one wall into the open project, then reload so the scene/tree pick it up.
@@ -54,7 +54,7 @@ test('tree gestures: shift range select and Ctrl/Cmd+A select all', async ({ pag
 
 test('viewport gestures: click select, empty click clears, box select replace/add', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Seed two walls with real geometry so viewport picking has meshes and a
@@ -94,8 +94,8 @@ test('viewport gestures: click select, empty click clears, box select replace/ad
 
   // Contract nav scheme: plain empty-space drag replaces the selection.
   await page.keyboard.press('ControlOrMeta+K');
-  const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await palette.getByRole('combobox', { name: 'Search commands' }).fill('navigation scheme');
+  const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
+  await palette.getByRole('combobox', { name: /Search commands|搜索命令/ }).fill('navigation scheme');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await page.mouse.move(box.x + 4, box.y + 4);

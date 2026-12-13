@@ -18,12 +18,12 @@ test('startup without the service shows the blocking screen with retry', async (
   // Service comes back: retry recovers the app.
   await page.unroute('**/api/**');
   await blocked.getByRole('button', { name: 'Retry connection' }).click();
-  await expect(page.getByRole('button', { name: /Open sample project/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.sample-button')).toBeVisible({ timeout: 15_000 });
 });
 
 test('a session drop shows the banner and disables saving', async ({ page, context }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Save is enabled while connected (it may be a no-op save, but clickable).
@@ -37,8 +37,8 @@ test('a session drop shows the banner and disables saving', async ({ page, conte
 
   // The palette's Save command is disabled too.
   await page.keyboard.press('ControlOrMeta+K');
-  const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await palette.getByRole('combobox', { name: 'Search commands' }).fill('Save project');
+  const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
+  await palette.getByRole('combobox', { name: /Search commands|搜索命令/ }).fill('Save project');
   await expect(palette.getByRole('option', { name: /Save project/ }).first()).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
 

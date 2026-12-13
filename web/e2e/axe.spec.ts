@@ -27,7 +27,7 @@ async function audit(page: Page, label: string) {
 
 async function openSample(page: Page) {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -35,10 +35,10 @@ test('critical paths have no serious axe violations', async ({ page }) => {
   test.setTimeout(240_000);
   await page.addInitScript(() => localStorage.setItem('omnim.theme', 'dark'));
   await page.goto('/projects');
-  await expect(page.getByRole('heading', { name: 'OmniM Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /OmniM (Projects|项目)/ })).toBeVisible();
   await audit(page, 'projects');
 
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await page.locator('.tree-node').first().click();
   await page.waitForTimeout(300);
@@ -57,18 +57,18 @@ test('critical paths have no serious axe violations', async ({ page }) => {
   await page.waitForTimeout(200);
   await audit(page, 'console-panel');
 
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: /^(Delete|删除)$/ }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await audit(page, 'delete-confirm');
   await page.keyboard.press('Escape');
 
   // Command palette and shortcut help.
   await page.keyboard.press('ControlOrMeta+K');
-  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Command palette|命令面板/ })).toBeVisible();
   await audit(page, 'command-palette');
   await page.keyboard.press('Escape');
   await page.keyboard.press('F1');
-  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Keyboard shortcuts|键盘快捷键/ })).toBeVisible();
   await audit(page, 'shortcut-help');
   await page.keyboard.press('Escape');
 

@@ -124,7 +124,7 @@ const [dirty, setDirty] = useState(false);
       <div className="create-panel">
         <div className="panel-header">
           <strong>{t('create.panel_title')}</strong>
-          <button className="panel-close" onClick={handleClose} title="Close">&times;</button>
+          <button className="panel-close" onClick={handleClose} title={t('create.field.close')}>&times;</button>
         </div>
 
         {showConfirm && (
@@ -146,7 +146,7 @@ const [dirty, setDirty] = useState(false);
         )}
 
         <div className="create-row">
-          <select aria-label="Object type" value={form.objectType} onChange={(e) => handleObjectTypeChange(e.target.value)}>
+          <select aria-label={t('create.field.object_type')} value={form.objectType} onChange={(e) => handleObjectTypeChange(e.target.value)}>
             {OBJECT_TYPE_OPTIONS.map((g) => (
               <optgroup key={g.group} label={t(g.group as never)}>
                 {g.types.map((type) => (
@@ -169,7 +169,7 @@ const [dirty, setDirty] = useState(false);
           <div className="create-row create-row--labeled">
             <span className="field-label">{t('create.wall.form')}</span>
             <select
-              aria-label="Wall form"
+              aria-label={t('create.field.wall_form')}
               value={form.form}
               onChange={(e) => handleChange(withGenesisForm(form, e.target.value as 'panel' | 'region'))}
             >
@@ -186,7 +186,7 @@ const [dirty, setDirty] = useState(false);
           <div className="create-row create-row--labeled">
             <span className="field-label">{t('create.roof.mode')}</span>
             <select
-              aria-label="Roof mode"
+              aria-label={t('create.field.roof_mode')}
               value={form.roofMode}
               onChange={(e) => {
                 const roofMode = e.target.value as 'footprint' | 'extrusion';
@@ -209,7 +209,7 @@ const [dirty, setDirty] = useState(false);
           <div className="create-row create-row--labeled">
             <span className="field-label">{t('create.column.mode')}</span>
             <select
-              aria-label="Column mode"
+              aria-label={t('create.field.column_mode')}
               value={form.columnMode}
               onChange={(e) => {
                 const columnMode = e.target.value as 'place' | 'segment';
@@ -225,7 +225,7 @@ const [dirty, setDirty] = useState(false);
             {form.columnMode === 'place' && (
               <div className="create-row create-row--labeled">
                 <span className="field-label">{t('create.column.height')}</span>
-                <input aria-label="Column height" placeholder="m" value={form.columnHeight} onChange={(e) => handleChange({ columnHeight: e.target.value })} />
+                <input aria-label={t('create.field.column_height')} placeholder={t('create.field.m')} value={form.columnHeight} onChange={(e) => handleChange({ columnHeight: e.target.value })} />
 <span className="field-unit">m</span>
               </div>
             )}
@@ -266,7 +266,7 @@ const [dirty, setDirty] = useState(false);
 
         {isPrimitive && (
           <div className="create-row create-row--labeled">
-            <select aria-label="Geometry type" value={form.geometryType} onChange={(e) => handleGeometryTypeChange(e.target.value as GeometryType)}>
+            <select aria-label={t('create.field.geometry_type')} value={form.geometryType} onChange={(e) => handleGeometryTypeChange(e.target.value as GeometryType)}>
               <option value="box">{t('create.geom.box')}</option>
               <option value="cylinder">{t('create.geom.cylinder')}</option>
               <option value="sphere">{t('create.geom.sphere')}</option>
@@ -300,10 +300,10 @@ const [dirty, setDirty] = useState(false);
         {isCrossSectionLinear && (
           <div className="create-row create-row--labeled" style={{ marginBottom: '6px' }}>
             <span className="field-label">{t('create.section.w')}</span>
-            <input aria-label="Section width" value={form.width} onChange={(e) => handleChange({ width: e.target.value })} />
+            <input aria-label={t('create.field.section_width')} value={form.width} onChange={(e) => handleChange({ width: e.target.value })} />
 <span className="field-unit">mm</span>
             <span className="field-label">{t('create.section.h')}</span>
-            <input aria-label="Section height" value={form.thickness} onChange={(e) => handleChange({ thickness: e.target.value })} />
+            <input aria-label={t('create.field.section_height')} value={form.thickness} onChange={(e) => handleChange({ thickness: e.target.value })} />
 <span className="field-unit">mm</span>
           </div>
         )}
@@ -312,20 +312,20 @@ const [dirty, setDirty] = useState(false);
           <>
             <div className="create-row create-row--labeled">
               <span className="field-label">{t('create.start')}</span>
-              <input aria-label="Start X" placeholder="X" value={form.startX} onChange={(e) => handleChange({ startX: e.target.value })} />
+              <input aria-label={t('create.field.start_x')} placeholder={t('create.field.x')} value={form.startX} onChange={(e) => handleChange({ startX: e.target.value })} />
 <span className="field-unit">m</span>
               <input aria-label="Start Y" placeholder={t('create.ph.y_height')} value={form.startY} onChange={(e) => handleChange({ startY: e.target.value })} />
 <span className="field-unit">m</span>
-              <input aria-label="Start Z" placeholder="Z" value={form.startZ} onChange={(e) => handleChange({ startZ: e.target.value })} />
+              <input aria-label={t('create.field.start_z')} placeholder={t('create.field.z')} value={form.startZ} onChange={(e) => handleChange({ startZ: e.target.value })} />
 <span className="field-unit">m</span>
             </div>
             <div className="create-row create-row--labeled">
               <span className="field-label">{t('create.end')}</span>
-              <input aria-label="End X" placeholder="X" value={form.endX} onChange={(e) => handleChange({ endX: e.target.value })} />
+              <input aria-label={t('create.field.end_x')} placeholder={t('create.field.x')} value={form.endX} onChange={(e) => handleChange({ endX: e.target.value })} />
 <span className="field-unit">m</span>
               <input aria-label="End Y" placeholder={t('create.ph.y_height')} value={form.endY} onChange={(e) => handleChange({ endY: e.target.value })} />
 <span className="field-unit">m</span>
-              <input aria-label="End Z" placeholder="Z" value={form.endZ} onChange={(e) => handleChange({ endZ: e.target.value })} />
+              <input aria-label={t('create.field.end_z')} placeholder={t('create.field.z')} value={form.endZ} onChange={(e) => handleChange({ endZ: e.target.value })} />
 <span className="field-unit">m</span>
             </div>
           </>
@@ -333,11 +333,11 @@ const [dirty, setDirty] = useState(false);
           !isGenrule && !isDatum && (
             <div className="create-row create-row--labeled">
               <span className="field-label">{t('create.position')}</span>
-              <input aria-label="Position X" placeholder="X" value={form.posX} onChange={(e) => handleChange({ posX: e.target.value })} />
+              <input aria-label={t('create.field.position_x')} placeholder={t('create.field.x')} value={form.posX} onChange={(e) => handleChange({ posX: e.target.value })} />
 <span className="field-unit">m</span>
               <input aria-label="Position Y" placeholder={t('create.ph.y_height')} value={form.posY} onChange={(e) => handleChange({ posY: e.target.value })} />
 <span className="field-unit">m</span>
-              <input aria-label="Position Z" placeholder="Z" value={form.posZ} onChange={(e) => handleChange({ posZ: e.target.value })} />
+              <input aria-label={t('create.field.position_z')} placeholder={t('create.field.z')} value={form.posZ} onChange={(e) => handleChange({ posZ: e.target.value })} />
 <span className="field-unit">m</span>
             </div>
           )
@@ -387,12 +387,12 @@ function LevelFields({
   return (
     <div className="create-row create-row--labeled">
       <span className="field-label">{t('create.levels.bottom')}</span>
-      <select aria-label="Bottom level" value={form.bottomLevelId} onChange={(e) => onChange({ bottomLevelId: e.target.value })}>
+      <select aria-label={t('create.field.bottom_level')} value={form.bottomLevelId} onChange={(e) => onChange({ bottomLevelId: e.target.value })}>
         <option value="">{t('create.levels.none_opt')}</option>
         {levels.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}
       </select>
       <span className="field-label">{t('create.levels.top')}</span>
-      <select aria-label="Top level" value={form.topLevelId} onChange={(e) => onChange({ topLevelId: e.target.value })}>
+      <select aria-label={t('create.field.top_level')} value={form.topLevelId} onChange={(e) => onChange({ topLevelId: e.target.value })}>
         <option value="">{t('create.levels.none_opt')}</option>
         {levels.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}
       </select>
@@ -435,7 +435,7 @@ function DoorWindowFields({ form, errors, onChange }: {
   return (
     <>
       <div className="create-row">
-        <select aria-label="Target wall" value={form.targetWallId} onChange={(e) => onChange({ targetWallId: e.target.value })}>
+        <select aria-label={t('create.field.target_wall')} value={form.targetWallId} onChange={(e) => onChange({ targetWallId: e.target.value })}>
           <option value="">{t('create.walls.pick')}</option>
           {walls.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
@@ -443,20 +443,20 @@ function DoorWindowFields({ form, errors, onChange }: {
       {errors.targetWallId && <small className="hint" style={{ color: '#ff6b6b' }}>{errors.targetWallId}</small>}
       <div className="create-row create-row--labeled">
         <span className="field-label">{t('create.opening_w')}</span>
-        <input aria-label="Opening width" placeholder="m" value={form.openingWidth} onChange={(e) => onChange({ openingWidth: e.target.value })} />
+        <input aria-label={t('create.field.opening_width')} placeholder={t('create.field.m')} value={form.openingWidth} onChange={(e) => onChange({ openingWidth: e.target.value })} />
 <span className="field-unit">m</span>
         <span className="field-label">{t('create.opening_h')}</span>
-        <input aria-label="Opening height" placeholder="m" value={form.openingHeight} onChange={(e) => onChange({ openingHeight: e.target.value })} />
+        <input aria-label={t('create.field.opening_height')} placeholder={t('create.field.m')} value={form.openingHeight} onChange={(e) => onChange({ openingHeight: e.target.value })} />
 <span className="field-unit">m</span>
       </div>
       {errors.openingWidth && <small className="hint" style={{ color: '#ff6b6b' }}>{errors.openingWidth}</small>}
       {errors.openingHeight && <small className="hint" style={{ color: '#ff6b6b' }}>{errors.openingHeight}</small>}
       <div className="create-row create-row--labeled">
         <span className="field-label">{t('create.position_x')}</span>
-        <input aria-label="Horizontal offset" placeholder="m" value={form.posX} onChange={(e) => onChange({ posX: e.target.value })} />
+        <input aria-label={t('create.field.horizontal_offset')} placeholder={t('create.field.m')} value={form.posX} onChange={(e) => onChange({ posX: e.target.value })} />
 <span className="field-unit">m</span>
         <span className="field-label">{form.objectType === 'door' ? t('create.z_door') : t('create.z_sill')}</span>
-        <input aria-label="Vertical offset" placeholder="m" value={form.posZ} onChange={(e) => onChange({ posZ: e.target.value })} />
+        <input aria-label={t('create.field.vertical_offset')} placeholder={t('create.field.m')} value={form.posZ} onChange={(e) => onChange({ posZ: e.target.value })} />
 <span className="field-unit">m</span>
       </div>
       <small className="hint">{t('create.hint_opening', { kind: form.objectType === 'door' ? t('panel.domain.type_door') : t('panel.domain.type_window') })}</small>

@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { api } from '../../shared/api';
 import { notify } from '../../shared/toast';
@@ -12,6 +13,7 @@ type ChatMessage = {
 };
 
 export function AiChat({ onExecuted }: { onExecuted: () => void }) {
+  const { t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -121,9 +123,9 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
       {showAiChat && (
         <div className="aichat-panel">
           <div className="aichat-header">
-            <span>AI Assistant</span>
+            <span>{t('ai.chat.assistant_title')}</span>
             <div className="aichat-actions">
-              <button onClick={newConversation} className="aichat-btn" title="New conversation">New</button>
+              <button onClick={newConversation} className="aichat-btn" title={t('ai.chat.new_conversation')}>New</button>
               <button onClick={() => setShowAiChat(false)} className="aichat-btn close" title="Close">&times;</button>
             </div>
           </div>
@@ -189,7 +191,7 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask AMIR something…"
+              placeholder={t('ai.chat.ask_amir_something')}
               rows={2}
               disabled={loading}
             />
@@ -207,7 +209,7 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
       <button
         className={`aichat-toggle ${showAiChat ? 'active' : ''}`}
         onClick={() => setShowAiChat(!showAiChat)}
-        title="AI Assistant"
+        title={t('ai.chat.ai_assistant')}
       >
         {showAiChat ? <IcoClose /> : 'AI'}
       </button>

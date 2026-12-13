@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
  *  Also covers the `/component-editor` route (UI-SHL-01 route matrix). */
 test('editor pages expose breadcrumbs back to the workspace', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   for (const [route, tail] of [

@@ -39,7 +39,7 @@ export function LeftDock() {
 
   return (
     <div className="left-dock">
-      <div className="dock-tabs" role="tablist" aria-label="Left dock" onKeyDown={onTabKeyDown}>
+      <div className="dock-tabs" role="tablist" aria-label={t('shell.left.left_dock')} onKeyDown={onTabKeyDown}>
         <button
           id="left-tab-objects"
           type="button"

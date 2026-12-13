@@ -6,7 +6,7 @@ test.use({ locale: 'zh-CN' });
 
 test('assembly BOM section lists parts; leaf objects have no BOM', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const created = await page.request.post('http://127.0.0.1:3100/api/assemblies', {
@@ -30,7 +30,7 @@ test('assembly BOM section lists parts; leaf objects have no BOM', async ({ page
   await page.reload();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
 
   // Select by data-node-id so the click always resolves to the container row.
   const objects = (await (await page.request.get('http://127.0.0.1:3100/api/objects')).json()) as { id: string; object_type: number; name?: string; parent_id?: string | null }[];
@@ -48,7 +48,7 @@ test('assembly BOM section lists parts; leaf objects have no BOM', async ({ page
   if (leaf) {
     await byType(leaf.id).click();
     await page.waitForTimeout(400);
-    await expect(page.getByRole('table', { name: 'Bill of materials' })).toHaveCount(0);
+    await expect(page.getByRole('table', { name: /Bill of materials|物料清单/ })).toHaveCount(0);
   }
   const serverBom = await page
     .request
@@ -58,7 +58,7 @@ test('assembly BOM section lists parts; leaf objects have no BOM', async ({ page
     // After an inline rename the row is re-created; retry via the row li.
     return tree.locator(`[data-node-id="${assembly.id}"]`).click({ timeout: 5_000 });
   });
-  const table = page.getByRole('table', { name: 'Bill of materials' });
+  const table = page.getByRole('table', { name: /Bill of materials|物料清单/ });
   await expect(table).toBeVisible({ timeout: 10_000 });
   const bodyRows = await table.getByRole('row').count();
   await expect

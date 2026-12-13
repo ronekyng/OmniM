@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useDialogFocus } from './useDialogFocus';
 import type { PaletteCommand } from './CommandPalette';
 import { downloadDiagnostics } from '../../shared/diagnostics';
-import { useI18n } from '../../shared/i18n';
+import { useI18n, hasMessage } from '../../shared/i18n';
 
 /** A11Y §3: F1 shortcut reference generated from the command registry. */
 export function ShortcutHelp({
@@ -31,22 +31,19 @@ export function ShortcutHelp({
         aria-labelledby="shortcut-help-title"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <h2 id="shortcut-help-title">Keyboard shortcuts</h2>
-        <p className="shortcut-help-intro">
-          Every command works without a pointer. F6 cycles the shell regions; Esc always
-          cancels the innermost action.
-        </p>
+        <h2 id="shortcut-help-title">{t('shell.help.title')}</h2>
+        <p className="shortcut-help-intro">{t('shell.help.intro')}</p>
         <div className="shortcut-help-grid" role="list">
           {commands
             .filter((command) => command.shortcut)
             .map((command) => (
               <div className="shortcut-help-row" role="listitem" key={command.id}>
-                <span>{command.title}</span>
+                <span>{command.titleKey && hasMessage(command.titleKey) ? t(command.titleKey as never) : command.title}</span>
                 <kbd>{command.shortcut}</kbd>
               </div>
             ))}
         </div>
-        <h3>Tree and grid</h3>
+        <h3>{t('shell.help.section_tree')}</h3>
         <div className="shortcut-help-grid" role="list">
           {[
             ['Move between rows', '↑ / ↓'],
@@ -65,10 +62,10 @@ export function ShortcutHelp({
         <div className="confirm-actions">
           {/* TELEMETRY §6: the help surface is a diagnostics-export trigger. */}
           <button type="button" onClick={() => void downloadDiagnostics()}>
-            {t('diagnostics.export.action')}
+            {t('shell.diagnostics.export.action')}
           </button>
           <button ref={closeRef} type="button" className="primary" onClick={onClose}>
-            Close
+            {t('shell.action.close')}
           </button>
         </div>
       </div>

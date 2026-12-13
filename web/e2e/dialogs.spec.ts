@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 async function openSample(page: import('@playwright/test').Page) {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 }
 

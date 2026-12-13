@@ -236,7 +236,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
             <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
               {panelMode === 'floating' ? '⊞' : '⊟'}
             </button>
-            <button className="close-btn" onClick={onClose} title="Close"><IcoClose /></button>
+            <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
           </div>
         </div>
         {error && <p className="error">{error}</p>}
@@ -245,19 +245,19 @@ const [object, setObject] = useState<OmniObject | null>(null);
           <h3>{t('props.section.basic')}</h3>
           <div className="prop-row">
             <span className="prop-label">{t('props.field.type')}</span>
-            <input className="prop-value" readOnly value={ct} aria-label="Type" />
+            <input className="prop-value" readOnly value={ct} aria-label={t('props.type')} />
           </div>
           <div className="prop-row">
             <span className="prop-label">{t('props.field.name')}</span>
-            <input className="prop-value" value={creatingForm.name} aria-label="Name" placeholder={`${ct}-...`} onChange={(e) => handleChange({ name: e.target.value })} />
+            <input className="prop-value" value={creatingForm.name} aria-label={t('props.name')} placeholder={`${ct}-...`} onChange={(e) => handleChange({ name: e.target.value })} />
           </div>
           <div className="prop-row">
-            <span className="prop-label">IFC Class</span>
-            <input className="prop-value" value={localIfc} aria-label="IFC Class" onChange={(e) => { setLocalIfc(e.target.value); notifyExtra(e.target.value, localDesc); }} />
+            <span className="prop-label">{t('props.ifc_class_label')}</span>
+            <input className="prop-value" value={localIfc} aria-label={t('props.ifc_class')} onChange={(e) => { setLocalIfc(e.target.value); notifyExtra(e.target.value, localDesc); }} />
           </div>
           <div className="prop-row">
             <span className="prop-label">{t('props.field.description')}</span>
-            <textarea className="prop-value-text" value={localDesc} aria-label="Description" onChange={(e) => { setLocalDesc(e.target.value); notifyExtra(localIfc, e.target.value); }} rows={2} />
+            <textarea className="prop-value-text" value={localDesc} aria-label={t('props.description')} onChange={(e) => { setLocalDesc(e.target.value); notifyExtra(localIfc, e.target.value); }} rows={2} />
           </div>
         </div>
 
@@ -275,16 +275,16 @@ const [object, setObject] = useState<OmniObject | null>(null);
               <>
                 <div className="prop-row">
                   <span className="prop-label">{t('props.field.start')}</span>
-                  <input className="prop-value" readOnly value={startStrFrom(creatingForm)} aria-label="Start point" />
+                  <input className="prop-value" readOnly value={startStrFrom(creatingForm)} aria-label={t('props.start_point')} />
                 </div>
                 <div className="prop-row">
                   <span className="prop-label">{t('props.field.end')}</span>
-                  <input className="prop-value" readOnly value={endStrFrom(creatingForm)} aria-label="End point" />
+                  <input className="prop-value" readOnly value={endStrFrom(creatingForm)} aria-label={t('props.end_point')} />
                 </div>
                 <div className="prop-row">
                   <span className="prop-label">{t('props.field.length')}</span>
                   <div className="prop-row-inline">
-                    <input className="prop-value" value={creatingForm.length} aria-label="Length" onChange={(e) => handleChange({ length: e.target.value })} />
+                    <input className="prop-value" value={creatingForm.length} aria-label={t('props.length')} onChange={(e) => handleChange({ length: e.target.value })} />
                     <span className="prop-value">m</span>
                   </div>
                 </div>
@@ -293,7 +293,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
             {!isLinear && posStr && (
               <div className="prop-row">
                 <span className="prop-label">{t('props.field.position')}</span>
-                <input className="prop-value" value={posStr} readOnly aria-label="Position" />
+                <input className="prop-value" value={posStr} readOnly aria-label={t('props.position')} />
               </div>
             )}
             </div>
@@ -327,7 +327,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
             <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
               {panelMode === 'floating' ? '⊞' : '⊟'}
             </button>
-            <button className="close-btn" onClick={onClose} title="Close"><IcoClose /></button>
+            <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
           </div>
         </div>
         <div className="propsets-section">
@@ -346,14 +346,14 @@ const [object, setObject] = useState<OmniObject | null>(null);
         <section className="properties-panel">
           <div className="panel-state panel-state--error" role="alert">
             <p>{error}</p>
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)}>Retry</button>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{t('props.retry')}</button>
           </div>
         </section>
       );
     }
     if (showSkeleton) {
       return (
-        <section className="properties-panel" aria-busy="true" aria-label="Loading properties">
+        <section className="properties-panel" aria-busy="true" aria-label={t('props.loading_properties')}>
           <SkeletonLines count={8} />
         </section>
       );
@@ -361,7 +361,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
     if (loading) return <section className="properties-panel" aria-busy="true" />;
     return (
       <section className="properties-panel">
-        <div className="panel-state">Select an object to inspect its properties.</div>
+        <div className="panel-state">{t('props.select_hint')}</div>
       </section>
     );
   }
@@ -393,29 +393,29 @@ const [object, setObject] = useState<OmniObject | null>(null);
           <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
             {panelMode === 'floating' ? '⊞' : '⊟'}
           </button>
-          <button className="close-btn" onClick={onClose} title="Close"><IcoClose /></button>
+          <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
         </div>
       </div>
       {loading && <div className="panel-loading-line" aria-hidden="true" />}
       {error && (
         <div className="panel-state panel-state--error" role="alert">
           <p>{error}</p>
-          <button type="button" onClick={() => setReloadKey((k) => k + 1)}>Retry</button>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{t('props.retry')}</button>
         </div>
       )}
 
       <form onSubmit={(event) => void save(event)}>
-        <div ref={tableRef} role="table" aria-label="Object properties" aria-rowcount={3 + (meshInfo ? 5 : 0)} aria-colcount={2} onKeyDown={handleTableKeyDown}>
-        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Type</span><span className="prop-cell" role="cell"><input aria-label="Type" className="prop-value" readOnly value={typeName} /></span></div>
-        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Name</span><span className="prop-cell" role="cell"><input aria-label="Name" className="prop-value" name="name" key={`name-${object.id}`} defaultValue={object.name} /></span></div>
-        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">IFC Class</span><span className="prop-cell" role="cell"><input aria-label="IFC Class" className="prop-value" name="ifc_class" key={`ifc-${object.id}`} defaultValue={object.ifc_class} /></span></div>
+        <div ref={tableRef} role="table" aria-label={t('props.object_properties')} aria-rowcount={3 + (meshInfo ? 5 : 0)} aria-colcount={2} onKeyDown={handleTableKeyDown}>
+        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Type</span><span className="prop-cell" role="cell"><input aria-label={t('props.type')} className="prop-value" readOnly value={typeName} /></span></div>
+        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Name</span><span className="prop-cell" role="cell"><input aria-label={t('props.name')} className="prop-value" name="name" key={`name-${object.id}`} defaultValue={object.name} /></span></div>
+        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">IFC Class</span><span className="prop-cell" role="cell"><input aria-label={t('props.ifc_class')} className="prop-value" name="ifc_class" key={`ifc-${object.id}`} defaultValue={object.ifc_class} /></span></div>
         {meshInfo && (
           <>
-            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Triangles</span><span className="prop-cell" role="cell"><input aria-label="Triangles" className="prop-value" readOnly value={meshInfo.tcount} /></span></div>
-            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Vertices</span><span className="prop-cell" role="cell"><input aria-label="Vertices" className="prop-value" readOnly value={meshInfo.vcount} /></span></div>
-            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Size (XYZ)</span><span className="prop-cell" role="cell"><input aria-label="Size (XYZ)" className="prop-value" readOnly value={`${size[0]} × ${size[1]} × ${size[2]}`} /></span></div>
-            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">BBox Min</span><span className="prop-cell" role="cell"><input aria-label="BBox Min" className="prop-value" readOnly value={`${bbox[0][0].toFixed(2)}, ${bbox[0][1].toFixed(2)}, ${bbox[0][2].toFixed(2)}`} /></span></div>
-            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">BBox Max</span><span className="prop-cell" role="cell"><input aria-label="BBox Max" className="prop-value" readOnly value={`${bbox[1][0].toFixed(2)}, ${bbox[1][1].toFixed(2)}, ${bbox[1][2].toFixed(2)}`} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Triangles</span><span className="prop-cell" role="cell"><input aria-label={t('props.triangles')} className="prop-value" readOnly value={meshInfo.tcount} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Vertices</span><span className="prop-cell" role="cell"><input aria-label={t('props.vertices')} className="prop-value" readOnly value={meshInfo.vcount} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Size (XYZ)</span><span className="prop-cell" role="cell"><input aria-label={t('props.size_xyz')} className="prop-value" readOnly value={`${size[0]} × ${size[1]} × ${size[2]}`} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">BBox Min</span><span className="prop-cell" role="cell"><input aria-label={t('props.bbox_min')} className="prop-value" readOnly value={`${bbox[0][0].toFixed(2)}, ${bbox[0][1].toFixed(2)}, ${bbox[0][2].toFixed(2)}`} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">BBox Max</span><span className="prop-cell" role="cell"><input aria-label={t('props.bbox_max')} className="prop-value" readOnly value={`${bbox[1][0].toFixed(2)}, ${bbox[1][1].toFixed(2)}, ${bbox[1][2].toFixed(2)}`} /></span></div>
           </>
         )}
         </div>
@@ -424,7 +424,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
             <h3>{t('props.section.material')}</h3>
             <div className="prop-row">
               <span className="prop-label">{t('props.field.color')}</span>
-              <input className="prop-value" type="color" value={material.color} aria-label="Color"
+              <input className="prop-value" type="color" value={material.color} aria-label={t('props.color')}
                 onChange={(e) => {
                   const next = { ...material, color: e.target.value };
                   setMaterial(next);
@@ -434,7 +434,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
             </div>
             <div className="prop-row">
               <span className="prop-label">{t('props.field.roughness')}</span>
-              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.roughness} aria-label="Roughness"
+              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.roughness} aria-label={t('props.roughness')}
                 onChange={(e) => {
                   const next = { ...material, roughness: parseFloat(e.target.value) };
                   setMaterial(next);
@@ -445,7 +445,7 @@ const [object, setObject] = useState<OmniObject | null>(null);
             </div>
             <div className="prop-row">
               <span className="prop-label">{t('props.field.metalness')}</span>
-              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.metalness} aria-label="Metalness"
+              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.metalness} aria-label={t('props.metalness')}
                 onChange={(e) => {
                   const next = { ...material, metalness: parseFloat(e.target.value) };
                   setMaterial(next);
@@ -457,13 +457,13 @@ const [object, setObject] = useState<OmniObject | null>(null);
           </div>
         )}
         <div className="prop-row">
-          <span className="prop-label">Description</span>
-          <textarea className="prop-value-text" name="description" aria-label="Description" key={`desc-${object.id}`} defaultValue={object.description} rows={2} />
+          <span className="prop-label">{t('props.description_label')}</span>
+          <textarea className="prop-value-text" name="description" aria-label={t('props.description')} key={`desc-${object.id}`} defaultValue={object.description} rows={2} />
         </div>
         {bom && (
           <div className="propsets-section">
             <h3>{t('props.section.bom')}</h3>
-            <div role="table" aria-label="Bill of materials" aria-colcount={4} aria-rowcount={bom.rows.length + 1}>
+            <div role="table" aria-label={t('props.bill_of_materials')} aria-colcount={4} aria-rowcount={bom.rows.length + 1}>
               <div className="bom-row bom-row-head" role="row">
                 <span role="columnheader">{t('props.bom.col_object')}</span>
                 <span role="columnheader">{t('props.bom.col_type')}</span>

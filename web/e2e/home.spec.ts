@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /** UI-DAT-01 journey + empty-state copy for a fresh model (UI-FBK-09). */
 test('project home journey: sample → workspace → clean leave → recent list', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Empty model shows guided copy (only if the tree is empty — sample is not).

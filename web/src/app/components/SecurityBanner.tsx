@@ -46,9 +46,9 @@ export function SecurityBanner() {
 
   return (
     <div className={`security-banner${exposed ? ' exposed' : ''}`} role="status" data-testid="security-banner">
-      <span>{exposed ? t('security.banner.exposed') : t('security.banner.local')}</span>
+      <span>{exposed ? t('shell.security_banner.exposed') : t('shell.security_banner.local')}</span>
       {exposed ? null : (
-        <button type="button" onClick={dismiss}>{t('security.banner.dismiss')}</button>
+        <button type="button" onClick={dismiss}>{t('shell.security_banner.dismiss')}</button>
       )}
     </div>
   );

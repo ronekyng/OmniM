@@ -6,15 +6,15 @@ import { expect, test } from '@playwright/test';
 
 test('nav scheme cycles through the palette, persists and applies', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const before = await page.evaluate(() => localStorage.getItem('omnim.nav'));
 
   await page.keyboard.press('ControlOrMeta+K');
   await page.keyboard.type('navigation');
-  const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await expect(palette.getByRole('combobox', { name: 'Search commands' })).toBeFocused();
+  const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
+  await expect(palette.getByRole('combobox', { name: /Search commands|搜索命令/ })).toBeFocused();
   await expect(palette.getByText('Viewport navigation scheme')).toBeVisible();
   await page.keyboard.press('Enter');
   const afterCycle1 = await page.evaluate(() => localStorage.getItem('omnim.nav'));
@@ -38,7 +38,7 @@ test('nav scheme cycles through the palette, persists and applies', async ({ pag
  *  orbit under the current scheme, pan under contract. */
 test('right-drag is a viewport gesture and the canvas context menu is suppressed', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const canvas = page.locator('.three-viewer canvas').first();

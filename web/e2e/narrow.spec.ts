@@ -7,7 +7,7 @@ test.use({ viewport: { width: 1200, height: 768 } });
 
 test('narrow band folds docks to icon strips and opens the drawer', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   await expect(page.locator('.app-shell')).toHaveClass(/narrow-shell/);
@@ -17,7 +17,7 @@ test('narrow band folds docks to icon strips and opens the drawer', async ({ pag
   await page.locator('#left-tab-objects').click();
   const leftDrawer = page.locator('[data-testid="left-canvas-drawer"]');
   await expect(leftDrawer).toBeVisible();
-  await leftDrawer.getByRole('tree', { name: 'Object tree' }).getByRole('treeitem').first().click();
+  await leftDrawer.getByRole('tree', { name: /Object tree|对象树/ }).getByRole('treeitem').first().click();
   await expect(page.locator('.right-icon-strip')).toBeVisible();
 
   // Right dock folded: drawer closed until a strip icon is clicked.
@@ -47,7 +47,7 @@ test('narrow band folds docks to icon strips and opens the drawer', async ({ pag
 test('CMP-05: at exactly 1280×720 the full docked layout stays usable', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // ≥1280 px: normal docked shell, no folding classes or notices.
@@ -55,7 +55,7 @@ test('CMP-05: at exactly 1280×720 the full docked layout stays usable', async (
   await expect(page.locator('.min-width-notice')).toHaveCount(0);
 
   // Core path remains reachable: select, the docked properties panel shows.
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
   await tree.getByRole('treeitem').first().click();
   await expect(page.locator('.properties-panel').first()).toBeVisible();
   expect(
@@ -66,6 +66,6 @@ test('CMP-05: at exactly 1280×720 the full docked layout stays usable', async (
 test('<1024 keeps the blocking notice (workspace route)', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.min-width-notice')).toBeVisible({ timeout: 20_000 });
 });

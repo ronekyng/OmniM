@@ -49,7 +49,7 @@ test.use({ locale: 'en-US' });
 test('high-contrast theme meets the contrast contract', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('omnim.theme', 'high-contrast'));
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const audit = await page.evaluate(() => {

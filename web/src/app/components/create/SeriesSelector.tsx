@@ -20,7 +20,7 @@ export function SeriesSelector({ value, onChange, objectType }: { value: string;
   return (
     <div className="create-row create-row--labeled">
       <span className="field-label">{t('series.sel.label')}</span>
-      <select aria-label="Series" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={t('series.selector.series')} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{t('series.sel.default_opt')}</option>
         {filtered.map((s) => (
           <option key={s.id} value={s.name}>{s.name} ({s.domain})</option>

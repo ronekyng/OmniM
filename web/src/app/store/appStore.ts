@@ -246,12 +246,12 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
       try {
         await api.saveProjectAs(path);
         set({ saveState: saveSucceeded(get().saveState) });
-        notify.success(`Project saved to ${path}`);
+        notify.success(t('shell.toast.saved_to', { path }));
         return true;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         set((s) => ({ saveState: saveFailed(s.saveState, message) }));
-        notify.error(`Save as failed: ${message}`);
+        notify.error(t('shell.toast.save_as_failed', { message }));
         return false;
       }
     },

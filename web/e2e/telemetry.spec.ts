@@ -18,7 +18,7 @@ test('telemetry is off by default and no telemetry request leaves the app', asyn
   });
 
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Consent defaults to undecided (off) and app events stay local.
@@ -49,7 +49,7 @@ test('telemetry is off by default and no telemetry request leaves the app', asyn
 
 test('buffered events never carry forbidden payload fields', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   // Trigger a save event.
   await page.keyboard.press('ControlOrMeta+S');

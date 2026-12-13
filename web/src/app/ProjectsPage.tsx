@@ -1,3 +1,4 @@
+import { useI18n } from '../shared/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../shared/api';
@@ -80,6 +81,7 @@ function formatWhen(seconds: number | null | undefined): string {
 
 /** Project home (UI-DAT-01): new / open / recent / sample. */
 export function ProjectsPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToastApi();
   const refresh = useAppStore((s) => s.refresh);
@@ -162,7 +164,7 @@ export function ProjectsPage() {
           attempt += 1;
         }
       }
-      toast.success(`Created ${project.name}`);
+      toast.success(t('shell.projects.created', { name: project.name }));
       recordEvent('omnim.project.create', {
         template_id: sample ? 'sample' : 'blank',
         unit_system: (project as { units?: string }).units ?? 'metric',
@@ -171,7 +173,7 @@ export function ProjectsPage() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast.error(`New project failed: ${message}`);
+      toast.error(t('shell.projects.new_failed', { message }));
     } finally {
       setBusy(null);
     }
@@ -187,12 +189,12 @@ export function ProjectsPage() {
         source: 'recent',
         load_ms: Date.now() - startedAt,
       });
-      toast.success(`Opened ${project.name}`);
+      toast.success(t('shell.projects.opened', { name: project.name }));
       await enterWorkspace(project);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast.error(`Open failed: ${message}`);
+      toast.error(t('shell.projects.open_failed', { message }));
     } finally {
       setBusy(null);
     }
@@ -210,17 +212,17 @@ export function ProjectsPage() {
     <div className="projects-page">
       <header className="projects-header">
         <div>
-          <h1>OmniM Projects</h1>
-          <p>Choose a project file or start a new model.</p>
+          <h1>{t('shell.projects.title')}</h1>
+          <p>{t('shell.projects.subtitle')}</p>
         </div>
         <div className="projects-local-note" role="note">
-          Local server, no authentication. Do not expose this port to a network.
+          {t('shell.projects.local_note')}
         </div>
       </header>
 
       <section className="projects-grid">
         <div className="projects-panel">
-          <h2>New project</h2>
+          <h2>{t('shell.projects.new')}</h2>
           <form
             className="projects-new-form"
             onSubmit={(event) => {
@@ -231,11 +233,11 @@ export function ProjectsPage() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              aria-label="Project name"
-              placeholder="Project name"
+              aria-label={t('shell.projects.project_name')}
+              placeholder={t('shell.projects.project_name')}
             />
             <button type="submit" className="primary" disabled={busy !== null || !loaded || !name.trim()}>
-              {busy === 'new' ? 'Creating…' : 'Create'}
+              {busy === 'new' ? t('shell.projects.creating') : 'Create'}
             </button>
           </form>
           <button
@@ -244,33 +246,33 @@ export function ProjectsPage() {
             disabled={busy !== null || !loaded}
             onClick={() => void create('Sample Project', true)}
           >
-            {busy === 'sample' ? 'Creating sample…' : 'Open sample project (2 storeys + grid)'}
+            {busy === 'sample' ? t('shell.projects.creating_sample') : t('shell.projects.sample')}
           </button>
 
           {current?.open && (
             <div className="projects-current">
-              <span className="projects-current-label">Current session</span>
+              <span className="projects-current-label">{t('shell.projects.current')}</span>
               <strong>{current.name}</strong>
-              <span>{current.path ?? 'in memory'}</span>
-              <button type="button" onClick={() => navigate('/')}>Return to workspace</button>
+              <span>{current.path ?? t('shell.projects.in_memory')}</span>
+              <button type="button" onClick={() => navigate('/')}>{t('shell.projects.return')}</button>
             </div>
           )}
         </div>
 
         <div className="projects-panel">
-          <h2>Recent and available projects</h2>
+          <h2>{t('shell.projects.recent')}</h2>
           {error && <p className="error" role="alert">{error}</p>}
           {rows.length === 0 ? (
             <div className="projects-empty">
-              <p>No projects yet. Create one above or open the sample.</p>
+              <p>{t('shell.projects.empty')}</p>
             </div>
           ) : (
             <table className="projects-table">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Last opened / modified</th>
-                  <th>Size</th>
+                  <th>{t('shell.projects.col_name')}</th>
+                  <th>{t('shell.projects.col_modified')}</th>
+                  <th>{t('shell.projects.col_size')}</th>
                   <th />
                 </tr>
               </thead>
@@ -280,17 +282,17 @@ export function ProjectsPage() {
                     <td>
                       <strong>{row.name}</strong>
                       <div className="projects-path">{row.path}</div>
-                      {row.missing && <span className="projects-badge">Missing file</span>}
+                      {row.missing && <span className="projects-badge">{t('shell.projects.missing')}</span>}
                     </td>
                     <td>{row.lastOpened ? formatWhen(row.lastOpened / 1000) : formatWhen(row.modified)}</td>
                     <td>{formatBytes(row.size)}</td>
                     <td className="projects-actions">
                       {!row.missing && (
                         <button type="button" onClick={() => void open(row.path)} disabled={busy !== null || !loaded}>
-                          {busy === row.path ? 'Opening…' : 'Open'}
+                          {busy === row.path ? t('shell.projects.opening') : t('shell.projects.open')}
                         </button>
                       )}
-                      <button type="button" onClick={() => forget(row.path)}>Remove</button>
+                      <button type="button" onClick={() => forget(row.path)}>{t('shell.projects.remove')}</button>
                     </td>
                   </tr>
                 ))}

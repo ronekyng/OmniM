@@ -7,7 +7,7 @@ test.use({ locale: 'zh-CN' });
 
 test('domain panels open from the ribbon switches and list domain data', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Backend fixtures: an assembly with two parts + one joint, and a wall + door.
@@ -64,7 +64,7 @@ test('domain panels open from the ribbon switches and list domain data', async (
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Ribbon switch opens the mechanical domain panel.
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
   const jointPart = objects.length
     ? tree
         .locator(`[data-node-id="${asm['parts'][0]['id']}"] > .tree-info`)
@@ -93,7 +93,7 @@ test('domain panels open from the ribbon switches and list domain data', async (
 
   // Building switch shows the door/window schedule with the door row.
   await page.locator('.domain-switch', { hasText: '建筑' }).click();
-  const schedule = page.getByRole('table', { name: 'Openings schedule' });
+  const schedule = page.getByRole('table', { name: /Openings schedule|门窗表/ });
   await expect(page.locator('.domain-panel-section-label', { hasText: '门窗表' })).toBeVisible();
   await expect(schedule).toBeVisible({ timeout: 10_000 });
   await expect(schedule.getByRole('row', { name: /门×2|门/ }).first()).toBeVisible();

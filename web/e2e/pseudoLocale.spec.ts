@@ -11,15 +11,13 @@ test('pseudo-locale renders bracketed, accented copy and lang=en-XA', async ({ p
   await page.goto('/projects');
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en-XA');
 
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // t()-driven copy in the settings dialog is bracketed and accented. The
   // command registry titles are still English (tracked as an I18N-05 finding),
   // so the dialog opens through the palette here.
-  await page.keyboard.press('ControlOrMeta+K');
-  await page.getByRole('combobox').fill('Settings and about');
-  await page.keyboard.press('Enter');
+  await page.getByTestId('open-settings').click();
   const dialog = page.locator('.settings-dialog');
   await expect(dialog).toBeVisible();
   const text = (await dialog.textContent()) ?? '';
@@ -36,4 +34,23 @@ test('pseudo-locale renders bracketed, accented copy and lang=en-XA', async ({ p
     body: await page.screenshot(),
     contentType: 'image/png',
   });
+
+  // Shell chrome no longer leaks raw English: title bar, toolbar, status bar
+  // and the properties panel all render pseudoized copy.
+  for (const selector of ['.title-bar', '.main-toolbar', '.status-bar', 'aside']) {
+    const surface = page.locator(selector).first();
+    if (!(await surface.count())) continue;
+    const text = (await surface.textContent()) ?? '';
+    // Any Latin word stack would mean a hardcoded string slipped through.
+    expect(text, selector).not.toMatch(/\b(Save|Create|Delete|Object|Properties|Settings|Viewport|Grid)\b/);
+  }
+
+  // The command palette and its entries are keyed now, so they pseudoize too.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+K');
+  const palette = page.getByRole('dialog', { name: /^⟦/ });
+  await expect(palette).toBeVisible();
+  const paletteText = (await palette.textContent()) ?? '';
+  expect(paletteText).toContain('⟦');
+  expect(paletteText).not.toContain('Save project');
 });

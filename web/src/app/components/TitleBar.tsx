@@ -77,7 +77,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
         unit_system: meta.unit_system,
       });
       setMeta(saved);
-      notify.success('Project settings saved');
+      notify.success(t('shell.toast.settings_saved'));
       useAppStore.getState().refresh();
       useAppStore.getState().markDirty();
       setMetaOpen(false);
@@ -88,13 +88,13 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   };
 
   return (
-    <div className="title-bar" data-help="help.context.title_bar">
+    <div className="title-bar" data-help="shell.help_context.title_bar">
       <h1 className="sr-only" data-page-heading>{name}{t('shell.titlebar.workspace_suffix')}</h1>
       <button type="button" className="title-project" title={t('shell.titlebar.back_to_projects')} onClick={() => void openProjects()}>
         {dirty && <span className="dirty-dot" aria-label={t('shell.titlebar.dirty_hint')} />}
         <strong>{name}</strong>
       </button>
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+      <nav className="breadcrumb" aria-label={t('shell.crumb.breadcrumb')}>
         <span>{t('shell.breadcrumb.workspace')}</span>
         <span className="breadcrumb-sep">/</span>
         <span aria-current="page">{tool}</span>
@@ -139,7 +139,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
         >
           {theme === 'dark' ? <IcoSun /> : theme === 'light' ? <IcoMoon /> : <IcoTarget />}
         </button>
-        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online} title={!online ? t('offline.save_disabled') : t('shell.action.save_shortcut')}>
+        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online} title={!online ? t('shell.offline.save_disabled') : t('shell.action.save_shortcut')}>
           {t('shell.action.save')}
         </button>
         <button type="button" onClick={() => setSaveAsOpen(true)} disabled={!online}>{t('shell.action.save_as')}</button>
@@ -148,6 +148,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
           onClick={() => openSettings('general')}
           title={t('shell.settings.button')}
           aria-label={t('shell.settings.button')}
+          data-testid="open-settings"
         >
           <IcoInfo />
         </button>

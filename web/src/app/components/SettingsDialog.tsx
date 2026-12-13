@@ -79,8 +79,8 @@ export function SettingsDialog({
     };
     void navigator.clipboard
       .writeText(JSON.stringify(summary, null, 2))
-      .then(() => notify.success(t('settings.security.copied')))
-      .catch(() => notify.error(t('settings.security.copy_failed')));
+      .then(() => notify.success(t('shell.settings.security.copied')))
+      .catch(() => notify.error(t('shell.settings.security.copy_failed')));
   };
 
   return createPortal(
@@ -90,10 +90,10 @@ export function SettingsDialog({
         className="settings-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={t('settings.title')}
+        aria-label={t('shell.settings.title')}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="settings-tabs" role="tablist" aria-label={t('settings.title')}>
+        <div className="settings-tabs" role="tablist" aria-label={t('shell.settings.title')}>
           {(['general', 'security', 'about'] as const).map((id) => (
             <button
               key={id}
@@ -103,7 +103,7 @@ export function SettingsDialog({
               className={tab === id ? 'active' : ''}
               onClick={() => setTab(id)}
             >
-              {t(`settings.tab.${id}` as never)}
+              {t(`shell.settings.tab.${id}` as never)}
             </button>
           ))}
         </div>
@@ -111,21 +111,21 @@ export function SettingsDialog({
         {tab === 'general' && (
           <div role="tabpanel" className="settings-panel">
             <label className="settings-row">
-              <span>{t('settings.theme')}</span>
+              <span>{t('shell.settings.theme')}</span>
               <select
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as Theme)}
-                aria-label={t('settings.theme')}
+                aria-label={t('shell.settings.theme')}
               >
-                <option value="dark">{t('settings.theme.dark')}</option>
-                <option value="light">{t('settings.theme.light')}</option>
-                <option value="high-contrast">{t('settings.theme.high_contrast')}</option>
+                <option value="dark">{t('shell.settings.theme.dark')}</option>
+                <option value="light">{t('shell.settings.theme.light')}</option>
+                <option value="high-contrast">{t('shell.settings.theme.high_contrast')}</option>
               </select>
             </label>
             <div className="settings-row settings-telemetry">
               <div>
-                <span>{t('settings.telemetry.title')}</span>
-                <p className="settings-note">{t('settings.telemetry.body')}</p>
+                <span>{t('shell.settings.telemetry.title')}</span>
+                <p className="settings-note">{t('shell.settings.telemetry.body')}</p>
               </div>
               <select
                 value={consent ?? 'undecided'}
@@ -135,19 +135,19 @@ export function SettingsDialog({
                   setConsent(next as Exclude<Consent, null>);
                   setConsentState(next as Exclude<Consent, null>);
                 }}
-                aria-label={t('settings.telemetry.title')}
+                aria-label={t('shell.settings.telemetry.title')}
               >
-                <option value="undecided">{t('settings.telemetry.undecided')}</option>
-                <option value="granted">{t('settings.telemetry.allow')}</option>
-                <option value="denied">{t('settings.telemetry.deny')}</option>
+                <option value="undecided">{t('shell.settings.telemetry.undecided')}</option>
+                <option value="granted">{t('shell.settings.telemetry.allow')}</option>
+                <option value="denied">{t('shell.settings.telemetry.deny')}</option>
               </select>
             </div>
             <label className="settings-row">
-              <span>{t('settings.language')}</span>
+              <span>{t('shell.settings.language')}</span>
               <select
                 value={locale}
                 onChange={(e) => setLocale(e.target.value as Locale)}
-                aria-label={t('settings.language')}
+                aria-label={t('shell.settings.language')}
               >
                 <option value="zh-CN">中文</option>
                 <option value="en-US">English</option>
@@ -158,19 +158,19 @@ export function SettingsDialog({
 
         {tab === 'security' && (
           <div role="tabpanel" className="settings-panel">
-            <p className="settings-warning">{t('settings.security.notice')}</p>
+            <p className="settings-warning">{t('shell.settings.security.notice')}</p>
             <dl className="settings-facts">
-              <dt>{t('settings.security.bind')}</dt>
+              <dt>{t('shell.settings.security.bind')}</dt>
               <dd>{system ? `${system.host}:${system.port}` : '—'}</dd>
-              <dt>{t('settings.security.auth')}</dt>
-              <dd>{t('settings.security.auth_none')}</dd>
-              <dt>{t('settings.security.data_dir')}</dt>
+              <dt>{t('shell.settings.security.auth')}</dt>
+              <dd>{t('shell.settings.security.auth_none')}</dd>
+              <dt>{t('shell.settings.security.data_dir')}</dt>
               <dd className="settings-path">{system?.data_dir ?? '—'}</dd>
             </dl>
             <div className="settings-actions">
-              <button type="button" onClick={copySummary}>{t('settings.security.copy')}</button>
+              <button type="button" onClick={copySummary}>{t('shell.settings.security.copy')}</button>
               <button type="button" onClick={() => void downloadDiagnostics()}>
-                {t('diagnostics.export.action')}
+                {t('shell.diagnostics.export.action')}
               </button>
             </div>
           </div>
@@ -179,23 +179,23 @@ export function SettingsDialog({
         {tab === 'about' && (
           <div role="tabpanel" className="settings-panel">
             <dl className="settings-facts">
-              <dt>{t('settings.about.app_version')}</dt>
+              <dt>{t('shell.settings.about.app_version')}</dt>
               <dd>{APP_VERSION} ({BUILD_HASH})</dd>
-              <dt>{t('settings.about.server_version')}</dt>
+              <dt>{t('shell.settings.about.server_version')}</dt>
               <dd>{system?.version ?? '—'}</dd>
-              <dt>{t('settings.about.gpu')}</dt>
+              <dt>{t('shell.settings.about.gpu')}</dt>
               <dd className="settings-path">{detectGpuCapabilities().renderer}</dd>
-              <dt>{t('settings.security.bind')}</dt>
+              <dt>{t('shell.settings.security.bind')}</dt>
               <dd>{system ? `${system.host}:${system.port}` : '—'}</dd>
-              <dt>{t('settings.security.auth')}</dt>
-              <dd>{t('settings.security.auth_none')}</dd>
-              <dt>{t('settings.security.data_dir')}</dt>
+              <dt>{t('shell.settings.security.auth')}</dt>
+              <dd>{t('shell.settings.security.auth_none')}</dd>
+              <dt>{t('shell.settings.security.data_dir')}</dt>
               <dd className="settings-path">{system?.data_dir ?? '—'}</dd>
-              <dt>{t('settings.about.3d_mouse')}</dt>
+              <dt>{t('shell.settings.about.3d_mouse')}</dt>
               <dd data-testid="3d-mouse-policy">
-                {has3dMouse ? t('settings.about.3d_mouse_detected') : t('settings.about.3d_mouse_none')}
+                {has3dMouse ? t('shell.settings.about.3d_mouse_detected') : t('shell.settings.about.3d_mouse_none')}
               </dd>
-              <dt>{t('settings.about.license')}</dt>
+              <dt>{t('shell.settings.about.license')}</dt>
               <dd>AGPL-3.0</dd>
             </dl>
             <div className="settings-actions">
@@ -205,17 +205,17 @@ export function SettingsDialog({
                 rel="noopener noreferrer"
                 className="settings-link"
               >
-                {t('settings.about.release_notes')}
+                {t('shell.settings.about.release_notes')}
               </a>
               <button type="button" onClick={() => void downloadDiagnostics()}>
-                {t('diagnostics.export.action')}
+                {t('shell.diagnostics.export.action')}
               </button>
             </div>
           </div>
         )}
 
         <div className="confirm-actions">
-          <button type="button" onClick={onClose}>{t('settings.close')}</button>
+          <button type="button" onClick={onClose}>{t('shell.settings.close')}</button>
         </div>
       </div>
     </div>,

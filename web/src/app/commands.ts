@@ -10,8 +10,11 @@ import { recordCommand } from '../shared/diagnostics';
 export type PaletteCommand = {
   id: string;
   title: string;
+  /** I18N: display keys (title falls back to the English literal). */
+  titleKey?: string;
   shortcut?: string;
   scope?: string;
+  scopeKey?: string;
   disabled?: boolean;
   /** TELEMETRY §7: context help explaining why a command is disabled. */
   descriptionKey?: string;
@@ -62,32 +65,32 @@ export function buildWorkspaceCommands(ctx: {
     },
   });
   return [
-    { id: 'file.save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', disabled: !ctx.online, run: ctx.save },
-    { id: 'edit.undo', descriptionKey: 'help.command.undo_disabled', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', disabled: !ctx.canUndo, run: ctx.undo },
-    { id: 'edit.redo', descriptionKey: 'help.command.redo_disabled', title: 'Redo', shortcut: 'Ctrl/Cmd+Shift+Z', scope: 'Global', disabled: !ctx.canRedo, run: ctx.redo },
-    { id: 'edit.delete', descriptionKey: 'help.command.delete_disabled', title: 'Delete selected objects', shortcut: 'Delete', scope: 'Global', disabled: ctx.selectionCount === 0, run: ctx.delete },
-    { id: 'edit.selectAll', descriptionKey: 'help.command.select_all_disabled', title: 'Select all visible objects', shortcut: 'Ctrl/Cmd+A', scope: 'Global', disabled: ctx.visibleCount === 0, run: ctx.selectAll },
-    { id: 'view.fit', title: 'Fit view', shortcut: 'F', scope: 'Viewport', run: () => ctx.viewer.current?.fit() },
-    { id: 'view.home', title: 'Home view', shortcut: 'H', scope: 'Viewport', run: () => ctx.viewer.current?.home() },
-    { id: 'view.grid', title: 'Toggle grid', shortcut: 'G', scope: 'Viewport', run: ctx.grid.toggle },
-    { id: 'view.ortho', title: 'Toggle orthographic / perspective', shortcut: 'O', scope: 'Viewport', run: ctx.ortho.toggle },
-    { id: 'view.space', title: 'Toggle local / world transform space', shortcut: 'X', scope: 'Viewport', run: ctx.transformSpaceSetting.toggle },
-    { id: 'transform.move', title: 'Move mode', shortcut: 'W', scope: 'Viewport', run: () => ctx.transformMode.set(ctx.transformMode.current === 'translate' ? null : 'translate') },
-    { id: 'transform.rotate', title: 'Rotate mode', shortcut: 'E', scope: 'Viewport', run: () => ctx.transformMode.set(ctx.transformMode.current === 'rotate' ? null : 'rotate') },
-    { id: 'create.storey', title: 'Create storey', scope: 'Create', run: () => ctx.create('storey') },
-    { id: 'create.door', title: 'Create door', scope: 'Create', run: () => ctx.create('door') },
-    { id: 'nav.projects', title: 'Go to projects', scope: 'Navigation', run: () => ctx.navigate('/projects') },
-    { id: 'nav.series', title: 'Open Series Manager', scope: 'Navigation', run: () => ctx.navigate('/series-manager') },
-    { id: 'nav.library', title: 'Open Library Manager', scope: 'Navigation', run: () => ctx.navigate('/library-manager') },
+    { id: 'file.save', titleKey: 'shell.command.file_save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.online, run: ctx.save },
+    { id: 'edit.undo', titleKey: 'shell.command.edit_undo', descriptionKey: 'shell.help_command.undo_disabled', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.canUndo, run: ctx.undo },
+    { id: 'edit.redo', titleKey: 'shell.command.edit_redo', descriptionKey: 'shell.help_command.redo_disabled', title: 'Redo', shortcut: 'Ctrl/Cmd+Shift+Z', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.canRedo, run: ctx.redo },
+    { id: 'edit.delete', titleKey: 'shell.command.edit_delete', descriptionKey: 'shell.help_command.delete_disabled', title: 'Delete selected objects', shortcut: 'Delete', scope: 'Global', scopeKey: 'shell.scope.global', disabled: ctx.selectionCount === 0, run: ctx.delete },
+    { id: 'edit.selectAll', titleKey: 'shell.command.edit_selectall', descriptionKey: 'shell.help_command.select_all_disabled', title: 'Select all visible objects', shortcut: 'Ctrl/Cmd+A', scope: 'Global', scopeKey: 'shell.scope.global', disabled: ctx.visibleCount === 0, run: ctx.selectAll },
+    { id: 'view.fit', titleKey: 'shell.command.view_fit', title: 'Fit view', shortcut: 'F', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: () => ctx.viewer.current?.fit() },
+    { id: 'view.home', titleKey: 'shell.command.view_home', title: 'Home view', shortcut: 'H', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: () => ctx.viewer.current?.home() },
+    { id: 'view.grid', titleKey: 'shell.command.view_grid', title: 'Toggle grid', shortcut: 'G', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: ctx.grid.toggle },
+    { id: 'view.ortho', titleKey: 'shell.command.view_ortho', title: 'Toggle orthographic / perspective', shortcut: 'O', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: ctx.ortho.toggle },
+    { id: 'view.space', titleKey: 'shell.command.view_space', title: 'Toggle local / world transform space', shortcut: 'X', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: ctx.transformSpaceSetting.toggle },
+    { id: 'transform.move', titleKey: 'shell.command.transform_move', title: 'Move mode', shortcut: 'W', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: () => ctx.transformMode.set(ctx.transformMode.current === 'translate' ? null : 'translate') },
+    { id: 'transform.rotate', titleKey: 'shell.command.transform_rotate', title: 'Rotate mode', shortcut: 'E', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: () => ctx.transformMode.set(ctx.transformMode.current === 'rotate' ? null : 'rotate') },
+    { id: 'create.storey', titleKey: 'shell.command.create_storey', title: 'Create storey', scope: 'Create', scopeKey: 'shell.scope.create', run: () => ctx.create('storey') },
+    { id: 'create.door', titleKey: 'shell.command.create_door', title: 'Create door', scope: 'Create', scopeKey: 'shell.scope.create', run: () => ctx.create('door') },
+    { id: 'nav.projects', titleKey: 'shell.command.nav_projects', title: 'Go to projects', scope: 'Navigation', scopeKey: 'shell.scope.navigation', run: () => ctx.navigate('/projects') },
+    { id: 'nav.series', titleKey: 'shell.command.nav_series', title: 'Open Series Manager', scope: 'Navigation', scopeKey: 'shell.scope.navigation', run: () => ctx.navigate('/series-manager') },
+    { id: 'nav.library', titleKey: 'shell.command.nav_library', title: 'Open Library Manager', scope: 'Navigation', scopeKey: 'shell.scope.navigation', run: () => ctx.navigate('/library-manager') },
     // INT-12 (INTERACTION §10): the configurable navigation scheme lives in
     // the registry so it is discoverable/fixed like every other command.
-    { id: 'view.nav', title: 'Viewport navigation scheme', scope: 'Viewport', run: () => ctx.navCycle() },
-    { id: 'help.shortcuts', title: 'Keyboard shortcuts', shortcut: 'F1', scope: 'Help', run: ctx.help },
+    { id: 'view.nav', titleKey: 'shell.command.view_nav', title: 'Viewport navigation scheme', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: () => ctx.navCycle() },
+    { id: 'help.shortcuts', titleKey: 'shell.command.help_shortcuts', title: 'Keyboard shortcuts', shortcut: 'F1', scope: 'Help', scopeKey: 'shell.scope.help', run: ctx.help },
     // A11Y §6: canvas-only content needs a textual scene summary action.
-    { id: 'view.describeScene', title: 'Describe scene', scope: 'Viewport', run: ctx.describeScene },
+    { id: 'view.describeScene', titleKey: 'shell.command.view_describescene', title: 'Describe scene', scope: 'Viewport', scopeKey: 'shell.scope.viewport', run: ctx.describeScene },
     // FEEDBACK_ERRORS §9 (UI-FBK-10): export the diagnostics bundle.
-    { id: 'help.diagnostics', title: 'Export diagnostics bundle', scope: 'Help', run: ctx.exportDiagnostics },
-    { id: 'help.settings', title: 'Settings and about', scope: 'Help', run: ctx.settings },
-    { id: 'help.about', title: 'About OmniM', scope: 'Help', run: ctx.about },
+    { id: 'help.diagnostics', titleKey: 'shell.command.help_diagnostics', title: 'Export diagnostics bundle', scope: 'Help', scopeKey: 'shell.scope.help', run: ctx.exportDiagnostics },
+    { id: 'help.settings', titleKey: 'shell.command.help_settings', title: 'Settings and about', scope: 'Help', scopeKey: 'shell.scope.help', run: ctx.settings },
+    { id: 'help.about', titleKey: 'shell.command.help_about', title: 'About OmniM', scope: 'Help', scopeKey: 'shell.scope.help', run: ctx.about },
   ].map(record);
 }

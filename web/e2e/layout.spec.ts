@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  */
 test('dock widths persist across reload and reset', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await page.locator('.tree-node', { hasText: 'Ground Floor' }).first().click();
   await expect(page.locator('.right-panel')).toBeVisible();

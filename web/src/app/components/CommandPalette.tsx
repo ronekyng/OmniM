@@ -51,7 +51,7 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
         className="command-palette"
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label={t('shell.palette.command_palette')}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <input
@@ -62,8 +62,8 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
           aria-controls="command-list"
           aria-activedescendant={filtered.length ? optionId(active) : undefined}
           aria-autocomplete="list"
-          aria-label="Search commands"
-          placeholder="Type a command…"
+          aria-label={t('shell.palette.search_commands')}
+          placeholder={t('shell.palette.type_a_command')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(event) => {
@@ -85,7 +85,7 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
                 if (command.disabled && command.descriptionKey && hasMessage(command.descriptionKey)) {
                   notify.info(t(command.descriptionKey as never));
                 } else {
-                  notify.info(t('help.command.generic', {
+                  notify.info(t('shell.help_command.generic', {
                     title: command.title,
                     scope: command.scope ?? 'Global',
                   }));
@@ -94,7 +94,7 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
             }
           }}
         />
-        <ul id="command-list" className="command-list" role="listbox" aria-label="Commands">
+        <ul id="command-list" className="command-list" role="listbox" aria-label={t('shell.palette.commands')}>
           {filtered.map((command, index) => (
             <li
               key={command.id}
@@ -107,12 +107,16 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => run(command)}
             >
-              <span className="command-title">{command.title}</span>
-              {command.scope && <span className="command-scope">{command.scope}</span>}
+              <span className="command-title">{command.titleKey && hasMessage(command.titleKey) ? t(command.titleKey as never) : command.title}</span>
+              {command.scope && (
+                <span className="command-scope">
+                  {command.scopeKey && hasMessage(command.scopeKey) ? t(command.scopeKey as never) : command.scope}
+                </span>
+              )}
               {command.shortcut && <kbd className="command-shortcut">{command.shortcut}</kbd>}
             </li>
           ))}
-          {filtered.length === 0 && <li className="command-empty">No matching commands</li>}
+          {filtered.length === 0 && <li className="command-empty">{t('shell.palette.empty')}</li>}
         </ul>
       </div>
     </div>,

@@ -1705,7 +1705,7 @@ async function persistSelectedTransform(viewer: ViewerState, selectedId?: string
       scale: { x: scale.x, y: scale.y, z: scale.z },
     });
   } catch (err) {
-    notify.error(`Save transform failed: ${err instanceof Error ? err.message : String(err)}`);
+    notify.error(t('shell.toast.save_transform_failed', { message: err instanceof Error ? err.message : String(err) }));
     return;
   }
   mesh.userData.basePosition = mesh.position.clone();

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 async function openSample(page: import('@playwright/test').Page) {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -23,7 +23,7 @@ test('tree exposes tree/treeitem semantics and roving keyboard focus', async ({ 
   await page.reload();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
   await expect(tree).toHaveAttribute('aria-multiselectable', 'true');
   const assembly = tree.getByRole('treeitem', { name: /A11Y Assembly/ });
   // The <li> center overlaps a child row; click its own label area.
@@ -56,7 +56,7 @@ test('tree exposes tree/treeitem semantics and roving keyboard focus', async ({ 
 
 test('F2 renames in place and property rows move with arrow keys', async ({ page }) => {
   await openSample(page);
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
   const first = tree.getByRole('treeitem').first();
   await first.focus();
   await page.keyboard.press('F2');
@@ -123,13 +123,13 @@ test('dock tabs, bottom tabs, toolbar, status, table and viewport are named', as
 
   // Toolbar, viewport, toast region.
   await expect(page.getByRole('toolbar', { name: 'Modeling commands' })).toBeVisible();
-  const viewport = page.getByRole('application', { name: '3D viewport' });
+  const viewport = page.getByRole('application', { name: /3D viewport|3D 视口/ });
   await expect(viewport).toHaveAttribute('aria-describedby', 'viewport-description');
   await expect(page.locator('#viewport-description')).toContainText('objects in the project');
   await expect(page.locator('#viewport-description')).toContainText('Storey view:');
 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  const status = page.getByRole('status', { name: 'Notifications' });
+  const status = page.getByRole('status', { name: /Notifications|通知/ });
   await expect(status).toBeVisible();
   await expect(status).toHaveAttribute('aria-live', 'polite');
 

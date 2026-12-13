@@ -48,7 +48,7 @@ test('settings dialog states bind/auth/data dir, copies diagnostics, and has abo
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Settings & about' }).click();
 

@@ -7,7 +7,7 @@ test.use({ locale: 'zh-CN' });
 
 test('project settings edit persists and renames the project file', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   await page.getByRole('button', { name: '项目设置' }).click();

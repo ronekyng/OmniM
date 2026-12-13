@@ -11,9 +11,9 @@ test.use({ locale: 'zh-CN' });
  */
 test('sample project: theme, dock tabs and storey creation', async ({ page }) => {
   await page.goto('/projects');
-  await expect(page.getByRole('heading', { name: 'OmniM Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /OmniM (Projects|项目)/ })).toBeVisible();
 
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('tab', { name: /对象/ })).toBeVisible();
 

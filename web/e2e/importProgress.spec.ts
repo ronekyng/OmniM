@@ -7,7 +7,7 @@ test.use({ locale: 'zh-CN' });
 
 test('slow import shows progress and can be cancelled', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // The import request is intercepted and delayed: deterministic >1 s window.
@@ -31,11 +31,11 @@ test('slow import shows progress and can be cancelled', async ({ page }) => {
 
   // The import flow asks two confirm dialogs first; answer them so the
   // fetch starts (progress gate runs on the fetch window).
-  await page.getByRole('button', { name: 'Move to origin' }).click();
-  await page.getByRole('button', { name: 'Replace', exact: true }).click();
+  await page.getByRole('button', { name: /Move to origin|移动到原点/ }).click();
+  await page.getByRole('button', { name: /^(Replace|替换)$/ }).click();
 
   // Progress appears (>1 s) with a live elapsed counter and a cancel button.
-  const overlay = page.getByRole('alertdialog', { name: 'Importing model' });
+  const overlay = page.getByRole('alertdialog', { name: /Importing model|导入模型/ });
   await expect(overlay).toBeVisible({ timeout: 6_000 });
   await expect(overlay.getByRole('progressbar')).toBeVisible();
   await expect(overlay.getByText(/秒|second/)).toBeVisible();

@@ -430,16 +430,16 @@ export function MainToolbar({
 
   async function importIfc(file: File) {
     const normalize = await confirm({
-      title: 'Move imported model to origin?',
-      message: 'Cancel keeps the original IFC coordinates.',
-      confirmLabel: 'Move to origin',
-      cancelLabel: 'Keep coordinates',
+      title: t('shell.import.move_title'),
+      message: t('shell.import.move_body'),
+      confirmLabel: t('shell.import.move_confirm'),
+      cancelLabel: t('shell.import.move_cancel'),
     });
     const replace = await confirm({
-      title: 'Replace the current project?',
-      message: 'Cancel merges the imported objects into the open project.',
-      confirmLabel: 'Replace',
-      cancelLabel: 'Merge',
+      title: t('shell.import.replace_title'),
+      message: t('shell.import.replace_body'),
+      confirmLabel: t('shell.import.replace_confirm'),
+      cancelLabel: t('shell.import.merge_cancel'),
       danger: true,
     });
     const content = await file.text();
@@ -453,10 +453,10 @@ export function MainToolbar({
     try {
       const result = await api.importIfc(content, { normalize, mode: replace ? 'replace' : 'merge', signal: controller.signal });
       if (!result.success) {
-        toast.error(`Import failed: ${result.message}`);
+        toast.error(t('shell.import.failed', { message: result.message }));
         return;
       }
-      toast.success(`Imported ${result.imported} objects`);
+      toast.success(t('shell.import.done', { count: result.imported }));
       onImported();
     } catch (err) {
       if (controller.signal.aborted) {
@@ -476,13 +476,13 @@ export function MainToolbar({
   }
 
   const importProgressOverlay = importProgress ? (
-    <div className="progress-overlay" role="alertdialog" aria-label="Importing model">
+    <div className="progress-overlay" role="alertdialog" aria-label={t('shell.toolbar.importing_model')}>
       <div className="progress-dialog">
         <p className="progress-title">{t('panel.import.title')} <b>{importProgress.file}</b>…</p>
         <div
           className="progress-indeterminate"
           role="progressbar"
-          aria-label="Import progress"
+          aria-label={t('shell.toolbar.import_progress')}
           aria-live="polite"
         />
         <p className="progress-elapsed">{t('panel.import.elapsed_s', { count: importProgress.elapsed })}</p>
@@ -513,17 +513,17 @@ export function MainToolbar({
 
   return (
     <>
-      <div className="main-toolbar" role="toolbar" aria-label="Modeling commands" aria-orientation="horizontal">
-        <button onClick={onRefresh} title="Refresh"><IcoRefresh /></button>
-        <button className="accent" onClick={() => { setAssemblyOpen(false); handleDomainObjectClick('wall'); }} title="Create object"><IcoAdd /><span className="btn-label">Create</span></button>
-        <button onClick={() => { setAssemblyOpen((v) => !v); }} title="Assembly (multi-part)"><IcoAssy /><span className="btn-label">Assembly</span></button>
-        <button className="danger" disabled={selectedIds.length === 0} onClick={onDelete} title="Delete selected"><IcoDelete /><span className="btn-label">Delete</span></button>
+      <div className="main-toolbar" role="toolbar" aria-label={t('shell.toolbar.modeling_commands')} aria-orientation="horizontal">
+        <button onClick={onRefresh} title={t('shell.toolbar.refresh')}><IcoRefresh /></button>
+        <button className="accent" onClick={() => { setAssemblyOpen(false); handleDomainObjectClick('wall'); }} title="Create object"><IcoAdd /><span className="btn-label">{t('shell.toolbar.label_create')}</span></button>
+        <button onClick={() => { setAssemblyOpen((v) => !v); }} title="Assembly (multi-part)"><IcoAssy /><span className="btn-label">{t('shell.toolbar.label_assembly')}</span></button>
+        <button className="danger" disabled={selectedIds.length === 0} onClick={onDelete} title="Delete selected"><IcoDelete /><span className="btn-label">{t('shell.toolbar.label_delete')}</span></button>
         <span className="separator" />
-        <button disabled={!canUndo} onClick={() => void doUndo()} title="Undo (Ctrl+Z)"><IcoUndo /></button>
-        <button disabled={!canRedo} onClick={() => void doRedo()} title="Undo"><IcoRedo /></button>
+        <button disabled={!canUndo} onClick={() => void doUndo()} title={t('shell.toolbar.undo_shortcut')}><IcoUndo /></button>
+        <button disabled={!canRedo} onClick={() => void doRedo()} title={t('shell.toolbar.redo')}><IcoRedo /></button>
         <span className="separator" />
-        <button onClick={() => fileRef.current?.click()} title="Import IFC"><IcoImport /><span className="btn-label">Import</span></button>
-        <button onClick={() => void exportIfc()} title="Export IFC"><IcoExport /><span className="btn-label">Export</span></button>
+        <button onClick={() => fileRef.current?.click()} title="Import IFC"><IcoImport /><span className="btn-label">{t('shell.toolbar.label_import')}</span></button>
+        <button onClick={() => void exportIfc()} title="Export IFC"><IcoExport /><span className="btn-label">{t('shell.toolbar.label_export')}</span></button>
         <span className="separator" />
         <button className="accent component-action" onClick={async () => {
           try {
@@ -535,9 +535,9 @@ export function MainToolbar({
           }
         }} title={t('toolbar.comp_create_title')}><IcoSketch /><span className="btn-label">Component</span></button>
         <span className="separator" />
-        <button onClick={() => setCatalogOpen((v) => !v)} title="Catalog browser"><IcoCatalog /><span className="btn-label">Catalog</span></button>
-        <button onClick={() => navigate('/series-manager')} title="Series Manager"><IcoSeries /><span className="btn-label">Series</span></button>
-        <button onClick={() => navigate('/library-manager')} title="Library Manager"><IcoCatalog /><span className="btn-label">Library</span></button>
+        <button onClick={() => setCatalogOpen((v) => !v)} title="Catalog browser"><IcoCatalog /><span className="btn-label">{t('shell.toolbar.label_catalog')}</span></button>
+        <button onClick={() => navigate('/series-manager')} title="Series Manager"><IcoSeries /><span className="btn-label">{t('shell.toolbar.label_series')}</span></button>
+        <button onClick={() => navigate('/library-manager')} title="Library Manager"><IcoCatalog /><span className="btn-label">{t('shell.toolbar.label_library')}</span></button>
         <span className="separator" />
         <button className={`domain-switch ${activeDomain === 'building' ? 'active' : ''}`} onClick={() => handleDomainSwitch('building')} title={t('nav.group.label.building')} aria-pressed={activeDomain === 'building'}><IcoGrid /><span className="btn-label">{t('nav.group.label.building')}</span></button>
         <button className={`domain-switch ${activeDomain === 'civil' ? 'active' : ''}`} onClick={() => handleDomainSwitch('civil')} title={t('nav.group.label.civil')} aria-pressed={activeDomain === 'civil'}><IcoGrid /><span className="btn-label">{t('nav.group.label.civil')}</span></button>

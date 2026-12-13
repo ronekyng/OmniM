@@ -198,7 +198,7 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
       {leftPanel && (
         <aside
           className="sidebar"
-          data-help="help.context.left_dock"
+          data-help="shell.help_context.left_dock"
           ref={sidebarRef}
           data-left-drawer-open={narrow && leftDrawerOpen ? 'true' : undefined}
         >
@@ -211,7 +211,7 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
         </aside>
       )}
       {narrow && rightPanelVisible && (
-        <nav className="right-icon-strip" aria-label="Right dock panels">
+        <nav className="right-icon-strip" aria-label={t('shell.layout.right_dock_panels')}>
           {visibleRightPanels.map((panel) => (
             <button
               key={panel.id}
@@ -230,11 +230,11 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
       <section className="viewer-panel" data-panel-visible={rightPanelVisible && panelMode === 'docked' ? 'true' : 'false'}>
         {titleBar}
         {toolbar}
-        <div className="viewer-body" data-help="help.context.viewport" data-panel-mode={rightPanelVisible && panelMode === 'docked' ? 'docked' : undefined}>
+        <div className="viewer-body" data-help="shell.help_context.viewport" data-panel-mode={rightPanelVisible && panelMode === 'docked' ? 'docked' : undefined}>
           <div className="viewer-content">
             {children}
             {bottomPanel && (
-              <div className="bottom-panel" data-help="help.context.bottom_panel">
+              <div className="bottom-panel" data-help="shell.help_context.bottom_panel">
                 {bottomPanel}
               </div>
             )}
@@ -254,9 +254,9 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
                   setRightWidth(DEFAULT_LAYOUT.docks.right.width);
                   persistWidth(DEFAULT_LAYOUT.docks.right.width);
                 }}
-                title="Double-click resets the width"
+                title={t('shell.layout.double_click_resets_the_width')}
               />
-              <div className="right-panel" data-help="help.context.right_dock" style={{ width: rightWidth }}>{rightPanel}</div>
+              <div className="right-panel" data-help="shell.help_context.right_dock" style={{ width: rightWidth }}>{rightPanel}</div>
             </>
           )}
         </div>
@@ -304,8 +304,8 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
       {tooNarrow && (
         <div className="min-width-notice" role="alertdialog" aria-modal="true">
           <div>
-            <h2>Window too small</h2>
-            <p>OmniM needs at least 1024 px of width. Resize the window to continue.</p>
+            <h2>{t('shell.layout.too_small')}</h2>
+            <p>{t('shell.layout.too_small_body')}</p>
           </div>
         </div>
       )}

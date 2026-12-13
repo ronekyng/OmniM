@@ -9,7 +9,7 @@ test.use({ locale: 'zh-CN' });
 
 test('language switcher switches instantly, persists and syncs <html lang>', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // default: zh-CN (kernel initialises <html lang> from detection)
@@ -35,7 +35,7 @@ test('language switcher switches instantly, persists and syncs <html lang>', asy
 test('workspace title bar strings follow the selected language', async ({ page }) => {
   await page.goto('/projects');
   const switcher = page.locator('select.lang-switch');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // default zh: breadcrumb + action labels

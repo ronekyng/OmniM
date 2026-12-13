@@ -164,14 +164,14 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
       ) : (
         <>
           {loading && showSkeleton && (
-            <div aria-busy="true" aria-label="Loading catalog">
+            <div aria-busy="true" aria-label={t('create.catalog.loading_catalog')}>
               <SkeletonLines count={6} />
             </div>
           )}
           {loadError && (
             <div className="avail-comp-error" role="alert">
               <span>{loadError}</span>
-              <button type="button" onClick={() => setCatalogReload((n) => n + 1)}>Retry</button>
+              <button type="button" onClick={() => setCatalogReload((n) => n + 1)}>{t('create.catalog.retry')}</button>
             </div>
           )}
 

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /** UI-SHL-05: bottom dock is collapsed by default, tabbed, ≤40% height. */
 test('bottom dock: collapsed default, tabbed, bounded height', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const dock = page.locator('.bottom-panel');

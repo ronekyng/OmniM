@@ -8,10 +8,10 @@ test.use({ locale: 'en-US' });
 
 test('? explains the focused dock region', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
-  const tree = page.getByRole('tree', { name: 'Object tree' });
+  const tree = page.getByRole('tree', { name: /Object tree|对象树/ });
   await tree.getByRole('treeitem').first().click();
   await page.keyboard.press('?');
   await expect(page.locator('.toast-container')).toContainText('Object tree: arrow keys move');
@@ -30,13 +30,13 @@ test('? explains the focused dock region', async ({ page }) => {
 
 test('? in the palette explains a disabled command', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   await page.keyboard.press('ControlOrMeta+K');
-  const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await expect(palette.getByRole('combobox', { name: 'Search commands' })).toBeFocused();
-  await palette.getByRole('combobox', { name: 'Search commands' }).fill('Undo');
+  const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
+  await expect(palette.getByRole('combobox', { name: /Search commands|搜索命令/ })).toBeFocused();
+  await palette.getByRole('combobox', { name: /Search commands|搜索命令/ }).fill('Undo');
   // Undo is disabled on a fresh workspace.
   await expect(palette.getByRole('option', { name: /Undo/ })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('?');
@@ -45,7 +45,7 @@ test('? in the palette explains a disabled command', async ({ page }) => {
 
   // Enabled command: `?` describes it instead of a disabled reason.
   await page.keyboard.press('ControlOrMeta+K');
-  await palette.getByRole('combobox', { name: 'Search commands' }).fill('Describe scene');
+  await palette.getByRole('combobox', { name: /Search commands|搜索命令/ }).fill('Describe scene');
   await page.keyboard.press('?');
   await expect(page.locator('.toast-container')).toContainText('Command "Describe scene" (Viewport)');
   await page.keyboard.press('Escape');
@@ -53,13 +53,13 @@ test('? in the palette explains a disabled command', async ({ page }) => {
 
 test('? typed into a text field is not hijacked', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // The palette's combobox is a text field: `?` filters, it must not trigger
   // region help.
   await page.keyboard.press('ControlOrMeta+K');
-  const combobox = page.getByRole('combobox', { name: 'Search commands' });
+  const combobox = page.getByRole('combobox', { name: /Search commands|搜索命令/ });
   await combobox.fill('?');
   await expect(combobox).toHaveValue('?');
   await page.keyboard.press('Escape');
