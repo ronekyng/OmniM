@@ -145,7 +145,7 @@ evidence: "n/a (product requirement)"
 | UI-I18N-02 | zh-CN 默认、en-US 回退、即时切换 | I18N_L10N §3 | 语言 e2e · `i18n.ts` 内核 + 标题栏切换器；`language.spec.ts`：即时切换/持久化/`<html lang>` | G2 | ✅ |
 | UI-I18N-03 | ICU 复数格式 | I18N_L10N §4 | ICU 单测 · `tPlural()` 走 `Intl.PluralRules`；词典 other 声明；`i18n.test.ts` | G2 | ✅ |
 | UI-I18N-04 | 语言环境感知的数字/日期/单位 | I18N_L10N §5 | 格式夹具 · 坐标 3 位小数/分组计数/短日期/时间制/角度格式器 + 夹具；面板消费分批接入中 | G2 | ✅ |
-| UI-I18N-05 | 伪本地化通过 | I18N_L10N §6 | 伪语言截图 | G3 | 📅 |
+| UI-I18N-05 | 伪本地化通过 | I18N_L10N §6 | 伪语言截图 `e2e/pseudoLocale.spec.ts`：`omnim.locale="pseudo"` → `<html lang="en-XA">`，词典经 `pseudoize()` 加 ⟦⟧ 与重音（`{placeholder}` 原样保留），设置对话框文案全部伪化、英文原文不再泄漏、对话框无横向溢出，附截图；内核 `buildPseudoDictionary` 与激活路径单测 3 例。未通过项（残余硬编码）：命令注册表标题 23 条（英文直出）、组件可访问名/占位符字面量 61 处 → 需专门清扫批次 🔀 | G3 | 🔀 |
 | UI-I18N-06 | 键名规范与未使用键检测 | I18N_L10N §7 | 键校验 `scripts/check_i18n_keys.py`（接入 `test-all.sh`）：缺失键与 zh/en 配对硬门禁 0 违规（复数类别按语言豁免）；未使用键逐版本报告（当前 3 个，一个次要版本后移除）；重复值报告 51 组（跨面板同义标签属键结构规则要求的分域键）；键名 legacy 前缀（panel/assy/layer/quick/domain/left/nav/library/mat/grid/feature/avail/catp/toolbar/viewer/pick/crumb/storey）为遗留偏差，登记 CODE_DEVIATIONS §7.14，完整重命名待专门批次 → 🔀 | G3 | 🔀 |
 | UI-I18N-07 | RTL 结构就绪 | I18N_L10N §8 | 逻辑属性扫描 `check_ui_contracts.py --rtl`：物理布局属性 **64→0**（margin/padding/border 的 left/right → inline-start/end，left/right → inset-inline-start/end，text-align left/right → start/end），度量入 `--baseline` 防回退；仍未完成：方向性图标的 `data-dir` 镜像钩子与数字 bidi 隔离（RTL 本轮不交付）→ 🔀 | G3 | 🔀 |
 

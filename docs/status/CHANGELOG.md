@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Pseudo-locale diagnostics (UI-I18N-05 🔀)**: `Locale` gains `pseudo` (storage-only, `<html lang="en-XA">`), `pseudoize()` adds ⟦⟧ + accents while keeping `{placeholder}`; `e2e/pseudoLocale.spec.ts` asserts a fully pseudoized settings dialog with no leaks or overflow plus a screenshot; it exposes the remaining hardcoded strings: 23 command titles and 61 accessible-name/placeholder literals (sweep batch pending).
+
 - **DPI and zoom screenshot matrix (UI-CMP-03 ✅)**: `e2e/dpiMatrix.spec.ts` covers four DPI levels, three viewports and two zoom proxies (80%/200%), asserting no horizontal overflow, zero clipped title-bar buttons, non-overlapping docks, canvas tracking its host and a matching DPR, with a screenshot per cell; compatibility domain 🔀 4/6.
 
 - **3D mice explicitly unsupported (UI-CMP-04 ✅)**: ADR-0013 decision record; the About dialog always states the policy and appends "detected but unsupported" when WebHID/WebUSB is granted and a 3Dconnexion vendor is visible; `inputDevices.ts` does best-effort detection (4 unit cases); compatibility domain 🔀 3/6.

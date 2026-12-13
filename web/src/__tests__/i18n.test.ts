@@ -78,6 +78,35 @@ describe('message lookup and fallback (§3)', () => {
   });
 });
 
+describe('pseudo-locale diagnostics (I18N_L10N §6, UI-I18N-05)', () => {
+  it('brackets and accents every message, preserving {placeholders}', async () => {
+    const i18n = await freshI18n();
+    const out = i18n.pseudoize('Save {name}');
+    expect(out.startsWith('⟦')).toBe(true);
+    expect(out.endsWith('⟧')).toBe(true);
+    expect(out).toContain('{name}');
+    expect(out).not.toContain('Save');
+  });
+
+  it('builds a pseudo dictionary with the same keys', async () => {
+    const i18n = await freshI18n();
+    const source = { 'a.b': 'Hello', 'c.d': 'World {n}' };
+    const dict = i18n.buildPseudoDictionary(source);
+    expect(Object.keys(dict)).toEqual(['a.b', 'c.d']);
+    expect(dict['c.d']).toContain('{n}');
+    expect(dict['a.b']).not.toContain('Hello');
+  });
+
+  it('activates only through storage and reports lang=en-XA', async () => {
+    localStorage.setItem('omnim.locale', 'pseudo');
+    const i18n = await freshI18n();
+    expect(i18n.detectLocale()).toBe('pseudo');
+    expect(i18n.t('shell.breadcrumb.workspace')).toContain('⟦');
+    expect(document.documentElement.lang).toBe('en-XA');
+    localStorage.removeItem('omnim.locale');
+  });
+});
+
 describe('plurals via Intl.PluralRules (§4, UI-I18N-03)', () => {
   it('en-US: selects one vs other; never hand-written branching', async () => {
     const i18n = await freshI18n();

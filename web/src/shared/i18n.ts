@@ -6,16 +6,45 @@ import { useSyncExternalStore } from 'react';
 import { zhCN, type MessageKey } from './i18n/zh-CN';
 import { enUS } from './i18n/en-US';
 
-export type Locale = 'zh-CN' | 'en-US';
+export type Locale = 'zh-CN' | 'en-US' | 'pseudo';
 
 const SUPPORTED: Locale[] = ['zh-CN', 'en-US'];
+// I18N_L10N §6: pseudo-locale is a diagnostic mode, not a user choice — it is
+// reachable only through storage/`?pseudo=1`, never the language switcher.
+const PSEUDO: Locale = 'pseudo';
 const FALLBACK: Locale = 'en-US';
 const DEFAULT: Locale = 'zh-CN';
 const STORAGE_KEY = 'omnim.locale';
 
+const ACCENTS: Record<string, string> = {
+  a: 'á', b: 'ƀ', c: 'ç', d: 'ð', e: 'é', f: 'ƒ', g: 'ğ', h: 'ĥ', i: 'í', j: 'ĵ',
+  k: 'ķ', l: 'ļ', m: 'ɱ', n: 'ñ', o: 'ó', p: 'þ', q: 'ǫ', r: 'ŕ', s: 'š', t: 'ţ',
+  u: 'ú', v: 'ṽ', w: 'ŵ', x: 'ẋ', y: 'ý', z: 'ž',
+  A: 'Á', B: 'Ɓ', C: 'Ç', D: 'Ð', E: 'É', F: 'Ƒ', G: 'Ğ', H: 'Ĥ', I: 'Í', J: 'Ĵ',
+  K: 'Ķ', L: 'Ļ', M: 'Ṁ', N: 'Ñ', O: 'Ó', P: 'Þ', Q: 'Ǫ', R: 'Ŕ', S: 'Š', T: 'Ţ',
+  U: 'Ú', V: 'Ṽ', W: 'Ŵ', X: 'Ẋ', Y: 'Ý', Z: 'Ž',
+};
+
+/** I18N_L10N §6: bracket + accent every message so truncation and hardcoded
+ *  strings become obvious. `{placeholders}` stay verbatim. */
+export function pseudoize(text: string): string {
+  const parts = text.split(/(\{[^}]*\})/g);
+  const transformed = parts
+    .map((part) => (part.startsWith('{') ? part : Array.from(part, (c) => ACCENTS[c] ?? c).join('')))
+    .join('');
+  return `⟦${transformed}⟧`;
+}
+
+export function buildPseudoDictionary(source: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(source)) out[key] = pseudoize(value);
+  return out;
+}
+
 const dictionaries: Record<Locale, Record<string, string>> = {
   'zh-CN': zhCN as Record<string, string>,
   'en-US': enUS as Record<string, string>,
+  pseudo: buildPseudoDictionary(enUS as Record<string, string>),
 };
 
 type SubKey = string;
@@ -32,6 +61,7 @@ function isLocale(v: unknown): v is Locale {
 export function detectLocale(): Locale {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored === PSEUDO) return PSEUDO; // diagnostics mode (I18N_L10N §6)
     if (isLocale(stored)) return stored;
   } catch {
     /* private mode etc. — fall through */
@@ -54,7 +84,7 @@ function locale(): Locale {
     current = detectLocale();
     // §3 文档属性：初始检测同样同步 `<html lang>`（切换时不重载）。
     if (typeof document !== 'undefined' && document.documentElement) {
-      document.documentElement.lang = current;
+      document.documentElement.lang = current === PSEUDO ? 'en-XA' : current;
     }
   }
   return current;

@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **伪本地化诊断（UI-I18N-05 🔀）**：`Locale` 增 `pseudo`（仅存储进入，`<html lang="en-XA">`），`pseudoize()` 加 ⟦⟧+重音并保留 `{placeholder}`；`e2e/pseudoLocale.spec.ts` 设置对话框全伪化/无泄漏/无溢出 + 截图；暴露残余硬编码：命令标题 23 条、可访问名/占位符 61 处（待清扫批次）。
+
 - **DPI 与缩放截图矩阵（UI-CMP-03 ✅）**：`e2e/dpiMatrix.spec.ts` 四档 DPI + 三视口 + 两档缩放代理（80%/200%），断言无横向溢出/标题栏零裁剪/停靠不重叠/画布跟随宿主/DPR 匹配，逐格截图归档；兼容性域 🔀 4/6。
 
 - **3D 鼠标明确不支持（UI-CMP-04 ✅）**：ADR-0013 决策记录；关于对话框始终声明策略，WebHID/WebUSB 已授予且识别 3Dconnexion 厂商时追加「检测到但不支持」；`inputDevices.ts` 尽力而为检测（单测 4 例）；兼容性域 🔀 3/6。
