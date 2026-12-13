@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ObjectTree } from '../components/ObjectTree';
 import { useAppStore } from '../store/appStore';
+import { recordEvent } from '../../shared/telemetry';
 import { useThreeViewer } from '../context/ThreeViewerContext';
 import { api } from '../../shared/api';
 import { nextAutoName, uniqueName } from '../../shared/naming';
@@ -68,6 +69,7 @@ export function ObjectTreePanel() {
       geometry: { operations: [{ operation: { Box: { length: 1, width: 1, height: 1 } } }] },
       parent_id: parentId,
     });
+    recordEvent('omnim.object.create', { object_type: type, method: 'tree' });
     markDirty();
     refresh();
     reloadScene();

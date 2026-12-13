@@ -188,9 +188,9 @@ evidence: "n/a (product requirement)"
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
 | UI-TLM-01 | 带版本的事件字典 | TELEMETRY §2 | 字典比对（单测读取 TELEMETRY §2 文档表格与代码 `EVENT_DEFINITIONS` 逐事件比对名称与属性集）：12 个基线事件全部登记，`schema_version` 恒为 1；已埋点：app.start、project.create/open/save、theme.change、locale.change、diagnostics.export；其余事件（recover/selection.change/panel.switch/object.create/delete/error.shown）待 TLM-02/03 埋点批次 | G3 | ✅ |
-| UI-TLM-02 | 五步漏斗埋点 | TELEMETRY §3 | 会话漏斗日志 | G3 | 📅 |
-| UI-TLM-03 | 错误事件带码且不含模型内容 | TELEMETRY §4 | 载荷审计 | G3 | 📅 |
-| UI-TLM-04 | 性能分位数 | TELEMETRY §5 | 指标采样 | G3 | 📅 |
+| UI-TLM-02 | 五步漏斗埋点 | TELEMETRY §3 | 会话漏斗日志：五步事件（app.start → project.create / project.open → object.create → project.save → project.open 重开）全部埋点，信封带每会话随机 `session_id`（sessionStorage，不跨会话、不作人员标识）；单测断言顺序与同一 session_id，e2e 走「打开示例→命令面板建楼层→Ctrl+S」验证四步落缓冲（projects.jsonl 口径见 TELEMETRY §3） | G3 | ✅ |
+| UI-TLM-03 | 错误事件带码且不含模型内容 | TELEMETRY §4 | 错误事件审计：`recordError()` 只接受目录格式 `OMNI-<AREA>-NNNN`（非法码丢弃），载荷固定为 code/severity/area/operation/result/correlation_id，绝不携带对象名/路径/几何/堆栈；采样 blocking 100%/recoverable 25%/validation 0%（随机函数可注入）；correlation_id 同步写入本地诊断日志（`[telemetry] CODE id`）；已接线：保存失败（IO-0004）、打开失败（IO-0001）、IFC 导入失败（IO-0007）、会话掉线（NET-0001 blocking）；单测 4 例 + e2e 掉线断言 | G3 | ✅ |
+| UI-TLM-04 | 性能分位数 | TELEMETRY §5 | 性能分位数 CI 任务：`e2e/perf.spec.ts` 每次追加一行样本（含 gpu_class/object_count_bucket 维度）到 `/tmp/opencode/perf-samples.jsonl`；`scripts/perf_percentiles.py` 按指标聚合 p50/p95 并写 `perf-percentiles.json`；CI 新增 perf job（`--repeat-each=5` + 聚合 + 制品上传）。实测 5 次：FCP p50 328/p95 352 ms、命令面板 p50 8.2/p95 8.7 ms、重开 p50 636/p95 677 ms | G3 | ✅ |
 | UI-TLM-05 | 可导出本地诊断且不含几何 | TELEMETRY §6 | 本地诊断导出（同一 `.zip`）不含几何/对象名：`e2e/diagnostics.spec.ts` 断言四文件内容与隐私边界；触发点 = 命令面板 Help 组 + F1 帮助对话框；日志路径经 `sanitizeText` 缩减为 `<root>/…`（单测覆盖 POSIX/Windows 路径）；绝不自动上传（无遥测上报端点） | G3 | ✅ |
 | UI-TLM-06 | 快捷键帮助、上下文帮助、示例、关于 | TELEMETRY §7 | 帮助入口走查 `e2e/contextHelp.spec.ts` + `e2e/securityNotice.spec.ts`：`?` 聚焦于左停靠/右停靠/底面板/视口/标题栏区域时经 `role=status` 播报该区域简短说明（`data-help` 标记 + `help.context.*`），命令面板内 `?` 解释当前聚焦命令——禁用命令给出原因（撤销/重做/删除/全选），可用命令给出「命令名（作用域）」；输入框内 `?` 正常输入不劫持；快捷键参考（F1，注册表生成）、示例项目、关于（版本/构建/服务版本/GPU/绑定/鉴权/数据目录/AGPL-3.0）、诊断导出+复制摘要、发布说明（`/api/changelog` 内嵌 CHANGELOG） | G3 | ✅ |
 

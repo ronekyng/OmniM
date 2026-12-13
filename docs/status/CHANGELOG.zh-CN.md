@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **漏斗 / 错误事件 / 分位数（UI-TLM-02/03/04 ✅，遥测域 6/6）**：五步漏斗全部埋点 + 每会话随机 session_id（单测+e2e）；`recordError()` 目录码校验、固定六字段载荷、blocking 100%/recoverable 25%/validation 0% 采样、correlation_id 同写本地日志，已接线保存/打开/导入失败与掉线；perf 夹具追加带维度样本、`perf_percentiles.py` 聚合 p50/p95、CI perf job 五次重复 + 制品上传。
+
 - **RTL 结构就绪收口（UI-I18N-07 ✅）**：方向性图标（撤销/重做/导入/导出/左右箭头）带 `data-dir="ltr"` 钩子，`[dir='rtl']` 下自动镜像；状态栏坐标/帧率等数字读数用 `.num`（`direction: ltr; unicode-bidi: isolate; tabular-nums`）；`--rtl` 扫描同时强制两类钩子存在；`e2e/rtlReadiness.spec.ts` 在 `dir=rtl` 下验证。G3 仅余 2 🔀。
 
 - **伪本地化通过 + 硬编码清零（UI-I18N-05 ✅）**：清扫 112 处可访问名/占位符字面量（en 默认不变、zh 全量翻译）、壳层 JSX 文案（仅语言自命名豁免）、23 条命令标题 + 5 作用域（`titleKey`/`scopeKey`）与全部 toast/confirm 文案；伪语言 e2e 断言无英文残留/无溢出并截图；词典 899 键、键校验 0 越界。

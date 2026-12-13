@@ -67,6 +67,8 @@ Rules: funnel events carry a `session_id` (random, non-persistent) and no user i
 
 Requirement: UI-TLM-02.
 
+**Delivered (2026-11-27, UI-TLM-02 ✅):** all five funnel steps are instrumented (app.start, project.create/open, object.create, project.save, project.open reopen) with a random per-session `session_id` envelope field (sessionStorage, never cross-session, never a person id); unit tests verify the order and a single session id, and e2e walks "sample project → palette storey → Ctrl+S" to confirm four steps in the buffer.
+
 ## 4. Error Events
 
 | Rule | Value |
@@ -76,6 +78,8 @@ Requirement: UI-TLM-02.
 | Correlation | `correlation_id` shared with the local diagnostic log |
 | Sampling | 100% for blocking, 25% for recoverable, 0% for validation |
 | Requirement | UI-TLM-03 |
+
+**Delivered (2026-11-27, UI-TLM-03 ✅):** `recordError()` validates catalogue codes (`OMNI-<AREA>-NNNN`) and fixes the payload to code/severity/area/operation/result/correlation_id, forbidding object names/paths/geometry/stacks; sampling is blocking 100%, recoverable 25%, validation 0% (injectable random); the correlation id is mirrored into the local diagnostics log. Wired to save/open/import failures and session drops; 4 unit cases plus an e2e drop assertion.
 
 ## 5. Performance Metrics
 
@@ -90,6 +94,8 @@ Requirement: UI-TLM-02.
 Rules: buckets, never exact counts, when the count could identify a project; no per-frame events.
 
 Requirement: UI-TLM-04.
+
+**Delivered (2026-11-27, UI-TLM-04 ✅):** the perf fixture appends a sample per run to `/tmp/opencode/perf-samples.jsonl` (with gpu_class and object_count_bucket dimensions); `scripts/perf_percentiles.py` aggregates p50/p95 into `perf-percentiles.json`, and the CI `perf` job runs the fixture with `--repeat-each=5`, aggregates and uploads the artifact; local five-run result: FCP p50 328 / p95 352 ms, palette p50 8.2 / p95 8.7 ms, reopen p50 636 / p95 677 ms.
 
 ## 6. Diagnostics Export
 

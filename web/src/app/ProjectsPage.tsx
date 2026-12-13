@@ -2,7 +2,7 @@ import { useI18n } from '../shared/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../shared/api';
-import { recordEvent } from '../shared/telemetry';
+import { recordEvent, recordError } from '../shared/telemetry';
 import type { CurrentProject, ProjectSummary } from '../shared/types';
 import { useAppStore } from './store/appStore';
 import { useToastApi } from '../shared/toast';
@@ -174,6 +174,11 @@ export function ProjectsPage() {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
       toast.error(t('shell.projects.new_failed', { message }));
+      recordError('OMNI-API-0001', {
+        severity: 'validation',
+        area: 'project',
+        operation: 'project.create',
+      });
     } finally {
       setBusy(null);
     }
@@ -195,6 +200,11 @@ export function ProjectsPage() {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
       toast.error(t('shell.projects.open_failed', { message }));
+      recordError('OMNI-IO-0001', {
+        severity: 'recoverable',
+        area: 'project',
+        operation: 'project.open',
+      });
     } finally {
       setBusy(null);
     }

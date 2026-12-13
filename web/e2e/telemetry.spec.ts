@@ -47,6 +47,57 @@ test('telemetry is off by default and no telemetry request leaves the app', asyn
   expect(telemetryRequests).toEqual([]);
 });
 
+test('funnel events record in order with a per-session id', async ({ page }) => {
+  await page.goto('/projects');
+  await page.locator('.sample-button').click();
+  await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+
+  // Create a storey through the registry + form (object.create step).
+  await page.keyboard.press('ControlOrMeta+K');
+  await page.getByRole('combobox').fill('Create storey');
+  await page.keyboard.press('Enter');
+  const createPanel = page.locator('.create-panel');
+  await expect(createPanel).toBeVisible({ timeout: 10_000 });
+  await createPanel.locator('button.primary').click();
+  await expect(page.locator('.toast-container')).toContainText(/Created|已创建/, { timeout: 15_000 });
+  // Explicit save (project.save step).
+  await page.keyboard.press('ControlOrMeta+S');
+  await page.waitForTimeout(800);
+
+  const events = await page.evaluate(() => {
+    const raw = localStorage.getItem('omnim.telemetry.buffer');
+    return (raw ? JSON.parse(raw) : []) as Array<{ event: string; session_id: string }>;
+  });
+  const names = events.map((e) => e.event);
+  for (const step of ['omnim.app.start', 'omnim.project.create', 'omnim.object.create', 'omnim.project.save']) {
+    expect(names).toContain(step);
+  }
+  const ids = new Set(events.map((e) => e.session_id));
+  expect(ids.size).toBe(1);
+});
+
+test('a session drop records a coded blocking error without model content', async ({ page, context }) => {
+  await page.goto('/projects');
+  await page.locator('.sample-button').click();
+  await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+
+  await context.setOffline(true);
+  await expect(page.getByTestId('offline-banner')).toBeVisible({ timeout: 15_000 });
+
+  const events = await page.evaluate(() => {
+    const raw = localStorage.getItem('omnim.telemetry.buffer');
+    return (raw ? JSON.parse(raw) : []) as Array<{ event: string; props: Record<string, unknown> }>;
+  });
+  const error = events.find((e) => e.event === 'omnim.error.shown');
+  expect(error).toBeTruthy();
+  expect(error!.props.code).toBe('OMNI-NET-0001');
+  expect(Object.keys(error!.props).sort()).toEqual([
+    'area', 'code', 'correlation_id', 'operation', 'result', 'severity',
+  ]);
+  expect(JSON.stringify(error)).not.toContain('Sample Project');
+  await context.setOffline(false);
+});
+
 test('buffered events never carry forbidden payload fields', async ({ page }) => {
   await page.goto('/projects');
   await page.locator('.sample-button').click();
@@ -59,7 +110,7 @@ test('buffered events never carry forbidden payload fields', async ({ page }) =>
   const events = JSON.parse(payload) as Array<{ event: string; props: Record<string, unknown> }>;
   expect(events.some((e) => e.event === 'omnim.project.save')).toBe(true);
   for (const event of events) {
-    expect(Object.keys(event).sort()).toEqual(['app_version', 'at', 'build_hash', 'event', 'props', 'schema_version']);
+    expect(Object.keys(event).sort()).toEqual(['app_version', 'at', 'build_hash', 'event', 'props', 'schema_version', 'session_id']);
     for (const key of Object.keys(event.props)) {
       expect(['name', 'path', 'geometry', 'user', 'text']).not.toContain(key);
     }

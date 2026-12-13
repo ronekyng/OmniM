@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../shared/api';
 import { useAppStore } from '../store/appStore';
 import { useI18n } from '../../shared/i18n';
+import { recordEvent } from '../../shared/telemetry';
 import type { GridLine } from '../../shared/types';
 
 type Draft = {
@@ -89,6 +90,7 @@ export function GridPanel() {
           elevation: Number.isFinite(elevation) ? elevation : 0,
           ifc_class: 'IfcBuildingStorey',
         });
+        recordEvent('omnim.object.create', { object_type: 'storey', method: 'ribbon' });
       }
       markDirty();
       setStoreyDraft(EMPTY_STOREY);

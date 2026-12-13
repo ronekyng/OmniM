@@ -12,7 +12,7 @@ import { beginSave, initialSaveState, markDirty as markDirtyState, saveFailed, s
 import { notify } from '../../shared/toast';
 import { t } from '../../shared/i18n';
 import { useConnectivity } from '../../shared/connectivity';
-import { recordEvent, countBucket } from '../../shared/telemetry';
+import { recordEvent, recordError, countBucket } from '../../shared/telemetry';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../../shared/theme';
 
 export type AppState = {
@@ -235,6 +235,11 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
           result: 'failed',
           duration_ms: Date.now() - startedAt,
           object_count_bucket: countBucket(get().stats?.object_count ?? 0),
+        });
+        recordError('OMNI-IO-0004', {
+          severity: 'recoverable',
+          area: 'save',
+          operation: 'project.save',
         });
         return false;
       }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 
 /** PERFORMANCE contract fixture (UI-PRF-01/02/06; docs/specification/ui/
  * PERFORMANCE.zh-CN.md §3/§3.2/§6).
@@ -101,6 +101,17 @@ test('PRF-01/02 fixture: records FCP + shell/interaction timings', async ({ page
   // Record the rest for the gate review; numbers also land in the doc note.
   try {
     writeFileSync('/tmp/opencode/perf-report.json', JSON.stringify(report, null, 2));
+    // TELEMETRY §5 (UI-TLM-04): append one sample per run so the CI job can
+    // aggregate p50/p95 with the contract dimensions.
+    appendFileSync(
+      '/tmp/opencode/perf-samples.jsonl',
+      JSON.stringify({
+        ...report,
+        gpu_class: 'software-or-unknown',
+        object_count_bucket: '10-99',
+        at: new Date().toISOString(),
+      }) + '\n',
+    );
   } catch { /* non-fatal */ }
   console.log('[perf-fixture]', JSON.stringify(report));
 });

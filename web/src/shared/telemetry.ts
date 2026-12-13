@@ -34,7 +34,7 @@ export const EVENT_DEFINITIONS: EventDefinition[] = [
   { name: 'omnim.panel.switch', version: 1, props: { dock: 'string', tab_id: 'string' } },
   { name: 'omnim.theme.change', version: 1, props: { from: 'string', to: 'string' } },
   { name: 'omnim.locale.change', version: 1, props: { from: 'string', to: 'string' } },
-  { name: 'omnim.error.shown', version: 1, props: { code: 'string', severity: 'string', area: 'string' } },
+  { name: 'omnim.error.shown', version: 1, props: { code: 'string', severity: 'string', area: 'string', operation: 'string', result: 'string', correlation_id: 'string' } },
   { name: 'omnim.diagnostics.export', version: 1, props: { trigger: 'string' } },
 ];
 
@@ -42,6 +42,8 @@ export type TelemetryEventName = string;
 
 export type TelemetryEvent = {
   event: TelemetryEventName;
+  /** Random per browser session (sessionStorage, never persisted long-term). */
+  session_id: string;
   schema_version: number;
   at: string;
   app_version: string;
@@ -52,8 +54,21 @@ export type TelemetryEvent = {
 export type Consent = 'granted' | 'denied' | null;
 
 const CONSENT_KEY = 'omnim.telemetry.consent';
+const SESSION_KEY = 'omnim.telemetry.sid';
 const BUFFER_KEY = 'omnim.telemetry.buffer';
 const MAX_BUFFER = 200;
+
+function sessionId(): string {
+  try {
+    const stored = sessionStorage.getItem(SESSION_KEY);
+    if (stored) return stored;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(SESSION_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
 
 let memoryBuffer: TelemetryEvent[] = [];
 let loaded = false;
@@ -133,6 +148,7 @@ export function recordEvent(name: TelemetryEventName, props: Record<string, unkn
     event: name,
     schema_version: definition.version,
     at: new Date().toISOString(),
+    session_id: sessionId(),
     app_version: APP_VERSION,
     build_hash: BUILD_HASH,
     props: clean,
@@ -141,6 +157,34 @@ export function recordEvent(name: TelemetryEventName, props: Record<string, unkn
   if (memoryBuffer.length > MAX_BUFFER) memoryBuffer = memoryBuffer.slice(-MAX_BUFFER);
   persistBuffer();
   return event;
+}
+
+const ERROR_CODE_RE = /^OMNI-[A-Z]+-\d{4}$/;
+
+/** TELEMETRY §4 (UI-TLM-03): record an error outcome. The payload carries the
+ *  coded fields only — never model content or stacks. Sampling: blocking 100%,
+ *  recoverable 25%, validation 0%. A correlation id is also written to the
+ *  local diagnostics log so the bundle can be matched. */
+export function recordError(
+  code: string,
+  details: { severity: 'blocking' | 'recoverable' | 'validation' | 'degraded'; area: string; operation: string; result?: string },
+  random: () => number = Math.random,
+): TelemetryEvent | null {
+  if (!ERROR_CODE_RE.test(code)) return null;
+  const severity = details.severity;
+  if (severity === 'validation') return null;
+  if (severity === 'recoverable' && random() >= 0.25) return null;
+  const correlationId = crypto.randomUUID();
+  // console.info is captured by installLogCapture → logs.txt (diagnostics §9).
+  console.info(`[telemetry] ${code} ${correlationId}`);
+  return recordEvent('omnim.error.shown', {
+    code,
+    severity,
+    area: details.area,
+    operation: details.operation,
+    result: details.result ?? 'failed',
+    correlation_id: correlationId,
+  });
 }
 
 export function telemetryBuffer(): TelemetryEvent[] {

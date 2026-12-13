@@ -44,6 +44,31 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  perf:
+    name: Perf percentiles (UI-TLM-04)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # TELEMETRY §5: aggregate p50/p95 from five fixture runs.
+      - run: npx playwright test e2e/perf.spec.ts -g "PRF-01/02" --repeat-each=5
+      - run: python3 ../scripts/perf_percentiles.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf-percentiles
+          path: /tmp/opencode/perf-percentiles.json
+
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest

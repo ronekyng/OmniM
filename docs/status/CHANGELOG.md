@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Funnel / error events / percentiles (UI-TLM-02/03/04 ✅, telemetry domain 6/6)**: all five funnel steps instrumented with a per-session random session_id (unit + e2e); `recordError()` validates catalogue codes, fixes a six-field payload, samples blocking 100%/recoverable 25%/validation 0% and mirrors the correlation id into the local log — wired to save/open/import failures and session drops; the perf fixture appends dimensioned samples, `perf_percentiles.py` aggregates p50/p95, and a CI perf job runs five repeats plus artifact upload.
+
 - **RTL readiness closed (UI-I18N-07 ✅)**: directional icons (undo/redo/import/export/chevrons) carry the `data-dir="ltr"` hook and mirror automatically under `[dir='rtl']`; numeric readouts such as status coordinates/fps use `.num` (`direction: ltr; unicode-bidi: isolate; tabular-nums`); the `--rtl` scan now enforces both hooks; `e2e/rtlReadiness.spec.ts` verifies under `dir=rtl`. Only 2 G3 items remain 🔀.
 
 - **Pseudo-locale pass + hardcoded strings cleared (UI-I18N-05 ✅)**: swept 112 accessible-name/placeholder literals (English defaults unchanged, full zh translations), shell JSX copy (only language self-names exempt), 23 command titles + 5 scopes (`titleKey`/`scopeKey`) and every toast/confirm string; the pseudo-locale e2e asserts no English leftovers and no overflow with a screenshot; dictionary at 899 keys with zero out-of-area keys.

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { recordError } from './telemetry';
 
 /** COMPATIBILITY §6 (UI-CMP-06): network degradation states.
  *  - `serviceDown`: the local service was unreachable at startup → blocking
@@ -60,8 +61,17 @@ async function checkNow(): Promise<void> {
     retryIndex = 0;
     state.setOnline(true);
   } else {
-    if (state.hasConnected) state.setOnline(false);
-    else state.setServiceDown(true);
+    if (state.hasConnected) {
+      state.setOnline(false);
+      // TELEMETRY §4: a blocking coded error when a live session drops.
+      recordError('OMNI-NET-0001', {
+        severity: 'blocking',
+        area: 'net',
+        operation: 'health',
+      });
+    } else {
+      state.setServiceDown(true);
+    }
     scheduleRetry();
   }
 }
@@ -71,7 +81,10 @@ export function startConnectivity(): void {
   if (started || typeof window === 'undefined') return;
   started = true;
 
-  window.addEventListener('offline', () => useConnectivity.getState().setOnline(false));
+  window.addEventListener('offline', () => {
+    useConnectivity.getState().setOnline(false);
+    recordError('OMNI-NET-0001', { severity: 'blocking', area: 'net', operation: 'health' });
+  });
   window.addEventListener('online', () => {
     void checkNow();
   });

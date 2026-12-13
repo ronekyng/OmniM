@@ -8,6 +8,7 @@ import { useConfirm } from './ConfirmDialog';
 import { nextAutoName } from '../../shared/naming';
 import { useAppStore } from '../store/appStore';
 import { useI18n } from '../../shared/i18n';
+import { recordEvent, recordError } from '../../shared/telemetry';
 import { CreatePanel } from './create/CreatePanel';
 import { AssemblyPanel } from './create/AssemblyPanel';
 import type { ObjectType, GeometryType, CreationForm } from '../../shared/types/creation';
@@ -317,6 +318,7 @@ export function MainToolbar({
       });
     }
 
+    recordEvent('omnim.object.create', { object_type: objectType, method: 'ribbon' });
     if (form.ifcClass || form.desc) {
       await api.updateProperties(obj.id, {
         name: obj.name,
@@ -454,6 +456,11 @@ export function MainToolbar({
       const result = await api.importIfc(content, { normalize, mode: replace ? 'replace' : 'merge', signal: controller.signal });
       if (!result.success) {
         toast.error(t('shell.import.failed', { message: result.message }));
+        recordError('OMNI-IO-0007', {
+          severity: 'recoverable',
+          area: 'import',
+          operation: 'import.ifc',
+        });
         return;
       }
       toast.success(t('shell.import.done', { count: result.imported }));
