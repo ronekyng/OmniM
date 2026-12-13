@@ -4786,3 +4786,22 @@ textarea:focus-visible,
   font-size: var(--fs-md);
   background: var(--bg-primary);
 }
+
+/* COMPATIBILITY §3 (UI-CMP-02): WebGL2-blocked surface — never a white screen. */
+.three-viewer-blocked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  overflow: auto;
+}
+.three-viewer-blocked .gpu-diagnostics {
+  max-width: 100%;
+  max-height: 240px;
+  overflow: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  font-size: var(--fs-xs);
+}

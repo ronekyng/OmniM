@@ -167,7 +167,7 @@ evidence: "n/a (product requirement)"
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
 | UI-CMP-01 | 支持的浏览器矩阵 | COMPATIBILITY §2 | 矩阵运行 | G3 | 📅 |
-| UI-CMP-02 | WebGL2 检测与阻断 | COMPATIBILITY §3 | 强制失败测试 | G3 | 📅 |
+| UI-CMP-02 | WebGL2 检测与阻断 | COMPATIBILITY §3 | 强制失败 e2e `e2e/webgl2Block.spec.ts`：init script 令 `getContext('webgl2')=null` → 阻断面可见（必需能力/GPU 串/诊断 JSON/导出下载 `omnim-diagnostics.json`）、场景画布 0 个；正常上下文对照组构建成功。`gpuCapabilities.test.ts` 5 用例覆盖硬件/软件渲染器/WebGL1 兜底/会话缓存/诊断导出。能力检测在首个场景构建前完成并会话缓存；EXT_color_buffer_float 缺失→NoToneMapping、MAX_TEXTURE_SIZE<4096→阴影 1024、软件渲染器每会话提示一次 | G3 | ✅ |
 | UI-CMP-03 | DPI 与缩放矩阵 | COMPATIBILITY §4 | 截图矩阵 | G3 | 📅 |
 | UI-CMP-04 | 3D 鼠标支持或明确排除 | COMPATIBILITY §5 | 决策记录 | G3 | 📅 |
 | UI-CMP-05 | 1280×720 起可用 | COMPATIBILITY §4.2 | 最小尺寸走查 · 1280×720 全布局可用（`e2e/narrow.spec` CMP-05 段） | G2 | ✅ |

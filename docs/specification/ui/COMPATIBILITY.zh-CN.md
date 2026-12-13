@@ -53,7 +53,7 @@ evidence: "n/a (design contract)"
 
 需求：UI-CMP-02。
 
-## 4. 显示与输入
+**已交付（2026-11-27，UI-CMP-02 ✅）：** `web/src/shared/gpuCapabilities.ts` 在首次场景构建前检测并**按会话缓存**（`sessionStorage['omnim.gpu.caps']`，Private 模式降内存内）：WebGL2 缺失 → `ThreeViewer` 渲染阻断面（`role=alert`，非白屏）——写明必需能力、检测到的 GPU 字符串、可展开的诊断 JSON 与「导出诊断」下载（`omnim-diagnostics.json`），绝不静默降级为 2D；`EXT_color_buffer_float` 缺失 → `NoToneMapping` 回退；`MAX_TEXTURE_SIZE < 4096` → 阴影贴图降至 1024；软件渲染器 → 每会话一次提示并继续。证据：`e2e/webgl2Block.spec.ts`（强制 `getContext('webgl2')=null` 的失败测试 + 正常构建对照）、`src/__tests__/gpuCapabilities.test.ts`（5 用例）。## 4. 显示与输入
 
 ### 4.1 DPI 与缩放
 

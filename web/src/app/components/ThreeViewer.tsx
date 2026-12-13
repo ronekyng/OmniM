@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -10,6 +10,7 @@ import { t } from '../../shared/i18n';
 import type { MeshObject, Measurement } from '../../shared/types';
 import type { TransformMode } from './MainToolbar';
 import { useAppStore } from '../store/appStore';
+import { detectGpuCapabilities, gpuDiagnostics, type GpuCapabilities } from '../../shared/gpuCapabilities';
 import type { ObjectType, Point3D, CreationForm } from '../../shared/types/creation';
 import { createInitialForm, applyPointsToForm, pickModeForForm, defaultPickModeForType } from '../../shared/types/creation';
 import { LAYERED_TYPES } from '../../shared/catalog';
@@ -152,6 +153,9 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
   measureModeRef.current = measureMode;
   transformModeRef.current = transformMode;
   creationDispatchRef.current = useAppStore.getState().creationDispatch;
+
+  // COMPATIBILITY §3 (UI-CMP-02): detect once before the first scene build.
+  const [gpuCaps] = useState<GpuCapabilities>(() => detectGpuCapabilities());
 
   const snapSettings = useAppStore((s) => s.snapSettings);
   const snapSettingsRef = useRef<SnapSettings>(snapSettings);
@@ -353,6 +357,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
   useEffect(() => {
     const hostEl = hostRef.current;
     if (!hostEl) return;
+    if (!gpuCaps.webgl2) return; // COMPATIBILITY §3: blocked, see the fallback UI
     if (stateRef.current) return;
     const host: HTMLDivElement = hostEl;
 
@@ -390,13 +395,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
     // maps and the PMREM environment are expensive there; the reference
     // machine (hardware GPU) keeps the full quality path.
     renderer.setSize(host.clientWidth, host.clientHeight);
-    let glIsSoftware = false;
-    try {
-      const glctx = renderer.getContext();
-      const dbgExt = glctx.getExtension('WEBGL_debug_renderer_info');
-      const gpuName = dbgExt ? String(glctx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL)) : '';
-      glIsSoftware = /swiftshader|llvmpipe|softpipe|basic render/i.test(gpuName);
-    } catch { /* context info unavailable — assume hardware */ }
+    // COMPATIBILITY §3: capability-driven quality (detected once per session).
+    const glIsSoftware = gpuCaps.software;
     if (glIsSoftware) {
       renderer.shadowMap.enabled = false;
       renderer.setPixelRatio(1);
@@ -405,9 +405,20 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       renderer.shadowMap.enabled = true;
     }
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // EXT_color_buffer_float absent → HDR-like tone mapping is disabled.
+    renderer.toneMapping = gpuCaps.colorBufferFloat ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     renderer.toneMappingExposure = 1.2;
     host.appendChild(renderer.domElement);
+
+    // Software rasteriser: warn once per session, keep going (allowed).
+    if (glIsSoftware) {
+      try {
+        if (!sessionStorage.getItem('omnim.gpu.warned')) {
+          sessionStorage.setItem('omnim.gpu.warned', '1');
+          notify.info(t('viewer.gpu.software_warning'));
+        }
+      } catch { /* private mode */ }
+    }
 
     // Environment map for realistic reflections
     if (!glIsSoftware) {
@@ -534,7 +545,9 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
     const sun = new THREE.DirectionalLight(0xfff5e8, 3);
     sun.position.set(20, 30, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    // COMPATIBILITY §3: max texture < 4096 → lower the shadow map and continue.
+    const shadowSize = gpuCaps.maxTextureSize > 0 && gpuCaps.maxTextureSize < 4096 ? 1024 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.camera.near = 0.5;
     sun.shadow.camera.far = 200;
     sun.shadow.camera.left = -40;
@@ -1242,6 +1255,34 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       void loadDatumGrids(viewer);
     });
   }, [reloadToken, activeStoreyId]);
+
+  if (!gpuCaps.webgl2) {
+    // COMPATIBILITY §3 rule 2: never a white screen — state the requirement,
+    // the detected GPU and offer diagnostics export.
+    return (
+      <div className="three-viewer three-viewer-blocked" role="alert" data-testid="webgl2-blocked">
+        <h2>{t('viewer.gpu.blocked.title')}</h2>
+        <p>{t('viewer.gpu.blocked.body')}</p>
+        <p><strong>{t('viewer.gpu.blocked.required')}</strong></p>
+        <p>{t('viewer.gpu.blocked.gpu', { gpu: gpuCaps.renderer })}</p>
+        <pre className="gpu-diagnostics">{gpuDiagnostics(gpuCaps)}</pre>
+        <button
+          type="button"
+          onClick={() => {
+            const blob = new Blob([gpuDiagnostics(gpuCaps)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'omnim-diagnostics.json';
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          {t('viewer.gpu.export')}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div

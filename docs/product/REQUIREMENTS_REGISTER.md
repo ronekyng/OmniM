@@ -167,7 +167,7 @@ evidence: "n/a (product requirement)"
 | ID | Requirement | Contract | Verification | Gate | Status |
 |---|---|---|---|---|---|
 | UI-CMP-01 | Supported browser matrix | COMPATIBILITY §2 | matrix run | G3 | 📅 |
-| UI-CMP-02 | WebGL2 detection and blocking | COMPATIBILITY §3 | forced-failure test | G3 | 📅 |
+| UI-CMP-02 | WebGL2 detection and blocking | COMPATIBILITY §3 | forced-failure e2e `e2e/webgl2Block.spec.ts`: an init script makes `getContext('webgl2')=null` → the blocking surface appears (required capability/GPU string/diagnostic JSON/export download `omnim-diagnostics.json`) with zero scene canvases; the normal-context control builds the scene. `gpuCapabilities.test.ts` covers hardware/software rasterisers/WebGL1 fallback/session cache/diagnostics with 5 cases. Detection runs before the first scene build and is session-cached; missing EXT_color_buffer_float → NoToneMapping, MAX_TEXTURE_SIZE<4096 → 1024 shadow map, software rasteriser warns once per session | G3 | ✅ |
 | UI-CMP-03 | DPI and zoom matrix | COMPATIBILITY §4 | screenshot matrix | G3 | 📅 |
 | UI-CMP-04 | 3D mouse support or explicit exclusion | COMPATIBILITY §5 | decision record | G3 | 📅 |
 | UI-CMP-05 | Usable from 1280×720 | COMPATIBILITY §4.2 | minimum-size walkthrough · 1280×720 keeps the full docked layout usable (`e2e/narrow.spec` CMP-05 block) | G2 | ✅ |

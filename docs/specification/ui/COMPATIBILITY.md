@@ -53,7 +53,7 @@ Rules:
 
 Requirement: UI-CMP-02.
 
-## 4. Display and Input
+**Delivered (2026-11-27, UI-CMP-02 ✅):** `web/src/shared/gpuCapabilities.ts` detects before the first scene build and **caches per session** (`sessionStorage['omnim.gpu.caps']`, in-memory in private mode): a missing WebGL2 context makes `ThreeViewer` render a blocking surface (`role=alert`, never a white screen) — the requirement, the detected GPU string, the diagnostic JSON and an Export diagnostics download (`omnim-diagnostics.json`) — and it never silently degrades to a 2D mode; a missing `EXT_color_buffer_float` falls back to `NoToneMapping`; `MAX_TEXTURE_SIZE < 4096` lowers the shadow map to 1024; a software rasteriser warns once per session and continues. Evidence: `e2e/webgl2Block.spec.ts` (forced `getContext('webgl2')=null` failure test plus the normal-build control) and `src/__tests__/gpuCapabilities.test.ts` (5 cases).## 4. Display and Input
 
 ### 4.1 DPI and zoom
 

@@ -103,7 +103,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Area | Required | Status |
 |---|---|---|
 | Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | 🔀 1/6 (A11Y-06 ✅) |
-| Compatibility (6) | Browser/GPU/DPI matrix | 📅 |
+| Compatibility (6) | Browser/GPU/DPI matrix | 🔀 1/6 (CMP-02 ✅) |
 | Security (5) | Disclosure, path roots, CSP, consent | 📅 |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | 📅 |
 | Data integrity (final) | Conflict handling, dependencies, snapshots | 📅 |
