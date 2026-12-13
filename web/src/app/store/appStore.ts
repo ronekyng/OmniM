@@ -25,6 +25,10 @@ export type AppState = {
   /** Active storey view filter (P8-S4); null = show every storey. */
   activeStoreyId: string | null;
   setActiveStorey: (id: string | null) => void;
+  /** UI-TLM-06 / UI-SEC-01: settings dialog visibility + tab. */
+  settingsOpen: 'general' | 'security' | 'about' | null;
+  openSettings: (tab: 'general' | 'security' | 'about') => void;
+  closeSettings: () => void;
   /** UI theme (UI-DS-02); persisted to localStorage, applied as data-theme. */
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -115,6 +119,9 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     measureMode: 'none' as MeasureMode,
     reloadToken: 0,
     activeStoreyId: null,
+    settingsOpen: null,
+    openSettings: (tab) => set({ settingsOpen: tab }),
+    closeSettings: () => set({ settingsOpen: null }),
     theme: loadTheme(),
     gridVisible: true,
     isOrtho: false,

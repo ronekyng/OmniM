@@ -177,7 +177,7 @@ evidence: "n/a (product requirement)"
 
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
-| UI-SEC-01 | 无鉴权时声明仅限本机 | SECURITY_PRIVACY §2 | 界面文案评审 | G3 | 📅 |
+| UI-SEC-01 | 无鉴权时声明仅限本机 | SECURITY_PRIVACY §2 | 界面文案评审 `e2e/securityNotice.spec.ts`：首次启动横幅（无鉴权本地服务声明，可关闭且持久）+ 非回环绑定时持续警告且无关闭按钮；设置对话框安全页列绑定地址/鉴权（无，仅限本机）/数据目录，并提供「复制诊断摘要」（剪贴板断言）与导出；关于页同样列出绑定/鉴权/数据目录；服务端 `/api/system`（host/port/loopback/auth/data_dir）；壳层无分享链接/邀请/发布操作 | G3 | ✅ |
 | UI-SEC-02 | 权限门控，无权限时隐藏 | SECURITY_PRIVACY §3 | 角色矩阵测试 | G3 | 📅 |
 | UI-SEC-03 | 打开项目限制在允许根目录 | SECURITY_PRIVACY §4 | 路径穿越测试 | G3 | 📅 |
 | UI-SEC-04 | CSP 与不可信 HTML 防护 | SECURITY_PRIVACY §5 | 响应头 + 代码扫描 | G3 | 📅 |
@@ -192,7 +192,7 @@ evidence: "n/a (product requirement)"
 | UI-TLM-03 | 错误事件带码且不含模型内容 | TELEMETRY §4 | 载荷审计 | G3 | 📅 |
 | UI-TLM-04 | 性能分位数 | TELEMETRY §5 | 指标采样 | G3 | 📅 |
 | UI-TLM-05 | 可导出本地诊断且不含几何 | TELEMETRY §6 | 本地诊断导出（同一 `.zip`）不含几何/对象名：`e2e/diagnostics.spec.ts` 断言四文件内容与隐私边界；触发点 = 命令面板 Help 组 + F1 帮助对话框；日志路径经 `sanitizeText` 缩减为 `<root>/…`（单测覆盖 POSIX/Windows 路径）；绝不自动上传（无遥测上报端点） | G3 | ✅ |
-| UI-TLM-06 | 快捷键帮助、上下文帮助、示例、关于 | TELEMETRY §7 | 帮助入口走查 | G3 | 📅 |
+| UI-TLM-06 | 快捷键帮助、上下文帮助、示例、关于 | TELEMETRY §7 | 帮助入口走查 `e2e/securityNotice.spec.ts` + 既有套件：快捷键参考（F1，注册表生成）、示例项目（项目首页）、关于（版本/构建/服务版本/GPU/绑定/鉴权/数据目录/AGPL-3.0）、诊断（导出包 + 复制摘要）、发布说明（`/api/changelog` 内嵌 CHANGELOG，离线无死链）；未完成：面板/禁用命令的 `?` 上下文帮助 → 🔀 | G3 | 🔀 |
 
 ## 14. 验证物清单
 

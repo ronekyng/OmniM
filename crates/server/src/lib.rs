@@ -34,12 +34,39 @@ pub struct AppState {
     /// Whether a project has been explicitly opened/created in this server
     /// session. The workspace is gated on this (UI-DAT-01).
     pub session_open: RwLock<bool>,
+    /// SECURITY_PRIVACY §2 (UI-SEC-01): bind/auth facts for the local-only
+    /// notice surfaces (banner, about/settings dialog).
+    pub system: SystemInfo,
+}
+
+#[derive(Clone, Debug)]
+pub struct SystemInfo {
+    pub host: String,
+    pub port: u16,
+}
+
+impl SystemInfo {
+    pub fn loopback(&self) -> bool {
+        matches!(self.host.as_str(), "127.0.0.1" | "::1" | "localhost")
+    }
 }
 
 pub type SharedProject = Arc<RwLock<Project>>;
 pub type SharedState = Arc<AppState>;
 
 pub fn create_router(project: SharedProject, save_path: Option<String>) -> Router {
+    create_router_with_system(
+        project,
+        save_path,
+        SystemInfo { host: "127.0.0.1".into(), port: 0 },
+    )
+}
+
+pub fn create_router_with_system(
+    project: SharedProject,
+    save_path: Option<String>,
+    system: SystemInfo,
+) -> Router {
     let amir = AmirConfig::from_env().ok().and_then(|cfg| {
         let provider_name = cfg.provider.clone();
         match AmirEngine::new(cfg) {
@@ -62,6 +89,7 @@ pub fn create_router(project: SharedProject, save_path: Option<String>) -> Route
         save_path: RwLock::new(save_path),
         projects_root,
         session_open: RwLock::new(false),
+        system,
     });
     build_router(state)
 }
@@ -160,7 +188,9 @@ pub const ROUTE_TABLE: &[&str] = &[
     "/api/sketches/{id}/extrude",
     "/api/sketches/{id}/revolve",
     "/api/sketches/{id}/solve",
+    "/api/changelog",
     "/api/stats",
+    "/api/system",
     "/api/terrain/{id}/elevation",
     "/api/tree",
     "/api/undo",
@@ -182,6 +212,27 @@ pub fn routes_hash() -> String {
     format!("{:016x}", fnv1a64(joined.as_bytes()))
 }
 
+/// TELEMETRY §7: in-app release notes without a network link — the changelog
+/// is embedded at build time, so the entry works offline and cannot dead-link.
+async fn changelog() -> impl IntoResponse {
+    (
+        [(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")],
+        include_str!("../../../docs/status/CHANGELOG.md"),
+    )
+}
+
+async fn system_info(State(state): State<SharedState>) -> Json<serde_json::Value> {
+    let data_dir = state.projects_root.to_string_lossy().into_owned();
+    Json(serde_json::json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "host": state.system.host,
+        "port": state.system.port,
+        "loopback": state.system.loopback(),
+        "auth": "none",
+        "data_dir": data_dir,
+    }))
+}
+
 async fn diagnostics() -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "server_version": env!("CARGO_PKG_VERSION"),
@@ -194,6 +245,8 @@ fn build_router(state: SharedState) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .route("/api/diagnostics", get(diagnostics))
+        .route("/api/system", get(system_info))
+        .route("/api/changelog", get(changelog))
         .route("/api/project", get(get_project))
         .route("/api/project/save", post(save_project))
         .route("/api/project/save-as", post(save_project_as))
@@ -5922,7 +5975,11 @@ pub async fn start(server_cfg: ServerConfig) {
         server_cfg.host, server_cfg.port
     );
 
-    let router = create_router(server_cfg.project, server_cfg.save_path);
+    let router = create_router_with_system(
+        server_cfg.project,
+        server_cfg.save_path,
+        SystemInfo { host: server_cfg.host.clone(), port: server_cfg.port },
+    );
     axum::serve(listener, router).await.expect("server error");
 }
 

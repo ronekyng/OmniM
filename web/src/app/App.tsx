@@ -11,6 +11,8 @@ import { StatusBar } from './components/StatusBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useConfirm } from './components/ConfirmDialog';
 import { usePaletteStore } from './store/paletteStore';
+import { SecurityBanner } from './components/SecurityBanner';
+import { SettingsDialog } from './components/SettingsDialog';
 import { downloadDiagnostics } from '../shared/diagnostics';
 import { shouldWarnBeforeUnload } from '../shared/saveState';
 import { analyzeDeleteImpact, formatDeleteImpact } from '../shared/deleteImpact';
@@ -150,6 +152,9 @@ export function App() {
     return walk(tree);
   }, [activeStoreyId, tree]);
   const [helpOpen, setHelpOpen] = useState(false);
+  const settingsOpen = useAppStore((s) => s.settingsOpen);
+  const openSettings = useAppStore((s) => s.openSettings);
+  const closeSettings = useAppStore((s) => s.closeSettings);
   // DATA_INTEGRITY §3.3: all in-app navigations away from the workspace funnel
   // through one guard so the three-way choice is identical everywhere.
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
@@ -428,6 +433,10 @@ export function App() {
     })),
     navigate: requestNavigate,
     help: () => setHelpOpen(true),
+    // UI-TLM-06 / UI-SEC-01: one settings surface hosts general, security and
+    // about (versions, GPU, license, release notes).
+    settings: () => openSettings('general'),
+    about: () => openSettings('about'),
     exportDiagnostics: () => {
       void downloadDiagnostics()
         .then(() => toast.success(t('diagnostics.export.done')))
@@ -559,6 +568,12 @@ export function App() {
       } />
     </Routes>
     <ToastContainer />
+    <SecurityBanner />
+    <SettingsDialog
+      open={settingsOpen !== null}
+      initialTab={settingsOpen ?? 'general'}
+      onClose={closeSettings}
+    />
     <LeaveGuardDialog
       open={leaveTarget !== null}
       projectName={stats?.name || 'Untitled'}

@@ -4806,3 +4806,66 @@ textarea:focus-visible,
   padding: 8px;
   font-size: var(--fs-xs);
 }
+
+/* SECURITY_PRIVACY §2 (UI-SEC-01): local-only notice banner. */
+.security-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  background: var(--warning-surface);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--warning-strong);
+  font-size: var(--fs-sm);
+}
+.security-banner.exposed {
+  background: var(--danger-surface-strong);
+  border-bottom-color: var(--danger-text);
+}
+.security-banner button {
+  background: var(--button-fill);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: var(--sp-1) var(--sp-5);
+  cursor: pointer;
+}
+
+/* TELEMETRY §7 (UI-TLM-06): settings / about dialog. */
+.settings-dialog {
+  width: min(520px, 92vw);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.settings-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+.settings-tabs button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  padding: var(--sp-2) var(--sp-4);
+  cursor: pointer;
+}
+.settings-tabs button[aria-selected='true'] {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+.settings-panel { display: flex; flex-direction: column; gap: var(--sp-4); }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.settings-warning { color: var(--warning-text); }
+.settings-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2) var(--sp-6); margin: 0; }
+.settings-facts dt { color: var(--text-secondary); }
+.settings-facts dd { margin: 0; color: var(--text-primary); }
+.settings-path { word-break: break-all; font-family: var(--font-mono); font-size: var(--fs-xs); }
+.settings-actions { display: flex; gap: var(--sp-4); align-items: center; }
+.settings-link { color: var(--accent); }

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store/appStore';
 import { saveLabelKey } from '../../shared/saveState';
 import { useDialogFocus } from './useDialogFocus';
-import { IcoMoon, IcoSun, IcoTarget } from './Icons';
+import { IcoInfo, IcoMoon, IcoSun, IcoTarget } from './Icons';
 import { nextTheme } from '../../shared/theme';
 import { api } from '../../shared/api';
 import type { ProjectMeta } from '../../shared/types';
@@ -18,6 +18,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   const stats = useAppStore((s) => s.stats);
   const saveState = useAppStore((s) => s.saveState);
   const saveProject = useAppStore((s) => s.saveProject);
+  const openSettings = useAppStore((s) => s.openSettings);
   const saveProjectAs = useAppStore((s) => s.saveProjectAs);
   const resetLayout = useAppStore((s) => s.resetLayout);
   const theme = useAppStore((s) => s.theme);
@@ -140,6 +141,14 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
           {t('shell.action.save')}
         </button>
         <button type="button" onClick={() => setSaveAsOpen(true)}>{t('shell.action.save_as')}</button>
+        <button
+          type="button"
+          onClick={() => openSettings('general')}
+          title={t('shell.settings.button')}
+          aria-label={t('shell.settings.button')}
+        >
+          <IcoInfo />
+        </button>
         <span className="title-sep" />
         <button type="button" onClick={() => void openMeta()}>{t('shell.meta.button')}</button>
         <button type="button" onClick={resetLayout} title={t('shell.action.reset_layout')}>{t('shell.action.reset_layout')}</button>

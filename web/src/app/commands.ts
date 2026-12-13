@@ -38,6 +38,8 @@ export function buildWorkspaceCommands(ctx: {
   create: (objectType: 'storey' | 'door') => void;
   describeScene: () => void;
   exportDiagnostics: () => void;
+  settings: () => void;
+  about: () => void;
   navigate: (to: NavTarget) => void;
   help: () => void;
 }): PaletteCommand[] {
@@ -81,5 +83,7 @@ export function buildWorkspaceCommands(ctx: {
     { id: 'view.describeScene', title: 'Describe scene', scope: 'Viewport', run: ctx.describeScene },
     // FEEDBACK_ERRORS §9 (UI-FBK-10): export the diagnostics bundle.
     { id: 'help.diagnostics', title: 'Export diagnostics bundle', scope: 'Help', run: ctx.exportDiagnostics },
+    { id: 'help.settings', title: 'Settings and about', scope: 'Help', run: ctx.settings },
+    { id: 'help.about', title: 'About OmniM', scope: 'Help', run: ctx.about },
   ].map(record);
 }

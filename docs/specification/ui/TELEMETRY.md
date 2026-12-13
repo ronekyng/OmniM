@@ -119,6 +119,8 @@ Rules: every help surface must work offline; no dead links; screenshots in help 
 
 Requirement: UI-TLM-06.
 
+**Delivered (2026-11-27, UI-TLM-06 🔀):** the settings/about dialog (title-bar info button plus palette `help.settings`/`help.about`) carries the app version, build hash, server version, GPU, bind/auth/data directory, the AGPL-3.0 license and a release-notes link (`/api/changelog` serves the compile-time-embedded CHANGELOG, offline-safe); the F1 shortcut reference, sample project and diagnostics export/summary copy are in place. Still outstanding: `?` context help for panels and disabled commands.
+
 ## 8. Non-Goals
 
 1. Session recording or heatmaps.

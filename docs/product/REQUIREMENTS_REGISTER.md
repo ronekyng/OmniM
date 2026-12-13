@@ -177,7 +177,7 @@ evidence: "n/a (product requirement)"
 
 | ID | Requirement | Contract | Verification | Gate | Status |
 |---|---|---|---|---|---|
-| UI-SEC-01 | Local-only disclosure when unauthenticated | SECURITY_PRIVACY §2 | UI copy review | G3 | 📅 |
+| UI-SEC-01 | Local-only disclosure when unauthenticated | SECURITY_PRIVACY §2 | copy review `e2e/securityNotice.spec.ts`: first-launch banner (unauthenticated local service, dismissible and persisted) plus a permanent warning without a dismiss button when the binding is non-loopback; the settings Security tab lists bind address/authentication (none, local only)/data directory and offers Copy diagnostics summary (clipboard asserted) plus export; the About tab repeats bind/auth/data dir; server `/api/system` (host/port/loopback/auth/data_dir); the shell exposes no share-link/invite/publish actions | G3 | ✅ |
 | UI-SEC-02 | Permission-gated commands, hidden not erroring | SECURITY_PRIVACY §3 | role matrix test | G3 | 📅 |
 | UI-SEC-03 | Project open restricted to allowed roots | SECURITY_PRIVACY §4 | traversal test | G3 | 📅 |
 | UI-SEC-04 | CSP and no untrusted HTML | SECURITY_PRIVACY §5 | header + code scan | G3 | 📅 |
@@ -192,7 +192,7 @@ evidence: "n/a (product requirement)"
 | UI-TLM-03 | Error events with code, no model content | TELEMETRY §4 | payload audit | G3 | 📅 |
 | UI-TLM-04 | Performance percentiles | TELEMETRY §5 | metric sample | G3 | 📅 |
 | UI-TLM-05 | Exportable local diagnostics without geometry | TELEMETRY §6 | local diagnostics export (the same `.zip`) carries no geometry/object names: `e2e/diagnostics.spec.ts` asserts the four files and the privacy boundary; triggers = palette Help group + the F1 help dialog; log paths are reduced to `<root>/…` by `sanitizeText` (unit-tested for POSIX/Windows); nothing uploads automatically (no telemetry endpoint) | G3 | ✅ |
-| UI-TLM-06 | Shortcut help, contextual help, samples, about | TELEMETRY §7 | help surface walkthrough | G3 | 📅 |
+| UI-TLM-06 | Shortcut help, contextual help, samples, about | TELEMETRY §7 | help-entry review `e2e/securityNotice.spec.ts` + existing suites: shortcut reference (F1, registry-generated), sample project (home), About (version/build/server version/GPU/bind/auth/data dir/AGPL-3.0), diagnostics (bundle export + summary copy), release notes (`/api/changelog` serves the embedded CHANGELOG, offline and no dead link); outstanding: `?` context help for panels/disabled commands → 🔀 | G3 | 🔀 |
 
 ## 14. Verification Inventory
 

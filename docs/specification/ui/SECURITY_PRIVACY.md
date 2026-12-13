@@ -35,6 +35,8 @@ OmniM runs a local HTTP server and a browser client. The realistic threats are:
 | Settings → Security | Same information with a "copy diagnostics" action |
 | Requirement | UI-SEC-01 |
 
+**Delivered (2026-11-27, UI-SEC-01 ✅):** the first-launch banner declares the unauthenticated local service (persisted after dismissal via `localStorage['omnim.security.ack']`); the server exposes `/api/system` with host/port/loopback/auth/data_dir, and a non-loopback binding (`OMNIM_HOST=0.0.0.0`) keeps the banner permanent with no dismiss button; both the Settings Security tab and the About tab list the bind address, authentication status and data directory and offer Copy diagnostics summary plus bundle export. The shell has no share/invite/publish actions. Evidence: `e2e/securityNotice.spec.ts`.
+
 Rules:
 
 1. If the server detects a non-loopback bind, the UI must show a persistent warning banner.
