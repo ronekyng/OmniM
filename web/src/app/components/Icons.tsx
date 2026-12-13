@@ -2,10 +2,12 @@
 
 type IconProps = { size?: number; className?: string };
 
-function icon(size: number | undefined, children: React.ReactNode) {
+function icon(size: number | undefined, children: React.ReactNode, directional = false) {
   const s = size ?? 16;
   return (
-    <svg width={s} height={s} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    // I18N_L10N §8 (UI-I18N-07): directional glyphs carry `data-dir` so a
+    // future RTL pass can mirror them without per-icon rules.
+    <svg width={s} height={s} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...(directional ? { 'data-dir': 'ltr' } : {})}>
       {children}
     </svg>
   );
@@ -21,13 +23,13 @@ export const IcoAssy = ({ size }: IconProps) => icon(size, <><rect x="2" y="2" w
 
 export const IcoDelete = ({ size }: IconProps) => icon(size, <><path d="M3 4h10M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M6 6v5M10 6v5M12 4v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4" /></>);
 
-export const IcoUndo = ({ size }: IconProps) => icon(size, <><path d="M5 3 2 6l3 3" /><path d="M2 6h8a3 3 0 0 1 3 3v1" /></>);
+export const IcoUndo = ({ size }: IconProps) => icon(size, <><path d="M5 3 2 6l3 3" /><path d="M2 6h8a3 3 0 0 1 3 3v1" /></>, true);
 
-export const IcoRedo = ({ size }: IconProps) => icon(size, <><path d="M11 3l3 3-3 3" /><path d="M14 6H6a3 3 0 0 0-3 3v1" /></>);
+export const IcoRedo = ({ size }: IconProps) => icon(size, <><path d="M11 3l3 3-3 3" /><path d="M14 6H6a3 3 0 0 0-3 3v1" /></>, true);
 
-export const IcoImport = ({ size }: IconProps) => icon(size, <><path d="M10 11 8 9l-2 2" /><path d="M8 2v7" /><path d="M3 10v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" /></>);
+export const IcoImport = ({ size }: IconProps) => icon(size, <><path d="M10 11 8 9l-2 2" /><path d="M8 2v7" /><path d="M3 10v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" /></>, true);
 
-export const IcoExport = ({ size }: IconProps) => icon(size, <><path d="M10 5 8 7 6 5" /><path d="M8 2v7" /><path d="M3 10v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" /></>);
+export const IcoExport = ({ size }: IconProps) => icon(size, <><path d="M10 5 8 7 6 5" /><path d="M8 2v7" /><path d="M3 10v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" /></>, true);
 
 export const IcoMove = ({ size }: IconProps) => icon(size, <><path d="M8 1v6M8 9v6M1 8h6M9 8h6M4 4l4-3 4 3M4 12l4 3 4-3M12 4l3 4-3 4M4 4 1 8l3 4" /></>);
 
@@ -87,8 +89,8 @@ export const IcoSnap = ({ size }: IconProps) => icon(size, <><circle cx="8" cy="
 
 export const IcoChevronUp = ({ size }: IconProps) => icon(size, <path d="M4 10l4-4 4 4" />);
 export const IcoChevronDown = ({ size }: IconProps) => icon(size, <path d="M4 6l4 4 4-4" />);
-export const IcoChevronLeft = ({ size }: IconProps) => icon(size, <path d="M10 4 6 8l4 4" />);
-export const IcoChevronRight = ({ size }: IconProps) => icon(size, <path d="M6 4l4 4-4 4" />);
+export const IcoChevronLeft = ({ size }: IconProps) => icon(size, <path d="M10 4 6 8l4 4" />, true);
+export const IcoChevronRight = ({ size }: IconProps) => icon(size, <path d="M6 4l4 4-4 4" />, true);
 export const IcoCheck = ({ size }: IconProps) => icon(size, <path d="M3 8.5 6.5 12 13 4" />);
 export const IcoWarning = ({ size }: IconProps) => icon(size, <><path d="M8 2 1.5 13.5h13L8 2z" /><path d="M8 6v4M8 12v.5" /></>);
 export const IcoEdit = ({ size }: IconProps) => icon(size, <><path d="M10.5 2.5 13.5 5.5 6 13H3v-3l7.5-7.5z" /><path d="M9 4l3 3" /></>);

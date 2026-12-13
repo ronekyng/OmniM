@@ -240,6 +240,14 @@ def check_rtl() -> tuple[list[str], dict[str, int]]:
         if hits:
             total += len(hits)
             detail.append(f"{rel(path)}: {len(hits)}")
+    # UI-I18N-07 second half: the RTL hooks must exist in the stylesheet.
+    styles = (Path(__file__).resolve().parent.parent / "web/src/styles.css").read_text(
+        encoding="utf-8", errors="ignore"
+    )
+    hooks = ("[dir='rtl'] [data-dir='ltr']", ".num {")
+    missing = [h for h in hooks if h not in styles]
+    if missing:
+        return [f"RTL hook missing in styles.css: {h}" for h in missing], {"rtl_physical": total}
     return [], {"rtl_physical": total, "_rtl_detail": detail}  # type: ignore[dict-item]
 
 def check_hardening() -> tuple[list[str], dict[str, int]]:

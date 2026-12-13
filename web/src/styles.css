@@ -4903,3 +4903,12 @@ textarea:focus-visible,
   padding: var(--sp-2) var(--sp-6);
   cursor: pointer;
 }
+
+/* I18N_L10N §8 (UI-I18N-07): RTL readiness hooks — directional icons mirror,
+ * numeric readouts stay LTR with bidi isolation. */
+[dir='rtl'] [data-dir='ltr'] { transform: scaleX(-1); }
+.num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}

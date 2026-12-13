@@ -45,7 +45,7 @@ export function StatusBar() {
 
   return (
     <footer className="status-bar" data-help="shell.help_context.status_bar" role="status" aria-live="polite">
-      <span className="status-slot status-coords" title={t('shell.statusbar.coords_hint')}>{coordinates} m</span>
+      <span className="status-slot status-coords num" title={t('shell.statusbar.coords_hint')}>{coordinates} m</span>
       <span className="status-slot status-selection">{selection}</span>
       <span className="status-slot status-units" title={t('shell.statusbar.units_hint')}>m</span>
       <span className={`status-slot status-save status-${saveState.status}`} title={saveState.error ?? undefined}>
@@ -56,7 +56,7 @@ export function StatusBar() {
             : t(key);
         })()}
       </span>
-      {developerMode() && <span className="status-slot status-fps">{fps ?? '—'} fps</span>}
+      {developerMode() && <span className="status-slot status-fps num">{fps ?? '—'} fps</span>}
     </footer>
   );
 }

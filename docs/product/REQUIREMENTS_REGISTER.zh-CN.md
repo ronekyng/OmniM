@@ -147,7 +147,7 @@ evidence: "n/a (product requirement)"
 | UI-I18N-04 | 语言环境感知的数字/日期/单位 | I18N_L10N §5 | 格式夹具 · 坐标 3 位小数/分组计数/短日期/时间制/角度格式器 + 夹具；面板消费分批接入中 | G2 | ✅ |
 | UI-I18N-05 | 伪本地化通过 | I18N_L10N §6 | 伪语言截图 `e2e/pseudoLocale.spec.ts`：`omnim.locale="pseudo"` → `<html lang="en-XA">`、词典 ⟦⟧+重音、`{placeholder}` 保留；设置对话框/命令面板全部伪化，标题栏/工具栏/状态栏/停靠区**无残留英文单词**（断言不含 Save/Create/Delete/Object/Properties/Settings/Viewport/Grid），无横向溢出并附截图。清扫结果：可访问名/占位符字面量 112→0、JSX 可见文案仅余语言自命名（I18N §3 豁免）、命令注册表 23 标题+5 作用域键化（`titleKey`/`scopeKey`）、toast/confirm 文案键化；内核单测 3 例 | G3 | ✅ |
 | UI-I18N-06 | 键名规范与未使用键检测 | I18N_L10N §7 | 键校验 `scripts/check_i18n_keys.py`（接入 `test-all.sh`）：缺失键与 zh/en 配对硬门禁 0 违规（复数类别按语言豁免）；未使用键逐版本报告（当前 3 个，一个次要版本后移除）；重复值报告 51 组（跨面板同义标签属键结构规则要求的分域键）；键名 legacy 前缀（panel/assy/layer/quick/domain/left/nav/library/mat/grid/feature/avail/catp/toolbar/viewer/pick/crumb/storey）为遗留偏差，登记 CODE_DEVIATIONS §7.14，完整重命名待专门批次 → 🔀 | G3 | 🔀 |
-| UI-I18N-07 | RTL 结构就绪 | I18N_L10N §8 | 逻辑属性扫描 `check_ui_contracts.py --rtl`：物理布局属性 **64→0**（margin/padding/border 的 left/right → inline-start/end，left/right → inset-inline-start/end，text-align left/right → start/end），度量入 `--baseline` 防回退；仍未完成：方向性图标的 `data-dir` 镜像钩子与数字 bidi 隔离（RTL 本轮不交付）→ 🔀 | G3 | 🔀 |
+| UI-I18N-07 | RTL 结构就绪 | I18N_L10N §8 | 逻辑属性扫描 `check_ui_contracts.py --rtl`：物理布局属性 **0**（此前 64 项已逻辑化），并强制 RTL 钩子存在；方向性图标（撤销/重做/导入/导出/左右箭头）经 `data-dir="ltr"` 钩子镜像（`[dir='rtl'] [data-dir='ltr'] { transform: scaleX(-1) }`）；数字读数（状态栏坐标/帧率）用 `.num` 保持 `direction: ltr; unicode-bidi: isolate`；`e2e/rtlReadiness.spec.ts` 在 `dir=rtl` 下断言图标翻转与数字 LTR。RTL 本身仍非交付语言 | G3 | ✅ |
 
 ## 10. 登记：PRF — 性能
 

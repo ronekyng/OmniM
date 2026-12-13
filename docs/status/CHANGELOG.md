@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **RTL readiness closed (UI-I18N-07 ✅)**: directional icons (undo/redo/import/export/chevrons) carry the `data-dir="ltr"` hook and mirror automatically under `[dir='rtl']`; numeric readouts such as status coordinates/fps use `.num` (`direction: ltr; unicode-bidi: isolate; tabular-nums`); the `--rtl` scan now enforces both hooks; `e2e/rtlReadiness.spec.ts` verifies under `dir=rtl`. Only 2 G3 items remain 🔀.
+
 - **Pseudo-locale pass + hardcoded strings cleared (UI-I18N-05 ✅)**: swept 112 accessible-name/placeholder literals (English defaults unchanged, full zh translations), shell JSX copy (only language self-names exempt), 23 command titles + 5 scopes (`titleKey`/`scopeKey`) and every toast/confirm string; the pseudo-locale e2e asserts no English leftovers and no overflow with a screenshot; dictionary at 899 keys with zero out-of-area keys.
 
 - **Telemetry consent + versioned event dictionary (UI-SEC-05 ✅ / UI-TLM-01 ✅)**: `shared/telemetry.ts` event allowlist (12 baseline events, schema_version=1, typed props), off by default with explicit revocable consent, buffer cleared on refusal, counts bucketed, path-like/long/unauthorised values dropped; local buffering only, no collector and zero outbound requests; plain-language copy in Settings; unit tests read the TELEMETRY §2 doc for the dictionary comparison plus 6 PII-audit cases; e2e covers the consent gate and payload audit; instrumented app.start/project.create/open/save/theme/locale/diagnostics.export. Security domain 🔀 4/5, telemetry & support 🔀 3/6.
