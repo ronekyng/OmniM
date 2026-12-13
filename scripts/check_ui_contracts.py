@@ -69,6 +69,11 @@ DEBT_BASELINE = {
     "dialogs": 0,
     "cjk": 272,
     "zindex": 0,
+    # DESIGN_SYSTEM §6 (UI-DS-07): measured 2026-11-27 — radius/shadow debt is
+    # zero; spacing keeps the 2 px subgrid until the 4 px migration batch.
+    "spacing_off_grid": 242,
+    "radius_off_scale": 0,
+    "shadow_raw": 0,
 }
 
 
@@ -186,6 +191,56 @@ def check_font_size() -> tuple[list[str], dict[str, int]]:
     raw = [m.group(0) for m in re.finditer(r"font-size:\s*[^;]+;", css) if "var(--fs-" not in m.group(0)]
     return [], {"font_size_raw": len(raw), "_font_detail": raw[:8]}
 
+
+# DESIGN_SYSTEM §6 (UI-DS-07): the documented spacing scale and radius set.
+SPACING_SCALE = {0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64}
+RADIUS_SCALE = {0, 2, 4, 6, 8}
+SPACING_RE = re.compile(
+    r"(?P<prop>(?:padding|margin)(?:-(?:top|right|bottom|left))?|gap|row-gap|column-gap):\s*(?P<value>[^;]+);"
+)
+PX_RE = re.compile(r"(-?\d+(?:\.\d+)?)px")
+
+
+def _px_off(value: str, scale: set[int]) -> list[float]:
+    out = []
+    for m in PX_RE.finditer(value):
+        num = abs(float(m.group(1)))
+        if num not in scale:
+            out.append(num)
+    return out
+
+
+def check_spacing() -> tuple[list[str], dict[str, int]]:
+    """DS-07 (DESIGN_SYSTEM §6): raw px spacing off the documented scale is
+    reported (the codebase still carries a 2 px subgrid; the 4 px migration is
+    tracked in RELEASE_READINESS). Radius literals outside {2,4,6,8} px and raw
+    box-shadow values are reported the same way."""
+    css = (Path(__file__).resolve().parent.parent / "web/src/styles.css").read_text(
+        encoding="utf-8", errors="ignore"
+    )
+    off = []
+    for m in SPACING_RE.finditer(css):
+        value = m.group("value")
+        if "var(--" in value or "auto" in value or "%" in value or "calc(" in value:
+            continue
+        for num in _px_off(value, SPACING_SCALE):
+            off.append((m.group("prop"), num))
+    radius_off = []
+    for m in re.finditer(r"border-radius:\s*([^;]+);", css):
+        value = m.group(1)
+        if "var(--" in value or "%" in value:
+            continue
+        for num in _px_off(value, RADIUS_SCALE):
+            radius_off.append(num)
+    shadow_raw = [m.group(0) for m in re.finditer(r"box-shadow:\s*[^;]+;", css) if "var(--" not in m.group(0)]
+    from collections import Counter
+    top = Counter(off).most_common(10)
+    return [], {
+        "spacing_off_grid": len(off),
+        "radius_off_scale": len(radius_off),
+        "shadow_raw": len(shadow_raw),
+        "_spacing_top": [f"{prop}={num:g}px" for (prop, num) in top],
+    }
 
 def check_tokens() -> tuple[list[str], dict[str, int]]:
     """Hardcoded colours outside the token file (hex + rgb/hsl)."""
@@ -350,10 +405,11 @@ def main() -> int:
     parser.add_argument("--strings", action="store_true", help="alias for --only strings")
     parser.add_argument("--keymap", action="store_true", help="alias for --only keymap")
     parser.add_argument("--errors", action="store_true", help="alias for --only errors")
+    parser.add_argument("--spacing", action="store_true", help="alias for --only spacing")
     args = parser.parse_args()
 
     wanted = {p.strip() for p in args.only.split(",") if p.strip()}
-    for flag in ("ids", "tokens", "zindex", "emoji", "dialogs", "strings", "keymap", "errors"):
+    for flag in ("ids", "tokens", "zindex", "emoji", "dialogs", "strings", "keymap", "errors", "spacing"):
         if getattr(args, flag):
             wanted.add(flag)
     failures: list[str] = []
@@ -375,6 +431,7 @@ def main() -> int:
     run("errors", check_errors)
     run("tokens", check_tokens)
     run("font_size", check_font_size)
+    run("spacing", check_spacing)
     run("global_keydown", check_global_keydown)
     run("zindex", check_zindex)
     run("emoji", check_emoji)

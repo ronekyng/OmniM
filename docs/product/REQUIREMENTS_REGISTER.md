@@ -70,7 +70,7 @@ evidence: "n/a (product requirement)"
 | UI-DS-04 | Zero hardcoded colors in user-facing styles | DESIGN_SYSTEM §2.4 | `check_ui_contracts.py --only tokens` (0) + `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-05 | Complete semantic state matrix | DESIGN_SYSTEM §4 | token matrix review | G3 | 📅 |
 | UI-DS-06 | Single type scale, tabular numerals | DESIGN_SYSTEM §5 | style scan · new `font_size_raw` gate = 0 (styles.css only --fs-* steps); body-wide tabular-nums; theme spec visuals | G2 | ✅ |
-| UI-DS-07 | 4 px spacing base, fixed radii and shadows | DESIGN_SYSTEM §6 | style scan | G3 | 🔀 |
+| UI-DS-07 | 4 px spacing base, fixed radii and shadows | DESIGN_SYSTEM §6 | style scan (`check_ui_contracts.py --spacing`, 2026-11-27): **0 radius literals outside {2,4,6,8}** (3/5/10/12 px collapsed), **0 raw box-shadows** (all use `--shadow-*` tokens); 242 spacing values still sit off the 4 px scale (the 2 px subgrid 6/10/14/18/20/28 px across 589 declarations; the full 4 px migration needs a visual batch) → 🔀 | G3 | 🔀 |
 | UI-DS-08 | Z-index scale | DESIGN_SYSTEM §7 | `check_ui_contracts.py --only zindex` (0) + `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-09 | Icon sizes and stroke, no emoji icons | DESIGN_SYSTEM §8 | `check_ui_contracts.py --only emoji` (0) + single `Icons.tsx` set | G2 | ✅ |
 | UI-DS-10 | Component state matrix complete | DESIGN_SYSTEM §9 | component inventory review | G3 | 📅 |

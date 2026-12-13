@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **DS-07 样式扫描（UI-DS-07 🔀）**：`check_ui_contracts.py --spacing` 生效——圆角越界清零、原生阴影 0、间距越界量化为 242 处（2px 子网格，4px 全量迁移待视觉批次）；`styles.css` 同步收敛 3/5/7/9px 奇数间距与 3/5/10/12px 圆角；新度量纳入 `--baseline` 防回退。
+
 - **WebGL2 检测与阻断（UI-CMP-02 ✅）**：`gpuCapabilities.ts` 首个场景构建前检测 + 会话缓存；WebGL2 缺失渲染阻断面（必需能力/GPU 串/诊断 JSON/导出下载，绝不静默降级 2D）；EXT_color_buffer_float 缺失→NoToneMapping、MAX_TEXTURE_SIZE<4096→阴影 1024、软件渲染器每会话提示一次；`e2e/webgl2Block.spec.ts` 强制失败 + 对照，`gpuCapabilities.test.ts` 5 用例；登记 ✅，RELEASE_READINESS 兼容性域 🔀 1/6。
 
 - **i18n 键校验（UI-I18N-06 推进）**：`scripts/check_i18n_keys.py` 落地并接入 `test-all.sh`——缺失键/zh-en 配对硬门禁（0 违规，复数类别按语言豁免、tPlural 基键豁免），未使用键逐版本报告（3 个）、重复值报告（51 组）；legacy 键前缀偏差登记 CODE_DEVIATIONS §7.14；I18N_L10N §7 中英注记。

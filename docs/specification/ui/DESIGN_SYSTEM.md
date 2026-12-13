@@ -185,6 +185,8 @@ Rules:
 
 Shadows are for elevated surfaces only (popover, dialog, floating panel). Docked panels use borders, never shadows. Requirement: UI-DS-07.
 
+**Delivered (2026-11-27, UI-DS-07 🔀):** the `check_ui_contracts.py --spacing` style scan landed and quantifies the drift — radius literals outside {2,4,6,8} are now zero (3/5/10/12 px collapsed), shadows all come from `--shadow-*` tokens (zero raw), and 242 spacing values still sit on the 2 px subgrid (6/10/14/18/20/28 px across 589 spacing declarations); the full 4 px migration is scheduled as a design-system visual batch.
+
 ## 7. Z-Index Scale
 
 | Band | Value | Token | Layer |
