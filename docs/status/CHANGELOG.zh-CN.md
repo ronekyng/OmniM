@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **遥测同意与版本化事件字典（UI-SEC-05 ✅ / UI-TLM-01 ✅）**：`shared/telemetry.ts` 事件白名单（12 基线事件、schema_version=1、类型化属性），默认关闭、显式可撤销同意、拒绝清空缓冲、计数分桶、路径/长文本/未授权属性一律丢弃；本地仅缓冲、无收集端、无外发请求；设置常规页平实语言说明；单测读取 TELEMETRY §2 文档做字典比对 + PII 审计 6 例；e2e 同意门与载荷审计；已埋点 app.start/project.create/open/save/theme/locale/diagnostics.export。安全域 🔀 4/5、遥测与支持 🔀 3/6。
+
 - **伪本地化诊断（UI-I18N-05 🔀）**：`Locale` 增 `pseudo`（仅存储进入，`<html lang="en-XA">`），`pseudoize()` 加 ⟦⟧+重音并保留 `{placeholder}`；`e2e/pseudoLocale.spec.ts` 设置对话框全伪化/无泄漏/无溢出 + 截图；暴露残余硬编码：命令标题 23 条、可访问名/占位符 61 处（待清扫批次）。
 
 - **DPI 与缩放截图矩阵（UI-CMP-03 ✅）**：`e2e/dpiMatrix.spec.ts` 四档 DPI + 三视口 + 两档缩放代理（80%/200%），断言无横向溢出/标题栏零裁剪/停靠不重叠/画布跟随宿主/DPR 匹配，逐格截图归档；兼容性域 🔀 4/6。

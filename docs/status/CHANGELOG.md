@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Telemetry consent + versioned event dictionary (UI-SEC-05 ✅ / UI-TLM-01 ✅)**: `shared/telemetry.ts` event allowlist (12 baseline events, schema_version=1, typed props), off by default with explicit revocable consent, buffer cleared on refusal, counts bucketed, path-like/long/unauthorised values dropped; local buffering only, no collector and zero outbound requests; plain-language copy in Settings; unit tests read the TELEMETRY §2 doc for the dictionary comparison plus 6 PII-audit cases; e2e covers the consent gate and payload audit; instrumented app.start/project.create/open/save/theme/locale/diagnostics.export. Security domain 🔀 4/5, telemetry & support 🔀 3/6.
+
 - **Pseudo-locale diagnostics (UI-I18N-05 🔀)**: `Locale` gains `pseudo` (storage-only, `<html lang="en-XA">`), `pseudoize()` adds ⟦⟧ + accents while keeping `{placeholder}`; `e2e/pseudoLocale.spec.ts` asserts a fully pseudoized settings dialog with no leaks or overflow plus a screenshot; it exposes the remaining hardcoded strings: 23 command titles and 61 accessible-name/placeholder literals (sweep batch pending).
 
 - **DPI and zoom screenshot matrix (UI-CMP-03 ✅)**: `e2e/dpiMatrix.spec.ts` covers four DPI levels, three viewports and two zoom proxies (80%/200%), asserting no horizontal overflow, zero clipped title-bar buttons, non-overlapping docks, canvas tracking its host and a matching DPR, with a screenshot per cell; compatibility domain 🔀 4/6.

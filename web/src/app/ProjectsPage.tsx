@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../shared/api';
+import { recordEvent } from '../shared/telemetry';
 import type { CurrentProject, ProjectSummary } from '../shared/types';
 import { useAppStore } from './store/appStore';
 import { useToastApi } from '../shared/toast';
@@ -162,6 +163,10 @@ export function ProjectsPage() {
         }
       }
       toast.success(`Created ${project.name}`);
+      recordEvent('omnim.project.create', {
+        template_id: sample ? 'sample' : 'blank',
+        unit_system: (project as { units?: string }).units ?? 'metric',
+      });
       await enterWorkspace(project);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -176,7 +181,12 @@ export function ProjectsPage() {
     setBusy(path);
     setError(null);
     try {
+      const startedAt = Date.now();
       const project = await api.openProject(path);
+      recordEvent('omnim.project.open', {
+        source: 'recent',
+        load_ms: Date.now() - startedAt,
+      });
       toast.success(`Opened ${project.name}`);
       await enterWorkspace(project);
     } catch (err) {

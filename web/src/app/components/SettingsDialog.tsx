@@ -6,6 +6,7 @@ import { useI18n, type Locale } from '../../shared/i18n';
 import { APP_VERSION, BUILD_HASH, downloadDiagnostics } from '../../shared/diagnostics';
 import { detectGpuCapabilities } from '../../shared/gpuCapabilities';
 import { detect3dMouse } from '../../shared/inputDevices';
+import { getConsent, setConsent, type Consent } from '../../shared/telemetry';
 import type { Theme } from '../../shared/theme';
 import { notify } from '../../shared/toast';
 
@@ -40,6 +41,7 @@ export function SettingsDialog({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [system, setSystem] = useState<SystemInfo | null>(null);
   const [has3dMouse, setHas3dMouse] = useState(false);
+  const [consent, setConsentState] = useState<Consent>(() => getConsent());
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const firstRef = useRef<HTMLButtonElement | null>(null);
   useDialogFocus(open, dialogRef, firstRef, onClose);
@@ -120,6 +122,26 @@ export function SettingsDialog({
                 <option value="high-contrast">{t('settings.theme.high_contrast')}</option>
               </select>
             </label>
+            <div className="settings-row settings-telemetry">
+              <div>
+                <span>{t('settings.telemetry.title')}</span>
+                <p className="settings-note">{t('settings.telemetry.body')}</p>
+              </div>
+              <select
+                value={consent ?? 'undecided'}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next === 'undecided') return;
+                  setConsent(next as Exclude<Consent, null>);
+                  setConsentState(next as Exclude<Consent, null>);
+                }}
+                aria-label={t('settings.telemetry.title')}
+              >
+                <option value="undecided">{t('settings.telemetry.undecided')}</option>
+                <option value="granted">{t('settings.telemetry.allow')}</option>
+                <option value="denied">{t('settings.telemetry.deny')}</option>
+              </select>
+            </div>
             <label className="settings-row">
               <span>{t('settings.language')}</span>
               <select

@@ -49,6 +49,8 @@ Baseline events:
 
 Requirement: UI-TLM-01.
 
+**Delivered (2026-11-27, UI-TLM-01 ✅):** the `EVENT_DEFINITIONS` in `shared/telemetry.ts` are compared event-by-event with this document's table (the unit test reads this file): all 12 baseline events are registered with `schema_version` 1 and typed, allowlisted properties. Instrumented today: `app.start`, `project.create/open/save`, `theme.change`, `locale.change`, `diagnostics.export`; the rest await the TLM-02/03 instrumentation batch.
+
 ## 3. Funnels
 
 **Onboarding funnel:** `app.start` → `project.create|open` → `object.create` → `project.save` → `project.open (reopen)`.

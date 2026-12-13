@@ -181,13 +181,13 @@ evidence: "n/a (product requirement)"
 | UI-SEC-02 | 权限门控，无权限时隐藏 | SECURITY_PRIVACY §3 | 角色矩阵测试 | G3 | 📅 |
 | UI-SEC-03 | 打开项目限制在允许根目录 | SECURITY_PRIVACY §4 | 路径穿越测试 `crates/server/tests/projects.rs`：`../escape.omnim`、多级 `sub/../../escape.omnim`、根外绝对路径、非 `.omnim` 扩展、根内符号链接指向根外（unix 用例）全部 400 拒绝，且根外文件未被创建；实现 `resolve_project_path` 同时 canonicalize 父目录与最终组件（符号链接逃逸防护） | G3 | ✅ |
 | UI-SEC-04 | CSP 与不可信 HTML 防护 | SECURITY_PRIVACY §5 | 响应头 e2e `e2e/securityHeaders.spec.ts`（CSP `default-src 'self'; script-src 'self'`、nosniff、no-referrer）；代码扫描 `check_ui_contracts.py --hardening`（硬门禁）：dangerouslySetInnerHTML 仅允许先转义 `&<>` 的文件（控制台高亮，1 处）、`javascript:` URL 0、post-install 脚本 0；对象 URL create/revoke 3/3 配对（报告）；锁文件 `web/package-lock.json` 提交；CI 增 `npm audit --omit=dev --audit-level=high`，依赖修复后 0 漏洞 | G3 | ✅ |
-| UI-SEC-05 | 遥测选择加入且无 PII | SECURITY_PRIVACY §6 | 同意门 + 载荷审计 | G3 | 📅 |
+| UI-SEC-05 | 遥测选择加入且无 PII | SECURITY_PRIVACY §6 | 同意门 + 载荷审计：默认无同意（`omnim.telemetry.consent` 缺失），事件仅本地缓冲；设置对话框平实语言说明「收集/不收集」，显式允许/拒绝并存，拒绝即清空缓冲；载荷白名单为字典本身（未知事件/未授权属性/超长文本/含路径值被丢弃），计数用桶；`e2e/telemetry.spec.ts` 断言默认关闭、同意/撤销、无外发遥测请求、缓冲区无对象名/路径/几何；单测 6 例 | G3 | ✅ |
 
 ## 13. 登记：TLM — 遥测与可支持性
 
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
-| UI-TLM-01 | 带版本的事件字典 | TELEMETRY §2 | 字典比对 | G3 | 📅 |
+| UI-TLM-01 | 带版本的事件字典 | TELEMETRY §2 | 字典比对（单测读取 TELEMETRY §2 文档表格与代码 `EVENT_DEFINITIONS` 逐事件比对名称与属性集）：12 个基线事件全部登记，`schema_version` 恒为 1；已埋点：app.start、project.create/open/save、theme.change、locale.change、diagnostics.export；其余事件（recover/selection.change/panel.switch/object.create/delete/error.shown）待 TLM-02/03 埋点批次 | G3 | ✅ |
 | UI-TLM-02 | 五步漏斗埋点 | TELEMETRY §3 | 会话漏斗日志 | G3 | 📅 |
 | UI-TLM-03 | 错误事件带码且不含模型内容 | TELEMETRY §4 | 载荷审计 | G3 | 📅 |
 | UI-TLM-04 | 性能分位数 | TELEMETRY §5 | 指标采样 | G3 | 📅 |

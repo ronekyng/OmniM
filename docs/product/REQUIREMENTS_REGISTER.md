@@ -181,13 +181,13 @@ evidence: "n/a (product requirement)"
 | UI-SEC-02 | Permission-gated commands, hidden not erroring | SECURITY_PRIVACY §3 | role matrix test | G3 | 📅 |
 | UI-SEC-03 | Project open restricted to allowed roots | SECURITY_PRIVACY §4 | path-traversal tests `crates/server/tests/projects.rs`: `../escape.omnim`, multi-level `sub/../../escape.omnim`, absolute paths outside the root, non-`.omnim` extensions and a symlink inside the root pointing outside (unix case) are all rejected with 400 and the outside file is never created; `resolve_project_path` canonicalises both the parent and the final component (symlink-escape guard) | G3 | ✅ |
 | UI-SEC-04 | CSP and no untrusted HTML | SECURITY_PRIVACY §5 | response-header e2e `e2e/securityHeaders.spec.ts` (CSP `default-src 'self'; script-src 'self'`, nosniff, no-referrer); code scan `check_ui_contracts.py --hardening` (hard gate): dangerouslySetInnerHTML only in files that escape `&<>` first (console highlighter, 1 use), `javascript:` URLs 0, post-install scripts 0; object URL create/revoke paired 3/3 (report); the lockfile `web/package-lock.json` is committed; CI runs `npm audit --omit=dev --audit-level=high`, and dependency fixes bring it to 0 vulnerabilities | G3 | ✅ |
-| UI-SEC-05 | Opt-in telemetry, no PII | SECURITY_PRIVACY §6 | consent + payload audit | G3 | 📅 |
+| UI-SEC-05 | Opt-in telemetry, no PII | SECURITY_PRIVACY §6 | consent gate + payload audit: no consent by default (`omnim.telemetry.consent` absent) and events stay in a local buffer only; the settings dialog explains collected/not-collected in plain language with explicit Allow/Deny, and Deny clears the buffer; the dictionary itself is the payload allowlist (unknown events, unauthorised props, long free text and path-like values are dropped) and counts are bucketed; `e2e/telemetry.spec.ts` asserts default-off, consent/revocation, zero outbound telemetry requests and a buffer free of object names/paths/geometry; 6 unit cases | G3 | ✅ |
 
 ## 13. Register: TLM — Telemetry and Supportability
 
 | ID | Requirement | Contract | Verification | Gate | Status |
 |---|---|---|---|---|---|
-| UI-TLM-01 | Versioned event dictionary | TELEMETRY §2 | dictionary diff | G3 | 📅 |
+| UI-TLM-01 | Versioned event dictionary | TELEMETRY §2 | dictionary comparison (the unit test reads the TELEMETRY §2 doc table and compares names + property sets against the code `EVENT_DEFINITIONS`): all 12 baseline events registered with `schema_version` 1; instrumented so far: app.start, project.create/open/save, theme.change, locale.change, diagnostics.export; the rest (recover/selection.change/panel.switch/object.create/delete/error.shown) await the TLM-02/03 instrumentation batch | G3 | ✅ |
 | UI-TLM-02 | Five-step funnel instrumented | TELEMETRY §3 | session funnel log | G3 | 📅 |
 | UI-TLM-03 | Error events with code, no model content | TELEMETRY §4 | payload audit | G3 | 📅 |
 | UI-TLM-04 | Performance percentiles | TELEMETRY §5 | metric sample | G3 | 📅 |

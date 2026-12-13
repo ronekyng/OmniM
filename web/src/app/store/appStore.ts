@@ -10,7 +10,9 @@ import { creationReducer, initialCreationState, type CreationAction, type Creati
 import { DEFAULT_LAYOUT, loadLayout, resetLayout as resetPersistedLayout, saveLayout } from '../../shared/layout';
 import { beginSave, initialSaveState, markDirty as markDirtyState, saveFailed, saveSucceeded, type SaveState } from '../../shared/saveState';
 import { notify } from '../../shared/toast';
+import { t } from '../../shared/i18n';
 import { useConnectivity } from '../../shared/connectivity';
+import { recordEvent, countBucket } from '../../shared/telemetry';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../../shared/theme';
 
 export type AppState = {
@@ -177,9 +179,11 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     reloadScene: () => set((s) => ({ reloadToken: s.reloadToken + 1 })),
     setActiveStorey: (id) => set({ activeStoreyId: id }),
     setTheme: (theme) => {
+      const from = get().theme;
       saveTheme(theme);
       applyTheme(theme);
       set({ theme });
+      if (from !== theme) recordEvent('omnim.theme.change', { from, to: theme });
     },
     setGridVisible: (v) => {
       if (typeof v === 'function') set((s) => ({ gridVisible: (v as (prev: boolean) => boolean)(s.gridVisible) }));
@@ -212,15 +216,26 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
       // COMPATIBILITY §6: never claim a save while disconnected.
       if (!useConnectivity.getState().online) return false;
       set((s) => ({ saveState: beginSave(s.saveState) }));
+      const startedAt = Date.now();
       try {
         await api.saveProject();
         set({ saveState: saveSucceeded(get().saveState) });
-        notify.success('Project saved');
+        notify.success(t('shell.save.saved_toast'));
+        recordEvent('omnim.project.save', {
+          result: 'ok',
+          duration_ms: Date.now() - startedAt,
+          object_count_bucket: countBucket(get().stats?.object_count ?? 0),
+        });
         return true;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         set((s) => ({ saveState: saveFailed(s.saveState, message) }));
-        notify.error(`Save failed: ${message}`);
+        notify.error(`${t('shell.save.failed')}: ${message}`);
+        recordEvent('omnim.project.save', {
+          result: 'failed',
+          duration_ms: Date.now() - startedAt,
+          object_count_bucket: countBucket(get().stats?.object_count ?? 0),
+        });
         return false;
       }
     },

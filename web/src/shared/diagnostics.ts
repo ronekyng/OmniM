@@ -256,6 +256,9 @@ export async function buildDiagnosticsBundle(): Promise<DiagnosticsBundle> {
 
 export async function downloadDiagnostics(): Promise<void> {
   const { blob } = await buildDiagnosticsBundle();
+  // TELEMETRY §2: diagnostics export is a product event (user trigger only).
+  const { recordEvent } = await import('./telemetry');
+  recordEvent('omnim.diagnostics.export', { trigger: 'user' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

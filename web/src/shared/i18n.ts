@@ -106,7 +106,11 @@ function getSnapshot(): Locale {
 /** §3 切换：立即生效、不重载、存 `omnim.locale`、更新 `<html lang>`。 */
 export function setLocale(next: Locale) {
   if (!isLocale(next) || next === locale()) return;
+  const from = locale();
   current = next;
+  void import('./telemetry').then(({ recordEvent }) => {
+    recordEvent('omnim.locale.change', { from, to: next });
+  });
   try {
     window.localStorage.setItem(STORAGE_KEY, next);
   } catch {

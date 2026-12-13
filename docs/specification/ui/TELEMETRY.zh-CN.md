@@ -49,6 +49,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-TLM-01。
 
+**已交付（2026-11-27，UI-TLM-01 ✅）：** `shared/telemetry.ts` 的 `EVENT_DEFINITIONS` 与本文档表格逐事件比对（单测读取本文件），12 个基线事件全部登记、`schema_version` 恒为 1；属性有类型且为白名单。已埋点事件：`app.start`、`project.create/open/save`、`theme.change`、`locale.change`、`diagnostics.export`；其余事件待 TLM-02/03 埋点批次。
+
 ## 3. 漏斗
 
 **上手漏斗：** `app.start` → `project.create|open` → `object.create` → `project.save` → `project.open（重开）`。

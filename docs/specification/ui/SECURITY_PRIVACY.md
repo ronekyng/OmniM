@@ -97,6 +97,8 @@ Rules:
 | Storage | Local buffer until consent; discarded if declined |
 | Requirement | UI-SEC-05 |
 
+**Delivered (2026-11-27, UI-SEC-05 ✅):** off by default (`omnim.telemetry.consent` absent); the settings General tab explains the collected items (event names/durations/error codes/versions/GPU tier) and the excluded ones (geometry/object names/paths/usernames/content) in plain language, with explicit revocable Allow/Deny and buffer clearing on Deny; the payload allowlist is the event dictionary (unknown events/unauthorised props/long free text/path-like values dropped, counts bucketed); this release has no collector, so events stay local and can only leave via the diagnostics bundle; `e2e/telemetry.spec.ts` asserts zero outbound telemetry requests.
+
 Rules:
 
 1. Consent is separate from the license terms; declining must not degrade functionality.
