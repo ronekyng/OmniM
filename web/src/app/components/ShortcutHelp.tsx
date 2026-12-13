@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from './useDialogFocus';
 import type { PaletteCommand } from './CommandPalette';
+import { downloadDiagnostics } from '../../shared/diagnostics';
+import { useI18n } from '../../shared/i18n';
 
 /** A11Y §3: F1 shortcut reference generated from the command registry. */
 export function ShortcutHelp({
@@ -13,6 +15,7 @@ export function ShortcutHelp({
   commands: PaletteCommand[];
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useDialogFocus(open, dialogRef, closeRef, onClose);
@@ -60,6 +63,10 @@ export function ShortcutHelp({
           ))}
         </div>
         <div className="confirm-actions">
+          {/* TELEMETRY §6: the help surface is a diagnostics-export trigger. */}
+          <button type="button" onClick={() => void downloadDiagnostics()}>
+            {t('diagnostics.export.action')}
+          </button>
           <button ref={closeRef} type="button" className="primary" onClick={onClose}>
             Close
           </button>

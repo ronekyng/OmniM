@@ -5,6 +5,8 @@
  * consume this array verbatim. No other file may register a global keyboard
  * listener — `scripts/check_ui_contracts.py` enforces the allow-list.
  */
+import { recordCommand } from '../shared/diagnostics';
+
 export type PaletteCommand = {
   id: string;
   title: string;
@@ -35,9 +37,24 @@ export function buildWorkspaceCommands(ctx: {
   navCycle: () => void;
   create: (objectType: 'storey' | 'door') => void;
   describeScene: () => void;
+  exportDiagnostics: () => void;
   navigate: (to: NavTarget) => void;
   help: () => void;
 }): PaletteCommand[] {
+  // FEEDBACK_ERRORS §9 (UI-FBK-10): every registry execution is recorded for
+  // the diagnostics bundle (id, time, result — never geometry or names).
+  const record = (command: PaletteCommand): PaletteCommand => ({
+    ...command,
+    run: () => {
+      try {
+        command.run();
+        recordCommand(command.id, 'ok');
+      } catch (error) {
+        recordCommand(command.id, 'error');
+        throw error;
+      }
+    },
+  });
   return [
     { id: 'file.save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', run: ctx.save },
     { id: 'edit.undo', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', disabled: !ctx.canUndo, run: ctx.undo },
@@ -62,5 +79,7 @@ export function buildWorkspaceCommands(ctx: {
     { id: 'help.shortcuts', title: 'Keyboard shortcuts', shortcut: 'F1', scope: 'Help', run: ctx.help },
     // A11Y §6: canvas-only content needs a textual scene summary action.
     { id: 'view.describeScene', title: 'Describe scene', scope: 'Viewport', run: ctx.describeScene },
-  ];
+    // FEEDBACK_ERRORS §9 (UI-FBK-10): export the diagnostics bundle.
+    { id: 'help.diagnostics', title: 'Export diagnostics bundle', scope: 'Help', run: ctx.exportDiagnostics },
+  ].map(record);
 }

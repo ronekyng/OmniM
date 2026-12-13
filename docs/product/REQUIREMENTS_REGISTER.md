@@ -107,7 +107,7 @@ evidence: "n/a (product requirement)"
 | UI-FBK-07 | Typed toasts; errors persist | FEEDBACK_ERRORS §8 | `web/e2e/feedback.spec.ts` | G1 | ✅ |
 | UI-FBK-08 | Dismissible, non-blocking success feedback | FEEDBACK_ERRORS §8.2 | `web/e2e/feedback.spec.ts` + screenshot | G1 | ✅ |
 | UI-FBK-09 | Empty states with a next action | FEEDBACK_ERRORS §3.3 | `web/e2e/home.spec.ts` + panel checklist | G1 | ✅ |
-| UI-FBK-10 | Diagnostics bundle export | FEEDBACK_ERRORS §9 | bundle inspection | G3 | 📅 |
+| UI-FBK-10 | Diagnostics bundle export | FEEDBACK_ERRORS §9 | diagnostics-bundle check `e2e/diagnostics.spec.ts`: palette "Export diagnostics bundle" → `omnim-diagnostics.zip` download; the Node side unzips and asserts the four files (manifest/logs/commands/environment); the manifest carries app version/build hash/server version/route-table hash (16 hex)/route count/project name+units; environment carries UA/GPU capabilities/locale/theme; commands.json records registry runs (id/time/result, no geometry/params); privacy assertions: object names (e.g. Ground Floor) and geometry fields never appear; the help dialog (F1) exposes the same export entry. Server `/api/diagnostics` with a `ROUTE_TABLE` sync unit test | G3 | ✅ |
 
 ## 7. Register: DAT — Data Integrity and Project Lifecycle
 
@@ -191,7 +191,7 @@ evidence: "n/a (product requirement)"
 | UI-TLM-02 | Five-step funnel instrumented | TELEMETRY §3 | session funnel log | G3 | 📅 |
 | UI-TLM-03 | Error events with code, no model content | TELEMETRY §4 | payload audit | G3 | 📅 |
 | UI-TLM-04 | Performance percentiles | TELEMETRY §5 | metric sample | G3 | 📅 |
-| UI-TLM-05 | Exportable local diagnostics without geometry | TELEMETRY §6 | bundle inspection | G3 | 📅 |
+| UI-TLM-05 | Exportable local diagnostics without geometry | TELEMETRY §6 | local diagnostics export (the same `.zip`) carries no geometry/object names: `e2e/diagnostics.spec.ts` asserts the four files and the privacy boundary; triggers = palette Help group + the F1 help dialog; log paths are reduced to `<root>/…` by `sanitizeText` (unit-tested for POSIX/Windows); nothing uploads automatically (no telemetry endpoint) | G3 | ✅ |
 | UI-TLM-06 | Shortcut help, contextual help, samples, about | TELEMETRY §7 | help surface walkthrough | G3 | 📅 |
 
 ## 14. Verification Inventory

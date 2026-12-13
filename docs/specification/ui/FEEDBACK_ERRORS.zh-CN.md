@@ -200,6 +200,8 @@ OMNI-<AREA>-<NNNN>
 
 格式：单个 `.zip`，含 `manifest.json`、`logs.txt`、`commands.json`、`environment.json`。需求：UI-FBK-10, UI-TLM-05。
 
+**已交付（2026-11-27，UI-FBK-10 / UI-TLM-05 ✅）：** 导出入口在命令面板（Help 组）与 F1 帮助对话框；单 `.zip`（零依赖 STORE 写入器）含 `manifest.json`（应用版本/构建哈希/服务版本/路由表哈希/项目名与单位制）、`logs.txt`（500 行环形缓冲，路径脱敏为 `<root>/…`）、`commands.json`（注册表执行 100 条，id/时间/结果）、`environment.json`（UA/GPU 能力/语言/主题）。不含几何、对象名或文件内容；不上传。服务端新增 `/api/diagnostics`，`ROUTE_TABLE` 与 `build_router` 由单测强制同步。证据：`e2e/diagnostics.spec.ts`、`src/__tests__/diagnostics.test.ts`、`cargo test -p omnim-server --lib diagnostics`。
+
 ## 10. 非目标
 
 1. 未经同意的自动崩溃上传。

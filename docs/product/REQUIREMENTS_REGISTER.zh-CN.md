@@ -107,7 +107,7 @@ evidence: "n/a (product requirement)"
 | UI-FBK-07 | 分级提示；错误常驻 | FEEDBACK_ERRORS §8 | `web/e2e/feedback.spec.ts` | G1 | ✅ |
 | UI-FBK-08 | 可关闭且不遮挡的成功反馈 | FEEDBACK_ERRORS §8.2 | `web/e2e/feedback.spec.ts` + 截图 | G1 | ✅ |
 | UI-FBK-09 | 空状态带下一步动作 | FEEDBACK_ERRORS §3.3 | `web/e2e/home.spec.ts` + 面板清单 | G1 | ✅ |
-| UI-FBK-10 | 诊断包导出 | FEEDBACK_ERRORS §9 | 诊断包检查 | G3 | 📅 |
+| UI-FBK-10 | 诊断包导出 | FEEDBACK_ERRORS §9 | 诊断包检查 `e2e/diagnostics.spec.ts`：命令面板「Export diagnostics bundle」→ 下载 `omnim-diagnostics.zip`，Node 侧解包断言四文件（manifest/logs/commands/environment）；manifest 含 app 版本/构建哈希/服务版本/路由表哈希（16 hex）/路由数/项目名与单位制；environment 含 UA/GPU 能力/locale/主题；commands.json 记录注册表执行（id/时间/结果，无几何/参数）；隐私断言：对象名（如 Ground Floor）与几何字段不出现在包内；帮助对话框（F1）暴露同一导出入口。服务端 `/api/diagnostics` + `ROUTE_TABLE` 同步单测（`cargo test -p omnim-server --lib diagnostics`） | G3 | ✅ |
 
 ## 7. 登记：DAT — 数据完整性与项目生命周期
 
@@ -191,7 +191,7 @@ evidence: "n/a (product requirement)"
 | UI-TLM-02 | 五步漏斗埋点 | TELEMETRY §3 | 会话漏斗日志 | G3 | 📅 |
 | UI-TLM-03 | 错误事件带码且不含模型内容 | TELEMETRY §4 | 载荷审计 | G3 | 📅 |
 | UI-TLM-04 | 性能分位数 | TELEMETRY §5 | 指标采样 | G3 | 📅 |
-| UI-TLM-05 | 可导出本地诊断且不含几何 | TELEMETRY §6 | 诊断包检查 | G3 | 📅 |
+| UI-TLM-05 | 可导出本地诊断且不含几何 | TELEMETRY §6 | 本地诊断导出（同一 `.zip`）不含几何/对象名：`e2e/diagnostics.spec.ts` 断言四文件内容与隐私边界；触发点 = 命令面板 Help 组 + F1 帮助对话框；日志路径经 `sanitizeText` 缩减为 `<root>/…`（单测覆盖 POSIX/Windows 路径）；绝不自动上传（无遥测上报端点） | G3 | ✅ |
 | UI-TLM-06 | 快捷键帮助、上下文帮助、示例、关于 | TELEMETRY §7 | 帮助入口走查 | G3 | 📅 |
 
 ## 14. 验证物清单

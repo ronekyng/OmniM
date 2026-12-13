@@ -66,9 +66,134 @@ pub fn create_router(project: SharedProject, save_path: Option<String>) -> Route
     build_router(state)
 }
 
+/// UI-FBK-10 §9: the route table is part of the diagnostics bundle. The list
+/// below must mirror `build_router` exactly — the unit test next to it scans
+/// this source file and fails when a route is added without updating the list.
+pub const ROUTE_TABLE: &[&str] = &[
+    "/api/administrative",
+    "/api/administrative/ancestors/{id}",
+    "/api/administrative/code/{code}",
+    "/api/administrative/{id}",
+    "/api/administrative/{id}/children",
+    "/api/amir/chat",
+    "/api/amir/describe",
+    "/api/amir/explain",
+    "/api/amir/translate",
+    "/api/assemblies",
+    "/api/breakdown",
+    "/api/breakdown/{id}",
+    "/api/breakdown/{id}/ancestors",
+    "/api/breakdown/{id}/children",
+    "/api/breakdown/{id}/descendants",
+    "/api/breakdown/{id}/link-admin",
+    "/api/breakdown/{id}/link-obj",
+    "/api/catalog",
+    "/api/catalog/export",
+    "/api/catalog/import",
+    "/api/catalog/instantiate",
+    "/api/catalog/preview",
+    "/api/catalog/{id}",
+    "/api/catalog/{id}/connectors",
+    "/api/catalog/{id}/feature-tree",
+    "/api/catalog/{id}/params",
+    "/api/catalog/{id}/params/{idx}",
+    "/api/catalog/{id}/publish",
+    "/api/components",
+    "/api/components/{id}",
+    "/api/components/{id}/features",
+    "/api/components/{id}/features/{fid}",
+    "/api/components/{id}/rebuild",
+    "/api/components/{id}/section",
+    "/api/diagnostics",
+    "/api/earthwork",
+    "/api/export/ifc",
+    "/api/genrule",
+    "/api/grids",
+    "/api/grids/{id}",
+    "/api/health",
+    "/api/import/ifc",
+    "/api/joints",
+    "/api/joints/{id}",
+    "/api/lifecycle",
+    "/api/lifecycle/{id}/link/{obj_id}",
+    "/api/materials",
+    "/api/measurements",
+    "/api/measurements/{id}",
+    "/api/mesh",
+    "/api/object-types/{type}/properties",
+    "/api/objects",
+    "/api/objects/{from}/connect/{to}",
+    "/api/objects/{id}",
+    "/api/objects/{id}/bom",
+    "/api/objects/{id}/material",
+    "/api/objects/{id}/parent",
+    "/api/objects/{id}/prop",
+    "/api/objects/{id}/properties",
+    "/api/objects/{id}/transform",
+    "/api/omcom",
+    "/api/project",
+    "/api/project/current",
+    "/api/project/meta",
+    "/api/project/new",
+    "/api/project/open",
+    "/api/project/recent",
+    "/api/project/save",
+    "/api/project/save-as",
+    "/api/redo",
+    "/api/schedules/openings",
+    "/api/series",
+    "/api/series/load",
+    "/api/series/save",
+    "/api/series/{id}",
+    "/api/series/{id}/answers",
+    "/api/series/{id}/constraints",
+    "/api/series/{id}/constraints/{idx}",
+    "/api/series/{id}/select",
+    "/api/series/{id}/selectors",
+    "/api/series/{id}/spec",
+    "/api/sketches",
+    "/api/sketches/{id}",
+    "/api/sketches/{id}/constraints",
+    "/api/sketches/{id}/constraints/{idx}",
+    "/api/sketches/{id}/entities",
+    "/api/sketches/{id}/entities/{idx}",
+    "/api/sketches/{id}/extrude",
+    "/api/sketches/{id}/revolve",
+    "/api/sketches/{id}/solve",
+    "/api/stats",
+    "/api/terrain/{id}/elevation",
+    "/api/tree",
+    "/api/undo",
+    "/api/undo-status",
+];
+
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for b in bytes {
+        hash ^= u64::from(*b);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+/// Stable hash of the sorted route table (diagnostics only, no security role).
+pub fn routes_hash() -> String {
+    let joined = ROUTE_TABLE.join("\n");
+    format!("{:016x}", fnv1a64(joined.as_bytes()))
+}
+
+async fn diagnostics() -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "server_version": env!("CARGO_PKG_VERSION"),
+        "routes_hash": routes_hash(),
+        "route_count": ROUTE_TABLE.len(),
+    }))
+}
+
 fn build_router(state: SharedState) -> Router {
     Router::new()
         .route("/api/health", get(health))
+        .route("/api/diagnostics", get(diagnostics))
         .route("/api/project", get(get_project))
         .route("/api/project/save", post(save_project))
         .route("/api/project/save-as", post(save_project_as))
@@ -7955,4 +8080,40 @@ async fn preview_catalog_component(
 
     // Catalog geometry is millimetres; scale to metres for the preview scene.
     Ok(Json(omnim_model::geometry::scale_mesh(&mesh, 0.001)))
+}
+
+#[cfg(test)]
+mod diagnostics_tests {
+    /// UI-FBK-10: `ROUTE_TABLE` must mirror `build_router` — scan this file.
+    #[test]
+    fn route_table_matches_router() {
+        let src = include_str!("lib.rs");
+        let mut declared: Vec<String> = Vec::new();
+        let mut rest = src;
+        while let Some(i) = rest.find(".route(") {
+            let tail = rest[i + 7..].trim_start();
+            if let Some(stripped) = tail.strip_prefix('"') {
+                if let Some(end) = stripped.find('"') {
+                    let path = &stripped[..end];
+                    if path.starts_with("/api/") {
+                        declared.push(path.to_string());
+                    }
+                }
+            }
+            rest = &rest[i + 7..];
+        }
+        declared.sort_unstable();
+        declared.dedup();
+        let mut table: Vec<String> = super::ROUTE_TABLE.iter().map(|s| s.to_string()).collect();
+        table.sort_unstable();
+        table.dedup();
+        assert_eq!(table, declared, "ROUTE_TABLE must mirror build_router");
+    }
+
+    #[test]
+    fn routes_hash_is_stable() {
+        let hash = super::routes_hash();
+        assert_eq!(hash.len(), 16);
+        assert!(hash.chars().all(|c| c.is_ascii_hexdigit()));
+    }
 }

@@ -604,6 +604,9 @@ export const zhCN = {
   'a11y.camera.ortho': '正交',
   'a11y.camera.perspective': '透视',
   'a11y.viewport.storey_all': '全部楼层',
+  'diagnostics.export.action': '导出诊断包',
+  'diagnostics.export.done': '诊断包已导出',
+  'diagnostics.export.failed': '诊断包导出失败',
   'a11y.describe_scene': '场景描述：{count} 个对象，{selected} 个已选中，{camera}相机，楼层视图 {storey}。',
   'locale.zh-CN': '中文',
 } as const;

@@ -200,6 +200,8 @@ Identical messages within 2 s collapse into one with a count. Errors are never c
 
 Format: a single `.zip` with `manifest.json`, `logs.txt`, `commands.json`, `environment.json`. Requirement: UI-FBK-10, UI-TLM-05.
 
+**Delivered (2026-11-27, UI-FBK-10 / UI-TLM-05 ✅):** the export entry lives in the command palette (Help group) and the F1 help dialog; a single `.zip` (dependency-free STORE writer) contains `manifest.json` (app version/build hash/server version/route-table hash/project name+units), `logs.txt` (500-line ring buffer, paths reduced to `<root>/…`), `commands.json` (100 registry executions: id/time/result) and `environment.json` (UA/GPU capabilities/locale/theme). No geometry, object names or file contents; nothing uploads. The server gains `/api/diagnostics`, and a unit test keeps `ROUTE_TABLE` in lockstep with `build_router`. Evidence: `e2e/diagnostics.spec.ts`, `src/__tests__/diagnostics.test.ts`, `cargo test -p omnim-server --lib diagnostics`.
+
 ## 10. Non-Goals
 
 1. Automatic crash upload without consent.

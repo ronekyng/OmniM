@@ -11,6 +11,7 @@ import { StatusBar } from './components/StatusBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useConfirm } from './components/ConfirmDialog';
 import { usePaletteStore } from './store/paletteStore';
+import { downloadDiagnostics } from '../shared/diagnostics';
 import { shouldWarnBeforeUnload } from '../shared/saveState';
 import { analyzeDeleteImpact, formatDeleteImpact } from '../shared/deleteImpact';
 import type { ThreeViewerHandle } from './components/ThreeViewer';
@@ -427,6 +428,14 @@ export function App() {
     })),
     navigate: requestNavigate,
     help: () => setHelpOpen(true),
+    exportDiagnostics: () => {
+      void downloadDiagnostics()
+        .then(() => toast.success(t('diagnostics.export.done')))
+        .catch((error: unknown) => {
+          console.error('diagnostics export failed', error);
+          toast.error(t('diagnostics.export.failed'));
+        });
+    },
   });
 
 

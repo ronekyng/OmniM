@@ -6,8 +6,11 @@ import { App } from './app/App';
 import { ToastProvider } from './shared/toast';
 import { ConfirmProvider } from './app/components/ConfirmDialog';
 import { ErrorBoundary } from './app/components/ErrorBoundary';
+import { installLogCapture } from './shared/diagnostics';
 import './globals.css';
 import './styles.css';
+
+installLogCapture();
 
 const queryClient = new QueryClient({
   defaultOptions: {

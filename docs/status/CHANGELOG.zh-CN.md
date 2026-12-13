@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **诊断包导出（UI-FBK-10 + UI-TLM-05 ✅）**：命令面板 Help 组与 F1 帮助对话框触发，零依赖 STORE 写入器生成 `omnim-diagnostics.zip`（manifest/logs/commands/environment 四文件）；manifest 含应用版本/构建哈希/服务版本/路由表哈希/项目名+单位制；日志 500 行环形缓冲并做 `<root>/…` 路径脱敏；commands 记录最近 100 条注册表执行（id/时间/结果）；environment 含 UA/GPU 能力/语言/主题；不含几何/对象名、不上传。服务端新增 `/api/diagnostics` 与 `ROUTE_TABLE` 同步单测；`e2e/diagnostics.spec.ts` + `diagnostics.test.ts` 覆盖格式与隐私边界。
+
 - **高对比主题（UI-A11Y-07 ✅）**：`data-theme="high-contrast"` 令牌块（黑底白字/饱和强调/边框 ≥3:1/无阴影/1.5px 图标），2px 白焦点环 + 1px 黑内环；主题按钮 dark→light→high-contrast 循环；`prefers-contrast: more` 无显式选择时自动应用；按钮填充新增 `--button-fill*` 令牌保证高对比下文字 ≥4.5:1；`e2e/highContrast.spec.ts` 页内 WCAG 对比度审计，`theme.spec` 三主题 CRITICAL 对校验；登记 ✅，可访问性域 🔀 6/8。
 
 - **DS-07 样式扫描（UI-DS-07 🔀）**：`check_ui_contracts.py --spacing` 生效——圆角越界清零、原生阴影 0、间距越界量化为 242 处（2px 子网格，4px 全量迁移待视觉批次）；`styles.css` 同步收敛 3/5/7/9px 奇数间距与 3/5/10/12px 圆角；新度量纳入 `--baseline` 防回退。

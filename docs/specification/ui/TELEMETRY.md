@@ -100,6 +100,8 @@ Requirement: UI-TLM-04.
 | Retention | User-controlled; nothing uploaded automatically |
 | Fallback | This export is the support channel when no collector exists |
 
+**Delivered (2026-11-27, UI-TLM-05 ✅):** the export triggers are the palette Help group and the F1 help dialog; filesystem paths in logs are reduced to `<root>/…` by `sanitizeText` (POSIX/Windows unit tests), object names and geometry never enter the bundle; this export is the support channel — the product has no automatic upload endpoint.
+
 Requirement: UI-TLM-05.
 
 ## 7. Help and Support Surfaces

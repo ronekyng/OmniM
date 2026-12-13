@@ -608,6 +608,9 @@ export const enUS = {
   'a11y.camera.ortho': 'Orthographic',
   'a11y.camera.perspective': 'Perspective',
   'a11y.viewport.storey_all': 'all storeys',
+  'diagnostics.export.action': 'Export diagnostics bundle',
+  'diagnostics.export.done': 'Diagnostics bundle exported',
+  'diagnostics.export.failed': 'Diagnostics export failed',
   'a11y.describe_scene': 'Scene: {count} objects, {selected} selected, {camera} camera, storey view {storey}.',
   'locale.en-US': 'English',
 } as unknown as Record<MessageKey, string>;
