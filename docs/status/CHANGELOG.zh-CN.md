@@ -24,6 +24,10 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **外部修改检测与只读（UI-DAT-08 ✅）**：服务端 `FileState`（路径/mtime/哈希）与 `/api/project/file-check`；保存前冲突 409 + `OMNI-IO-0008`，save-as 重新跟踪；客户端聚焦/30s 检测 → 只读横幅（重新加载 / 另存为…）+ 保存与命令面板 Save 禁用；删除文件报 missing；Rust mtime 冲突测试 + e2e 全流程。数据完整性域 🔀 1/3。
+
+- **带码错误四段式（UI-FBK-04 ✅）**：`notify.error(title, {code, reason, recovery, details})`，toast 渲染标题/原因/恢复提示/可展开详情（目录码 + 技术文本 + 复制详情）；接线保存/打开/新建/IFC 导入失败；目录比对 `--only errors` 全量强制（0 违规）；`e2e/errorDetails.spec.ts` 强制 500 验证四段与复制。
+
 - **性能回退门禁机制（UI-PRF-08 🔀）**：`perf_percentiles.py` 支持读取 `web/tests/perf/baseline.json` 并在任一 p95 超 +10% 时失败；baseline 待参考机（B9）提交，缺失时明确提示 gate inactive；CI perf job 串联。
 
 - **漏斗 / 错误事件 / 分位数（UI-TLM-02/03/04 ✅，遥测域 6/6）**：五步漏斗全部埋点 + 每会话随机 session_id（单测+e2e）；`recordError()` 目录码校验、固定六字段载荷、blocking 100%/recoverable 25%/validation 0% 采样、correlation_id 同写本地日志，已接线保存/打开/导入失败与掉线；perf 夹具追加带维度样本、`perf_percentiles.py` 聚合 p50/p95、CI perf job 五次重复 + 制品上传。

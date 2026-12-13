@@ -455,7 +455,12 @@ export function MainToolbar({
     try {
       const result = await api.importIfc(content, { normalize, mode: replace ? 'replace' : 'merge', signal: controller.signal });
       if (!result.success) {
-        toast.error(t('shell.import.failed', { message: result.message }));
+        toast.error(t('shell.import.failed_title'), {
+          code: 'OMNI-IO-0007',
+          reason: result.message,
+          recovery: t('shell.import.recovery'),
+          details: result.message,
+        });
         recordError('OMNI-IO-0007', {
           severity: 'recoverable',
           area: 'import',

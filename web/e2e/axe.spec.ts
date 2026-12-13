@@ -83,6 +83,9 @@ test('critical paths have no serious axe violations', async ({ page }) => {
   await page.route('**/api/project/save', (route) => route.fulfill({ status: 500, body: 'boom' }));
   await page.locator('.title-actions').getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.locator('.toast-item.error')).toBeVisible();
+  // Let the 250 ms slide-in finish before measuring contrast (axe samples the
+  // composited colour during the animation otherwise).
+  await page.waitForTimeout(500);
   await audit(page, 'save-error-toast');
   await page.unroute('**/api/project/save');
 

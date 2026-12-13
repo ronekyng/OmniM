@@ -126,6 +126,8 @@ Example:
 
 `docs/reference/ERROR_CODES.md` is the authored catalogue. `scripts/check_ui_contracts.py --only errors` fails if source code uses an `OMNI-*` code that is absent from the catalogue.
 
+**Delivered (2026-11-27, UI-FBK-04 ✅):** four-part user-visible errors — title (`notify.error` first argument) + reason + recovery hint + expandable details (catalogue code `OMNI-<AREA>-NNNN`, technical text, Copy details); wired to save (IO-0004), open (IO-0001), create (API-0001) and IFC import (IO-0007) failures; the catalogue comparison is enforced continuously by `check_ui_contracts.py --only errors` (full src+crates scan, anything outside the catalogue fails). Evidence: `e2e/errorDetails.spec.ts`.
+
 Requirement: UI-FBK-04, UI-TLM-03.
 
 ## 6. Native Dialog Ban

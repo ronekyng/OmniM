@@ -101,7 +101,7 @@ evidence: "n/a (product requirement)"
 | UI-FBK-01 | Loading/empty/error in every panel | FEEDBACK_ERRORS §3 | `web/e2e/routeCrash.spec.ts` + panel checklist | G1 | ✅ |
 | UI-FBK-02 | Skeletons, no flash under 400 ms | FEEDBACK_ERRORS §3.2 | `web/src/__tests__/delayedVisibility.test.ts` + panel coverage | G1 | ✅ |
 | UI-FBK-03 | Progress and cancel over 1 s | FEEDBACK_ERRORS §4 | import e2e | G2 | 📅 |
-| UI-FBK-04 | Coded errors with cause and recovery | FEEDBACK_ERRORS §5 | error catalogue diff | G3 | 📅 |
+| UI-FBK-04 | Coded errors with cause and recovery | FEEDBACK_ERRORS §5 | catalogue comparison: `check_ui_contracts.py --only errors` scans every `OMNI-*` code in src and crates and fails on anything outside the catalogue (0 violations today); the four-part error surface landed — `notify.error(title, {code, reason, recovery, details})` renders title/reason/recovery hint/expandable details (catalogue code + technical text + copy details) in the toast; wired to save failure (IO-0004), open failure (IO-0001), create failure (API-0001) and IFC import failure (IO-0007); e2e forces a 500 and asserts all four parts plus copy | G3 | ✅ |
 | UI-FBK-05 | No native alert/confirm/prompt | FEEDBACK_ERRORS §6 | `window.*` scan | G1 | ✅ |
 | UI-FBK-06 | Route- and panel-scoped error boundaries | FEEDBACK_ERRORS §7 | `web/e2e/routeCrash.spec.ts` + panel-level `feedback.spec.ts` | G1 | ✅ |
 | UI-FBK-07 | Typed toasts; errors persist | FEEDBACK_ERRORS §8 | `web/e2e/feedback.spec.ts` | G1 | ✅ |
@@ -120,7 +120,7 @@ evidence: "n/a (product requirement)"
 | UI-DAT-05 | Crash recovery ≤5 min loss | DATA_INTEGRITY §5 | kill/restart drill · a mutation *is* the snapshot → zero loss; `Project::load` reopen assertion in `project_meta.rs` | G2 | ✅ |
 | UI-DAT-06 | Unsaved-changes interception | DATA_INTEGRITY §3.3 | three-way leave guard · `LeaveGuardDialog` (Save and leave / Discard / Cancel, project name + last-saved time, Esc=cancel & Enter=save); the same guard serves the title-bar back action and palette navigation; `beforeunload` registers only while dirty; `e2e/data.spec.ts` Stay/Leave/clean plus save-and-leave/Enter/Esc cases | G1 | ✅ |
 | UI-DAT-07 | Editable, persisted project metadata | DATA_INTEGRITY §2.3 | reopen assertion · `/api/project/meta` PUT/GET + title-bar settings dialog; renaming runs a file transaction; `e2e/meta.spec.ts` | G2 | ✅ |
-| UI-DAT-08 | External change detection and read-only | DATA_INTEGRITY §6 | mtime conflict test | G3 | 📅 |
+| UI-DAT-08 | External change detection and read-only | DATA_INTEGRITY §6 | mtime-conflict tests `crates/server/tests/projects.rs::external_modification_is_detected_and_save_is_refused`: save records path/mtime/content hash; detection compares on-disk bytes with the in-memory serialisation (the server auto-persists, so an mtime change alone is not a conflict); an external byte append makes `/api/project/file-check` report changed and `POST /api/project/save` return 409 + `OMNI-IO-0008`, while save-as succeeds and re-tracks the new file; e2e `externalChange.spec.ts`: focus triggers the check → read-only banner/save disabled/palette Save disabled → reload recovers → save-as dialog; deleting the file reports missing (save-as only) | G3 | ✅ |
 | UI-DAT-09 | Missing dependency report on open | DATA_INTEGRITY §2.4 | fixture project test | G3 | 📅 |
 | UI-DAT-10 | Destructive-operation snapshots | DATA_INTEGRITY §7 | snapshot restore test | G3 | 📅 |
 

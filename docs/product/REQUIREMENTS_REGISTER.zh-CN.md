@@ -101,7 +101,7 @@ evidence: "n/a (product requirement)"
 | UI-FBK-01 | 每个面板三态齐全 | FEEDBACK_ERRORS §3 | `web/e2e/routeCrash.spec.ts` + 面板清单 | G1 | ✅ |
 | UI-FBK-02 | 骨架屏，400 ms 内不闪烁 | FEEDBACK_ERRORS §3.2 | `web/src/__tests__/delayedVisibility.test.ts` + 面板覆盖 | G1 | ✅ |
 | UI-FBK-03 | 超过 1 秒显示进度并可取消 | FEEDBACK_ERRORS §4 | 导入 e2e · 导入 >1 s 弹不定进度+已耗时+取消；`e2e/importProgress.spec.ts`；服务端取消端点登记 backlog | G2 | ✅ |
-| UI-FBK-04 | 带码错误、原因与恢复动作 | FEEDBACK_ERRORS §5 | 错误目录比对 | G3 | 📅 |
+| UI-FBK-04 | 带码错误、原因与恢复动作 | FEEDBACK_ERRORS §5 | 错误目录比对：`check_ui_contracts.py --only errors` 扫描 src 与 crates 中全部 `OMNI-*` 码，目录外即失败（当前 0 违规）；四段式错误面落地——`notify.error(title, {code, reason, recovery, details})`，toast 渲染标题/原因/恢复提示/可展开详情（目录码 + 技术文本 + 复制详情）；已接线保存失败（IO-0004）、打开失败（IO-0001）、新建失败（API-0001）、IFC 导入失败（IO-0007）；e2e 强制 500 断言四段与复制 | G3 | ✅ |
 | UI-FBK-05 | 无原生 alert/confirm/prompt | FEEDBACK_ERRORS §6 | `window.*` 扫描 | G1 | ✅ |
 | UI-FBK-06 | 路由与面板级错误边界 | FEEDBACK_ERRORS §7 | `web/e2e/routeCrash.spec.ts` + 面板级 `feedback.spec.ts` | G1 | ✅ |
 | UI-FBK-07 | 分级提示；错误常驻 | FEEDBACK_ERRORS §8 | `web/e2e/feedback.spec.ts` | G1 | ✅ |
@@ -120,7 +120,7 @@ evidence: "n/a (product requirement)"
 | UI-DAT-05 | 崩溃恢复损失 ≤5 分钟 | DATA_INTEGRITY §5 | 杀进程重启演练 · mutation 即快照 → 零丢失；`Project::load` 重开断言在 `project_meta.rs` | G2 | ✅ |
 | UI-DAT-06 | 未保存变更拦截 | DATA_INTEGRITY §3.3 | 三选一离场守卫 · `LeaveGuardDialog`（保存并离开/丢弃/Cancel，项目名+上次保存时间，Esc=取消、Enter=保存）；同一守卫接管标题栏返回与命令面板导航；`beforeunload` 仅在 dirty 时注册；`e2e/data.spec.ts` Stay/Leave/clean + 保存并离开/Enter/Esc 两组 | G1 | ✅ |
 | UI-DAT-07 | 项目元信息可编辑并持久化 | DATA_INTEGRITY §2.3 | 重开断言 · `/api/project/meta` PUT/GET + 标题栏「项目设置」对话框；重命名文件事务；`e2e/meta.spec.ts` | G2 | ✅ |
-| UI-DAT-08 | 外部修改检测与只读 | DATA_INTEGRITY §6 | mtime 冲突测试 | G3 | 📅 |
+| UI-DAT-08 | 外部修改检测与只读 | DATA_INTEGRITY §6 | mtime 冲突测试 `crates/server/tests/projects.rs::external_modification_is_detected_and_save_is_refused`：保存后记录路径/mtime/内容哈希；检测以「磁盘字节 vs 内存序列化」为准（服务端自动落盘，mtime 变化本身不算冲突）；外部追加字节 → `/api/project/file-check` 报 changed，`POST /api/project/save` 返回 409 + `OMNI-IO-0008`，save-as 成功并重新跟踪；e2e `externalChange.spec.ts`：聚焦触发检测 → 只读横幅/保存禁用/命令面板 Save 禁用 → 重新加载恢复 → 另存为对话框；文件删除时报 missing（仅另存为） | G3 | ✅ |
 | UI-DAT-09 | 打开时缺失依赖报告 | DATA_INTEGRITY §2.4 | 夹具项目测试 | G3 | 📅 |
 | UI-DAT-10 | 破坏性操作快照 | DATA_INTEGRITY §7 | 快照恢复测试 | G3 | 📅 |
 

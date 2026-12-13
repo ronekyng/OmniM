@@ -45,6 +45,8 @@ export function buildWorkspaceCommands(ctx: {
   exportDiagnostics: () => void;
   /** COMPATIBILITY §6 (UI-CMP-06): saves are disabled while disconnected. */
   online: boolean;
+  /** DATA_INTEGRITY §6 (UI-DAT-08): read-only on external modification. */
+  readOnly: boolean;
   settings: () => void;
   about: () => void;
   navigate: (to: NavTarget) => void;
@@ -65,7 +67,7 @@ export function buildWorkspaceCommands(ctx: {
     },
   });
   return [
-    { id: 'file.save', titleKey: 'shell.command.file_save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.online, run: ctx.save },
+    { id: 'file.save', titleKey: 'shell.command.file_save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.online || ctx.readOnly, run: ctx.save },
     { id: 'edit.undo', titleKey: 'shell.command.edit_undo', descriptionKey: 'shell.help_command.undo_disabled', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.canUndo, run: ctx.undo },
     { id: 'edit.redo', titleKey: 'shell.command.edit_redo', descriptionKey: 'shell.help_command.redo_disabled', title: 'Redo', shortcut: 'Ctrl/Cmd+Shift+Z', scope: 'Global', scopeKey: 'shell.scope.global', disabled: !ctx.canRedo, run: ctx.redo },
     { id: 'edit.delete', titleKey: 'shell.command.edit_delete', descriptionKey: 'shell.help_command.delete_disabled', title: 'Delete selected objects', shortcut: 'Delete', scope: 'Global', scopeKey: 'shell.scope.global', disabled: ctx.selectionCount === 0, run: ctx.delete },

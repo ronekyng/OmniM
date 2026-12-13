@@ -39,6 +39,43 @@ pub struct AppState {
     /// SECURITY_PRIVACY §2 (UI-SEC-01): bind/auth facts for the local-only
     /// notice surfaces (banner, about/settings dialog).
     pub system: SystemInfo,
+    /// DATA_INTEGRITY §6 (UI-DAT-08): the on-disk fingerprint recorded when the
+    /// file was opened/saved, used to detect external modification.
+    pub file_state: RwLock<Option<FileState>>,
+}
+
+#[derive(Clone, Debug)]
+pub struct FileState {
+    pub path: String,
+    pub mtime_ms: u128,
+    pub hash: u64,
+}
+
+fn fnv1a64_bytes(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for b in bytes {
+        hash ^= u64::from(*b);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+fn compute_file_state(path: &str) -> Option<FileState> {
+    let meta = std::fs::metadata(path).ok()?;
+    let mtime_ms = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let bytes = std::fs::read(path).ok()?;
+    Some(FileState { path: path.to_string(), mtime_ms, hash: fnv1a64_bytes(&bytes) })
+}
+
+async fn refresh_file_state(state: &SharedState) {
+    let path = state.save_path.read().await.clone();
+    let next = path.and_then(|p| compute_file_state(&p));
+    *state.file_state.write().await = next;
 }
 
 #[derive(Clone, Debug)]
@@ -84,6 +121,7 @@ pub fn create_router_with_system(
     });
 
     let projects_root = resolve_projects_root(save_path.as_deref());
+    let file_state = save_path.as_deref().and_then(compute_file_state);
     let state = Arc::new(AppState {
         project,
         executor: RwLock::new(omnim_omcom::Executor::new()),
@@ -92,6 +130,7 @@ pub fn create_router_with_system(
         projects_root,
         session_open: RwLock::new(false),
         system,
+        file_state: RwLock::new(file_state),
     });
     build_router(state)
 }
@@ -164,6 +203,7 @@ pub const ROUTE_TABLE: &[&str] = &[
     "/api/project",
     "/api/project/current",
     "/api/project/meta",
+    "/api/project/file-check",
     "/api/project/new",
     "/api/project/open",
     "/api/project/recent",
@@ -256,6 +296,7 @@ fn build_router(state: SharedState) -> Router {
         .route("/api/project/current", get(current_project))
         // 2026-11-03 G2 UI-DAT-07: project metadata
         .route("/api/project/meta", get(get_project_meta).put(update_project_meta))
+        .route("/api/project/file-check", get(check_project_file))
         .route("/api/project/new", post(new_project))
         .route("/api/project/open", post(open_project))
         .route("/api/tree", get(get_tree))
@@ -463,6 +504,38 @@ async fn get_project(State(state): State<SharedState>) -> Json<Project> {
 /// Independent of `OMNIM_EPHEMERAL`-driven auto-save, the client can force a
 /// save. Responds 200 with the path that was written, or 400 when persistence
 /// is disabled, 500 on write failure.
+/// GET /api/project/file-check — DATA_INTEGRITY §6 (UI-DAT-08).
+async fn check_project_file(State(state): State<SharedState>) -> Json<serde_json::Value> {
+    let recorded = state.file_state.read().await.clone();
+    let Some(recorded) = recorded else {
+        return Json(serde_json::json!({ "tracked": false, "changed": false, "missing": false, "hash_changed": false }));
+    };
+    let Some(current) = compute_file_state(&recorded.path) else {
+        return Json(serde_json::json!({
+            "tracked": true, "changed": true, "missing": true, "hash_changed": true
+        }));
+    };
+    // The server auto-persists every mutation, so an mtime change alone is not
+    // proof of an external write. Compare the on-disk bytes with what the
+    // in-memory project serialises to right now; only a content difference is
+    // an external modification (UI-DAT-08).
+    let in_memory = {
+        let p = state.project.read().await;
+        serde_json::to_string_pretty(&*p).ok()
+    };
+    let equal = in_memory
+        .as_deref()
+        .and_then(|json| std::fs::read(&recorded.path).ok().map(|bytes| bytes == json.as_bytes()))
+        .unwrap_or(false);
+    let hash_changed = current.hash != recorded.hash;
+    Json(serde_json::json!({
+        "tracked": true,
+        "changed": !equal && hash_changed,
+        "missing": false,
+        "hash_changed": hash_changed,
+    }))
+}
+
 async fn save_project(
     State(state): State<SharedState>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
@@ -472,6 +545,22 @@ async fn save_project(
             "persistence is disabled (OMNIM_EPHEMERAL=1)".into(),
         ));
     };
+    // UI-DAT-08: never overwrite a file that changed outside the app. The
+    // server auto-persists mutations, so the on-disk bytes normally equal the
+    // in-memory serialisation; a difference means an external write.
+    {
+        let p = state.project.read().await;
+        if let Ok(in_memory) = serde_json::to_string_pretty(&*p) {
+            if let Ok(disk) = std::fs::read(&path) {
+                if disk != in_memory.as_bytes() {
+                    return Err((
+                        StatusCode::CONFLICT,
+                        "OMNI-IO-0008: project changed on disk; reload or save as".into(),
+                    ));
+                }
+            }
+        }
+    }
     let p = state.project.read().await;
     p.save(&path).map_err(|e| {
         (
@@ -479,6 +568,8 @@ async fn save_project(
             format!("save failed: {}", e),
         )
     })?;
+    drop(p);
+    refresh_file_state(&state).await;
     Ok(Json(serde_json::json!({ "success": true, "saved": path })))
 }
 
@@ -503,7 +594,9 @@ async fn save_project_as(
             format!("save failed: {}", e),
         )
     })?;
+    drop(p);
     *state.save_path.write().await = Some(path.to_string_lossy().into_owned());
+    refresh_file_state(&state).await;
     Ok(Json(
         serde_json::json!({ "success": true, "saved": path.to_string_lossy() }),
     ))
@@ -1083,6 +1176,9 @@ async fn new_project(
         state.executor.write().await.clear_history();
         *state.session_open.write().await = true;
     }
+    // UI-DAT-08: a brand-new project starts a fresh tracking baseline (its
+    // file was just written above), so reused paths never read as external.
+    refresh_file_state(&state).await;
     let p = state.project.read().await;
     Ok(Json(CurrentProject {
         open: true,
@@ -1119,6 +1215,7 @@ async fn open_project(
         state.executor.write().await.clear_history();
         *state.session_open.write().await = true;
     }
+    refresh_file_state(&state).await;
     Ok(Json(CurrentProject {
         open: true,
         name,

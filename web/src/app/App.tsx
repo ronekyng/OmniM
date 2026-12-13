@@ -14,6 +14,7 @@ import { usePaletteStore } from './store/paletteStore';
 import { SecurityBanner } from './components/SecurityBanner';
 import { useConnectivity, probeService } from '../shared/connectivity';
 import { SettingsDialog } from './components/SettingsDialog';
+import { ExternalChangeBanner } from './components/ExternalChangeBanner';
 import { downloadDiagnostics } from '../shared/diagnostics';
 import { shouldWarnBeforeUnload } from '../shared/saveState';
 import { analyzeDeleteImpact, formatDeleteImpact } from '../shared/deleteImpact';
@@ -161,6 +162,20 @@ export function App() {
     if (online && !wasOnline.current) toast.success(t('shell.offline.reconnected'));
     wasOnline.current = online;
   }, [online, toast, t]);
+  const externalChange = useAppStore((s) => s.externalChange);
+  const checkExternalFile = useAppStore((s) => s.checkExternalFile);
+  useEffect(() => {
+    // DATA_INTEGRITY §6: on focus and every 30 s while in the workspace.
+    if (location.pathname !== '/') return;
+    const check = () => void checkExternalFile();
+    check();
+    const timer = setInterval(check, 30_000);
+    window.addEventListener('focus', check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [location.pathname, checkExternalFile]);
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const openSettings = useAppStore((s) => s.openSettings);
   const closeSettings = useAppStore((s) => s.closeSettings);
@@ -465,6 +480,7 @@ export function App() {
     // UI-TLM-06 / UI-SEC-01: one settings surface hosts general, security and
     // about (versions, GPU, license, release notes).
     online,
+    readOnly: externalChange !== null,
     settings: () => openSettings('general'),
     about: () => openSettings('about'),
     exportDiagnostics: () => {
@@ -620,6 +636,7 @@ export function App() {
     </Routes>
     <ToastContainer />
     <SecurityBanner />
+    <ExternalChangeBanner />
     {!online && (
       <div className="offline-banner" role="status" data-testid="offline-banner">
         {t('shell.offline.banner')}

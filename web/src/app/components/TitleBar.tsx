@@ -21,6 +21,8 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   const saveProject = useAppStore((s) => s.saveProject);
   const openSettings = useAppStore((s) => s.openSettings);
   const online = useConnectivity((s) => s.online);
+  const externalChange = useAppStore((s) => s.externalChange);
+  const saveAsRequest = useAppStore((s) => s.saveAsRequest);
   const saveProjectAs = useAppStore((s) => s.saveProjectAs);
   const resetLayout = useAppStore((s) => s.resetLayout);
   const theme = useAppStore((s) => s.theme);
@@ -50,6 +52,12 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   useEffect(() => {
     document.title = `${dirty ? '• ' : ''}${name} ${t('shell.titlebar.doc_prefix')}`;
   }, [dirty, name]);
+
+  // DATA_INTEGRITY §6 (UI-DAT-08): the banner's Save-as recovery opens this
+  // dialog through a store counter.
+  useEffect(() => {
+    if (saveAsRequest > 0) setSaveAsOpen(true);
+  }, [saveAsRequest]);
 
   const openProjects = () => {
     // DATA_INTEGRITY §3.3: the shared three-way guard owns the dialog.
@@ -139,7 +147,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
         >
           {theme === 'dark' ? <IcoSun /> : theme === 'light' ? <IcoMoon /> : <IcoTarget />}
         </button>
-        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online} title={!online ? t('shell.offline.save_disabled') : t('shell.action.save_shortcut')}>
+        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online || externalChange !== null} title={!online ? t('shell.offline.save_disabled') : t('shell.action.save_shortcut')}>
           {t('shell.action.save')}
         </button>
         <button type="button" onClick={() => setSaveAsOpen(true)} disabled={!online}>{t('shell.action.save_as')}</button>

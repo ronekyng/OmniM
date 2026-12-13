@@ -176,6 +176,8 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 | 文件被删除 | stat 不存在 | 只读横幅，提供"另存为" |
 | 需求 | UI-DAT-08 |
 
+**已交付（2026-11-27，UI-DAT-08 ✅）：** 服务端在打开/保存时记录路径、mtime 与内容哈希（`FileState`），`GET /api/project/file-check` 返回 changed/missing/hash_changed；判定以「磁盘字节 vs 内存序列化」为准（服务端每次变更自动落盘，mtime 变化本身不算冲突），保存前不一致即 409 `OMNI-IO-0008`，save-as 正常并重新跟踪；客户端聚焦与每 30 s 检测，触发只读横幅（重新加载 / 另存为…），保存与命令面板 Save 禁用；文件删除时报 missing（仅另存为）。证据：`crates/server/tests/projects.rs`（mtime 冲突）、`e2e/externalChange.spec.ts`。
+
 规则：
 
 1. 绝不自动覆盖被外部修改的文件。

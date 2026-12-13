@@ -173,7 +173,12 @@ export function ProjectsPage() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast.error(t('shell.projects.new_failed', { message }));
+      toast.error(t('shell.projects.create_title'), {
+        code: 'OMNI-API-0001',
+        reason: message,
+        recovery: t('shell.projects.open_recovery'),
+        details: message,
+      });
       recordError('OMNI-API-0001', {
         severity: 'validation',
         area: 'project',
@@ -199,7 +204,12 @@ export function ProjectsPage() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast.error(t('shell.projects.open_failed', { message }));
+      toast.error(t('shell.projects.open_title'), {
+        code: 'OMNI-IO-0001',
+        reason: message,
+        recovery: t('shell.projects.open_recovery'),
+        details: message,
+      });
       recordError('OMNI-IO-0001', {
         severity: 'recoverable',
         area: 'project',

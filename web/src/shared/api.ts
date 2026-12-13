@@ -44,6 +44,8 @@ export const api = {
     body: JSON.stringify({ path }),
   }),
   saveProject: () => request<{ success: boolean; saved: string }>('/api/project/save', { method: 'POST' }),
+  /** DATA_INTEGRITY §6 (UI-DAT-08): external-modification probe. */
+  fileCheck: () => request<{ tracked: boolean; changed: boolean; missing: boolean; hash_changed: boolean }>('/api/project/file-check'),
   saveProjectAs: (path: string) => request<{ success: boolean; saved: string }>('/api/project/save-as', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

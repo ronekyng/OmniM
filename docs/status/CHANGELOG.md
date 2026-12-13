@@ -24,6 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **External modification detection and read-only mode (UI-DAT-08 ✅)**: server `FileState` (path/mtime/hash) with `/api/project/file-check`; a pre-save conflict returns 409 + `OMNI-IO-0008`, and save-as re-tracks the new file; the client checks on focus/every 30 s → read-only banner (Reload / Save as…) with Save and the palette Save command disabled; a deleted file reports missing; a Rust mtime-conflict test plus the full e2e flow. Data-integrity domain 🔀 1/3.
+
+- **Coded four-part errors (UI-FBK-04 ✅)**: `notify.error(title, {code, reason, recovery, details})` renders title/reason/recovery/expandable details (catalogue code + technical text + copy details) in the toast; wired to save/open/create/IFC-import failures; the `--only errors` catalogue comparison stays enforced (0 violations); `e2e/errorDetails.spec.ts` forces a 500 and verifies the four parts plus copy.
+
 - **Perf regression-gate mechanism (UI-PRF-08 🔀)**: `perf_percentiles.py` reads `web/tests/perf/baseline.json` and fails when any p95 exceeds +10%; the baseline awaits the reference machine (B9) and a missing baseline prints gate-inactive explicitly; wired into the CI perf job.
 
 - **Funnel / error events / percentiles (UI-TLM-02/03/04 ✅, telemetry domain 6/6)**: all five funnel steps instrumented with a per-session random session_id (unit + e2e); `recordError()` validates catalogue codes, fixes a six-field payload, samples blocking 100%/recoverable 25%/validation 0% and mirrors the correlation id into the local log — wired to save/open/import failures and session drops; the perf fixture appends dimensioned samples, `perf_percentiles.py` aggregates p50/p95, and a CI perf job runs five repeats plus artifact upload.

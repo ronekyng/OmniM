@@ -178,6 +178,8 @@ Autosave never writes to the user's project path. That path is written only by e
 | File deleted | Stat missing | Read-only banner with "Save as" |
 | Requirement | UI-DAT-08 |
 
+**Delivered (2026-11-27, UI-DAT-08 ✅):** the server records path, mtime and content hash on open/save (`FileState`); `GET /api/project/file-check` reports changed/missing/hash_changed; detection compares on-disk bytes with the in-memory serialisation (the server auto-persists every mutation, so an mtime change alone is not a conflict); a mismatch before save yields 409 `OMNI-IO-0008`, while save-as proceeds and re-tracks the new file; the client checks on focus and every 30 s, shows the read-only banner (Reload from disk / Save as…) and disables Save plus the palette Save command; a deleted file reports missing (save-as only). Evidence: `crates/server/tests/projects.rs` (mtime conflict), `e2e/externalChange.spec.ts`.
+
 Rules:
 
 1. Never overwrite an externally modified file automatically.

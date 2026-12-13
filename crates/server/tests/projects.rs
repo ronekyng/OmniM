@@ -189,6 +189,65 @@ async fn open_loads_a_project_and_clears_history() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// UI-DAT-08 (DATA_INTEGRITY §6): an external write is detected by the
+/// file-check endpoint, saves are refused with a coded 409, and save-as still
+/// works (the documented recovery).
+#[tokio::test]
+async fn external_modification_is_detected_and_save_is_refused() {
+    let dir = temp_dir("external-change");
+    let port = test_server(&dir).await;
+
+    // Create a project so a file exists on disk, then read its path.
+    let (status, _) = post(port, "/api/project/new", serde_json::json!({ "name": "ExtChange" })).await;
+    assert_eq!(status, 200);
+    // Save once so the path is recorded and the file state is tracked.
+    let (status, _) = post(port, "/api/project/save", serde_json::json!({})).await;
+    assert_eq!(status, 200);
+    let project_path = dir.join("extchange.omnim");
+    assert!(project_path.exists(), "save must create the file");
+
+    // Clean state → not changed.
+    let (status, parsed) = get(port, "/api/project/file-check").await;
+    assert_eq!(status, 200);
+    assert_eq!(parsed["changed"], false);
+
+    // External modification: append JSON whitespace (still valid JSON).
+    let mut content = std::fs::read_to_string(&project_path).unwrap();
+    content.push('\n');
+    std::fs::write(&project_path, content).unwrap();
+
+    let (status, parsed) = get(port, "/api/project/file-check").await;
+    assert_eq!(status, 200);
+    assert_eq!(parsed["changed"], true);
+    assert_eq!(parsed["missing"], false);
+
+    // Saving is refused with the external-modification code.
+    let resp = reqwest::Client::new()
+        .post(url(port, "/api/project/save"))
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status().as_u16(), 409);
+    let body = resp.text().await.unwrap();
+    assert!(body.contains("OMNI-IO-0008"), "body: {body}");
+
+    // Save-as is the documented recovery and re-tracks the new file.
+    let target = dir.join("ExtChange-copy.omnim");
+    let (status, _) = post(
+        port,
+        "/api/project/save-as",
+        serde_json::json!({ "path": target.to_string_lossy() }),
+    )
+    .await;
+    assert_eq!(status, 200);
+    let (status, parsed) = get(port, "/api/project/file-check").await;
+    assert_eq!(status, 200);
+    assert_eq!(parsed["changed"], false);
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[tokio::test]
 async fn path_traversal_and_save_as_outside_the_root_are_rejected() {
     let dir = temp_dir("traversal");

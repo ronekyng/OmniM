@@ -28,6 +28,13 @@ export type AppState = {
   /** Active storey view filter (P8-S4); null = show every storey. */
   activeStoreyId: string | null;
   setActiveStorey: (id: string | null) => void;
+  /** DATA_INTEGRITY §6 (UI-DAT-08): the on-disk file changed outside the app. */
+  externalChange: { changed: boolean; missing: boolean } | null;
+  checkExternalFile: () => Promise<void>;
+  reloadFromDisk: () => Promise<boolean>;
+  /** Incremented to ask the title bar to open Save-as (banner recovery). */
+  saveAsRequest: number;
+  requestSaveAs: () => void;
   /** UI-TLM-06 / UI-SEC-01: settings dialog visibility + tab. */
   settingsOpen: 'general' | 'security' | 'about' | null;
   openSettings: (tab: 'general' | 'security' | 'about') => void;
@@ -122,6 +129,31 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     measureMode: 'none' as MeasureMode,
     reloadToken: 0,
     activeStoreyId: null,
+    externalChange: null,
+    saveAsRequest: 0,
+    requestSaveAs: () => set((s) => ({ saveAsRequest: s.saveAsRequest + 1 })),
+    checkExternalFile: async () => {
+      try {
+        const state = await api.fileCheck();
+        if (!state.tracked) return;
+        if (state.changed || state.missing) {
+          set({ externalChange: { changed: state.changed, missing: state.missing } });
+        } else {
+          set({ externalChange: null });
+        }
+      } catch {
+        /* offline: the connectivity banner owns that state */
+      }
+    },
+    reloadFromDisk: async () => {
+      const current = await api.currentProject();
+      if (!current.open || !current.path) return false;
+      await api.openProject(current.path);
+      set({ externalChange: null });
+      await get().refresh();
+      get().reloadScene();
+      return true;
+    },
     settingsOpen: null,
     openSettings: (tab) => set({ settingsOpen: tab }),
     closeSettings: () => set({ settingsOpen: null }),
@@ -215,6 +247,15 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
       if (get().saveState.status === 'saving') return false;
       // COMPATIBILITY §6: never claim a save while disconnected.
       if (!useConnectivity.getState().online) return false;
+      // DATA_INTEGRITY §6: never overwrite a file that changed on disk.
+      if (get().externalChange) {
+        notify.error(t('shell.external.title'), {
+          code: 'OMNI-IO-0008',
+          reason: t('shell.external.reason'),
+          recovery: t('shell.external.recovery'),
+        });
+        return false;
+      }
       set((s) => ({ saveState: beginSave(s.saveState) }));
       const startedAt = Date.now();
       try {
@@ -230,7 +271,12 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         set((s) => ({ saveState: saveFailed(s.saveState, message) }));
-        notify.error(`${t('shell.save.failed')}: ${message}`);
+        notify.error(t('shell.save.failed'), {
+          code: 'OMNI-IO-0004',
+          reason: message,
+          recovery: t('shell.save.recovery'),
+          details: message,
+        });
         recordEvent('omnim.project.save', {
           result: 'failed',
           duration_ms: Date.now() - startedAt,

@@ -22,7 +22,33 @@ export function ToastContainer() {
         return (
           <div key={toast.id} className={`toast-item ${toast.type}`}>
             <span className={`toast-dot ${toast.type}`} />
-            <span className="toast-message">{toast.message}</span>
+            <div className="toast-body">
+              <span className="toast-message">{toast.message}</span>
+              {toast.error?.reason && (
+                <span className="toast-reason">{toast.error.reason}</span>
+              )}
+              {toast.error?.recovery && (
+                <span className="toast-recovery">{toast.error.recovery}</span>
+              )}
+              {toast.error?.code && (
+                <details className="toast-details">
+                  <summary>
+                    <code>{toast.error.code}</code>
+                  </summary>
+                  <pre>{toast.error.details ?? toast.error.code}</pre>
+                  <button
+                    type="button"
+                    className="toast-copy"
+                    onClick={() => {
+                      const text = [toast.error?.code, toast.error?.details].filter(Boolean).join(' · ');
+                      void navigator.clipboard.writeText(text);
+                    }}
+                  >
+                    {t('shell.error.copy_details')}
+                  </button>
+                </details>
+              )}
+            </div>
             <button
               type="button"
               className="toast-close"

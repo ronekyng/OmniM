@@ -106,12 +106,12 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Compatibility (6) | Browser/GPU/DPI matrix | 🔀 4/6 (CMP-02/03/04/06 ✅) |
 | Security (5) | Disclosure, path roots, CSP, consent | 🔀 4/5 (SEC-01/03/04/05 ✅; role gating awaits a product decision) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
-| Data integrity (final) | Conflict handling, dependencies, snapshots | 📅 |
+| Data integrity (final) | Conflict handling, dependencies, snapshots | 🔀 1/3 (DAT-08 ✅) |
 | Conformance artifact | ACR/VPAT draft | 📅 |
 | Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |
 | Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | 📅 |
 
-**G3 verdict:** 📅 **not ready.** `UI-A11Y-06` (2026-11-27) is the first completed G3 item.
+**G3 verdict:** 🔀 **in progress.** Done: `UI-A11Y-06/07`, `UI-CMP-02/03/04/06`, `UI-DS-11`, `UI-FBK-04/10`, `UI-I18N-05/07`, `UI-SEC-01/03/04/05`, `UI-TLM-01..06`; remaining `DS-05/07/10`, `I18N-06`, `A11Y-08`, `PRF-05/07/08`, `DAT-08/09/10`, `CMP-01`, `SEC-02`.
 
 ## 7. Blocking Issues
 
