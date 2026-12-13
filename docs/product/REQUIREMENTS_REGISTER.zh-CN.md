@@ -180,7 +180,7 @@ evidence: "n/a (product requirement)"
 | UI-SEC-01 | 无鉴权时声明仅限本机 | SECURITY_PRIVACY §2 | 界面文案评审 `e2e/securityNotice.spec.ts`：首次启动横幅（无鉴权本地服务声明，可关闭且持久）+ 非回环绑定时持续警告且无关闭按钮；设置对话框安全页列绑定地址/鉴权（无，仅限本机）/数据目录，并提供「复制诊断摘要」（剪贴板断言）与导出；关于页同样列出绑定/鉴权/数据目录；服务端 `/api/system`（host/port/loopback/auth/data_dir）；壳层无分享链接/邀请/发布操作 | G3 | ✅ |
 | UI-SEC-02 | 权限门控，无权限时隐藏 | SECURITY_PRIVACY §3 | 角色矩阵测试 | G3 | 📅 |
 | UI-SEC-03 | 打开项目限制在允许根目录 | SECURITY_PRIVACY §4 | 路径穿越测试 | G3 | 📅 |
-| UI-SEC-04 | CSP 与不可信 HTML 防护 | SECURITY_PRIVACY §5 | 响应头 + 代码扫描 | G3 | 📅 |
+| UI-SEC-04 | CSP 与不可信 HTML 防护 | SECURITY_PRIVACY §5 | 响应头 e2e `e2e/securityHeaders.spec.ts`（CSP `default-src 'self'; script-src 'self'`、nosniff、no-referrer）；代码扫描 `check_ui_contracts.py --hardening`（硬门禁）：dangerouslySetInnerHTML 仅允许先转义 `&<>` 的文件（控制台高亮，1 处）、`javascript:` URL 0、post-install 脚本 0；对象 URL create/revoke 3/3 配对（报告）；锁文件 `web/package-lock.json` 提交；CI 增 `npm audit --omit=dev --audit-level=high`，依赖修复后 0 漏洞 | G3 | ✅ |
 | UI-SEC-05 | 遥测选择加入且无 PII | SECURITY_PRIVACY §6 | 同意门 + 载荷审计 | G3 | 📅 |
 
 ## 13. 登记：TLM — 遥测与可支持性

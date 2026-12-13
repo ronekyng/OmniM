@@ -84,6 +84,8 @@ Rules:
 | Secrets | No API keys in the client bundle; AMIR keys stay server-side |
 | Requirement | UI-SEC-04 |
 
+**Delivered (2026-11-27, UI-SEC-04 ✅):** axum adds security headers to every response — `Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the client-hardening scan (`check_ui_contracts.py --hardening`) hard-gates `dangerouslySetInnerHTML` (the console highlighter is the only allowed use and escapes `&<>` first), `javascript:` URLs and post-install scripts, and reports object-URL create/revoke pairing 3/3; the lockfile is committed and CI runs `npm audit --omit=dev --audit-level=high` (0 vulnerabilities after fixing six high advisories). Evidence: `e2e/securityHeaders.spec.ts`.
+
 ## 6. Telemetry Consent and PII
 
 | Rule | Value |

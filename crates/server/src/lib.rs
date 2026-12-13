@@ -16,6 +16,8 @@ use std::{
 };
 use tokio::sync::RwLock;
 use tower_http::services::ServeDir;
+use tower_http::set_header::SetResponseHeaderLayer;
+use axum::http::{header, HeaderValue};
 
 pub mod mutation;
 use mutation::ApiError;
@@ -428,6 +430,23 @@ fn build_router(state: SharedState) -> Router {
         // 2026-10-30 assembly container (docs/specification/ASSEMBLY.md)
         .route("/api/assemblies", post(create_assembly_handler))
         .fallback_service(ServeDir::new("web"))
+        // SECURITY_PRIVACY §5 (UI-SEC-04): client hardening headers. The CSP
+        // matches the contract; `unsafe-inline` styles are required by the
+        // design tokens and third-party viewport CSS.
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(
+                "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'",
+            ),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("no-referrer"),
+        ))
         .with_state(state)
 }
 

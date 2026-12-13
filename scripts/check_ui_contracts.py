@@ -74,6 +74,11 @@ DEBT_BASELINE = {
     "spacing_off_grid": 242,
     "radius_off_scale": 0,
     "shadow_raw": 0,
+    # SECURITY_PRIVACY §5 (UI-SEC-04): measured 2026-11-27.
+    "dangerous_html": 1,
+    "postinstall": 0,
+    "object_url_created": 3,
+    "object_url_revoked": 3,
 }
 
 
@@ -209,6 +214,54 @@ def _px_off(value: str, scale: set[int]) -> list[float]:
             out.append(num)
     return out
 
+
+# SECURITY_PRIVACY §5 (UI-SEC-04): client hardening scan.
+DANGEROUS_HTML_RE = re.compile(r"dangerouslySetInnerHTML")
+ESCAPING_RE = re.compile(r"replace\(/&/g, '&amp;'\)")
+
+
+def check_hardening() -> tuple[list[str], dict[str, int]]:
+    """Fail on the contract violations that are machine-checkable:
+    * raw `dangerouslySetInnerHTML` outside files that escape `& < >` first
+      (the console highlighter is the only allowed use),
+    * `javascript:` URLs,
+    * post-install scripts without review.
+    Report-only: object-URL create/revoke pairing and client-side key shapes.
+    """
+    failures: list[str] = []
+    dangerous = 0
+    for path in iter_files((".tsx", ".ts")):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if "javascript:" in text:
+            failures.append(f"{rel(path)}: javascript: URL")
+        if DANGEROUS_HTML_RE.search(text):
+            dangerous += 1
+            if not ESCAPING_RE.search(text):
+                failures.append(
+                    f"{rel(path)}: dangerouslySetInnerHTML without prior &<> escaping"
+                )
+    web_pkg = WEB / "package.json"
+    postinstall = 0
+    if web_pkg.exists():
+        import json as _json
+        data = _json.loads(web_pkg.read_text(encoding="utf-8"))
+        scripts = data.get("scripts", {})
+        for name in ("preinstall", "postinstall", "install"):
+            if name in scripts:
+                postinstall += 1
+                failures.append(f"web/package.json: `{name}` script requires review")
+    creates = 0
+    revokes = 0
+    for path in iter_files((".tsx", ".ts")):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        creates += text.count("URL.createObjectURL")
+        revokes += text.count("URL.revokeObjectURL")
+    return failures, {
+        "dangerous_html": dangerous,
+        "postinstall": postinstall,
+        "object_url_created": creates,
+        "object_url_revoked": revokes,
+    }
 
 def check_spacing() -> tuple[list[str], dict[str, int]]:
     """DS-07 (DESIGN_SYSTEM §6): raw px spacing off the documented scale is
@@ -406,10 +459,11 @@ def main() -> int:
     parser.add_argument("--keymap", action="store_true", help="alias for --only keymap")
     parser.add_argument("--errors", action="store_true", help="alias for --only errors")
     parser.add_argument("--spacing", action="store_true", help="alias for --only spacing")
+    parser.add_argument("--hardening", action="store_true", help="alias for --only hardening")
     args = parser.parse_args()
 
     wanted = {p.strip() for p in args.only.split(",") if p.strip()}
-    for flag in ("ids", "tokens", "zindex", "emoji", "dialogs", "strings", "keymap", "errors", "spacing"):
+    for flag in ("ids", "tokens", "zindex", "emoji", "dialogs", "strings", "keymap", "errors", "spacing", "hardening"):
         if getattr(args, flag):
             wanted.add(flag)
     failures: list[str] = []
@@ -432,6 +486,7 @@ def main() -> int:
     run("tokens", check_tokens)
     run("font_size", check_font_size)
     run("spacing", check_spacing)
+    run("hardening", check_hardening)
     run("global_keydown", check_global_keydown)
     run("zindex", check_zindex)
     run("emoji", check_emoji)

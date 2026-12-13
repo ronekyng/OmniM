@@ -84,6 +84,8 @@ OmniM 运行本地 HTTP 服务与浏览器客户端。现实威胁是：
 | 密钥 | 客户端包中不得有 API key；AMIR 密钥留在服务端 |
 | 需求 | UI-SEC-04 |
 
+**已交付（2026-11-27，UI-SEC-04 ✅）：** axum 全响应加安全头——`Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`；客户端加固扫描（`check_ui_contracts.py --hardening`）将 `dangerouslySetInnerHTML`（唯一允许：控制台高亮，先转义 `&<>`）、`javascript:` URL、post-install 脚本列为硬门禁，对象 URL create/revoke 配对报告 3/3；锁文件提交，CI 增 `npm audit --omit=dev --audit-level=high`（修复 6 个 high 依赖后 0 漏洞）。证据：`e2e/securityHeaders.spec.ts`。
+
 ## 6. 遥测同意与 PII
 
 | 规则 | 取值 |
