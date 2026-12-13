@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **打开时依赖报告（UI-DAT-09 ✅）**：`GET /api/project/dependencies` 解析对象 `catalog_ref` 的系列与构件定义，并检查 standalone 外部系列文件；界面分组列出缺失系列/构件定义/外部文件、数量与影响对象数，「定位…」重新加载 `.omnimseries` 并重定向外部引用，「以只读继续」仅隐藏报告；全部可解析时静默；Rust 夹具测试 + e2e 全流程。数据完整性域 🔀 2/3。
+
 - **外部修改检测与只读（UI-DAT-08 ✅）**：服务端 `FileState`（路径/mtime/哈希）与 `/api/project/file-check`；保存前冲突 409 + `OMNI-IO-0008`，save-as 重新跟踪；客户端聚焦/30s 检测 → 只读横幅（重新加载 / 另存为…）+ 保存与命令面板 Save 禁用；删除文件报 missing；Rust mtime 冲突测试 + e2e 全流程。数据完整性域 🔀 1/3。
 
 - **带码错误四段式（UI-FBK-04 ✅）**：`notify.error(title, {code, reason, recovery, details})`，toast 渲染标题/原因/恢复提示/可展开详情（目录码 + 技术文本 + 复制详情）；接线保存/打开/新建/IFC 导入失败；目录比对 `--only errors` 全量强制（0 违规）；`e2e/errorDetails.spec.ts` 强制 500 验证四段与复制。

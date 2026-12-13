@@ -742,3 +742,12 @@ export type CurrentProject = {
   name: string;
   path: string | null;
 };
+
+/** DATA_INTEGRITY §2.4 (UI-DAT-09): opening-time dependency report. */
+export type DependencyReport = {
+  ok: boolean;
+  missing_series: { id: string; name: string; affected_objects: number }[];
+  missing_component_defs: { id: string; name: string; affected_objects: number }[];
+  missing_external_files: { series_id: string; name: string; path: string }[];
+  affected_objects: number;
+};

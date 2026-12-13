@@ -203,6 +203,7 @@ pub const ROUTE_TABLE: &[&str] = &[
     "/api/project",
     "/api/project/current",
     "/api/project/meta",
+    "/api/project/dependencies",
     "/api/project/file-check",
     "/api/project/new",
     "/api/project/open",
@@ -296,6 +297,7 @@ fn build_router(state: SharedState) -> Router {
         .route("/api/project/current", get(current_project))
         // 2026-11-03 G2 UI-DAT-07: project metadata
         .route("/api/project/meta", get(get_project_meta).put(update_project_meta))
+        .route("/api/project/dependencies", get(project_dependencies))
         .route("/api/project/file-check", get(check_project_file))
         .route("/api/project/new", post(new_project))
         .route("/api/project/open", post(open_project))
@@ -534,6 +536,129 @@ async fn check_project_file(State(state): State<SharedState>) -> Json<serde_json
         "missing": false,
         "hash_changed": hash_changed,
     }))
+}
+
+#[derive(Serialize)]
+struct MissingSeries {
+    id: String,
+    name: String,
+    affected_objects: usize,
+}
+
+#[derive(Serialize)]
+struct MissingComponentDef {
+    id: String,
+    name: String,
+    affected_objects: usize,
+}
+
+#[derive(Serialize)]
+struct MissingExternalFile {
+    series_id: String,
+    name: String,
+    path: String,
+}
+
+#[derive(Serialize)]
+struct DependencyReport {
+    ok: bool,
+    missing_series: Vec<MissingSeries>,
+    missing_component_defs: Vec<MissingComponentDef>,
+    missing_external_files: Vec<MissingExternalFile>,
+    affected_objects: usize,
+}
+
+/// GET /api/project/dependencies — DATA_INTEGRITY §2.4 (UI-DAT-09).
+///
+/// Compares every catalog reference held by an object against what the server
+/// can actually resolve (the project series store and the session library),
+/// and checks that each standalone external series file still exists. The
+/// report is informational: it never blocks opening or editing.
+async fn project_dependencies(State(state): State<SharedState>) -> Json<DependencyReport> {
+    let project = state.project.read().await;
+    let library = LIBRARY.read().unwrap();
+    let catalog = library.as_ref().map(|l| &l.catalog);
+
+    let mut series: HashMap<String, (String, usize)> = HashMap::new();
+    let mut defs: HashMap<String, (String, usize)> = HashMap::new();
+    let mut affected: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for obj in project.objects.list() {
+        let Some(cr) = obj.catalog_ref.as_ref() else {
+            continue;
+        };
+        if !cr.series_id.is_empty()
+            && project.series.get(&cr.series_id).is_none()
+            && project.series.find_by_name(&cr.series_id).is_none()
+        {
+            let name = project
+                .external_series_refs
+                .iter()
+                .find(|r| r.id == cr.series_id)
+                .map(|r| r.name.clone())
+                .unwrap_or_else(|| cr.series_id.clone());
+            series.entry(cr.series_id.clone()).or_insert((name, 0)).1 += 1;
+            affected.insert(obj.id.clone());
+        }
+        if !cr.component_def_id.is_empty()
+            && !catalog
+                .map(|c| {
+                    c.get(&cr.component_def_id).is_some()
+                        || c.find_by_name(&cr.component_def_id).is_some()
+                })
+                .unwrap_or(false)
+        {
+            defs.entry(cr.component_def_id.clone())
+                .or_insert((cr.component_def_id.clone(), 0))
+                .1 += 1;
+            affected.insert(obj.id.clone());
+        }
+    }
+
+    let missing_external_files: Vec<MissingExternalFile> = project
+        .external_series_refs
+        .iter()
+        .filter(|r| r.source == "standalone")
+        .filter_map(|r| {
+            let path = r.path.as_ref()?;
+            if FsPath::new(path).exists() {
+                None
+            } else {
+                Some(MissingExternalFile {
+                    series_id: r.id.clone(),
+                    name: r.name.clone(),
+                    path: path.clone(),
+                })
+            }
+        })
+        .collect();
+
+    let missing_series: Vec<MissingSeries> = series
+        .into_iter()
+        .map(|(id, (name, affected_objects))| MissingSeries {
+            id,
+            name,
+            affected_objects,
+        })
+        .collect();
+    let missing_component_defs: Vec<MissingComponentDef> = defs
+        .into_iter()
+        .map(|(id, (name, affected_objects))| MissingComponentDef {
+            id,
+            name,
+            affected_objects,
+        })
+        .collect();
+    let ok = missing_series.is_empty()
+        && missing_component_defs.is_empty()
+        && missing_external_files.is_empty();
+    Json(DependencyReport {
+        ok,
+        missing_series,
+        missing_component_defs,
+        missing_external_files,
+        affected_objects: affected.len(),
+    })
 }
 
 async fn save_project(

@@ -15,6 +15,7 @@ import { SecurityBanner } from './components/SecurityBanner';
 import { useConnectivity, probeService } from '../shared/connectivity';
 import { SettingsDialog } from './components/SettingsDialog';
 import { ExternalChangeBanner } from './components/ExternalChangeBanner';
+import { DependencyBanner } from './components/DependencyBanner';
 import { downloadDiagnostics } from '../shared/diagnostics';
 import { shouldWarnBeforeUnload } from '../shared/saveState';
 import { analyzeDeleteImpact, formatDeleteImpact } from '../shared/deleteImpact';
@@ -164,6 +165,12 @@ export function App() {
   }, [online, toast, t]);
   const externalChange = useAppStore((s) => s.externalChange);
   const checkExternalFile = useAppStore((s) => s.checkExternalFile);
+  const checkDependencies = useAppStore((s) => s.checkDependencies);
+  useEffect(() => {
+    // DATA_INTEGRITY §2.4 (UI-DAT-09): report missing dependencies on open.
+    if (location.pathname !== '/') return;
+    void checkDependencies();
+  }, [location.pathname, checkDependencies]);
   useEffect(() => {
     // DATA_INTEGRITY §6: on focus and every 30 s while in the workspace.
     if (location.pathname !== '/') return;
@@ -637,6 +644,7 @@ export function App() {
     <ToastContainer />
     <SecurityBanner />
     <ExternalChangeBanner />
+    <DependencyBanner />
     {!online && (
       <div className="offline-banner" role="status" data-testid="offline-banner">
         {t('shell.offline.banner')}

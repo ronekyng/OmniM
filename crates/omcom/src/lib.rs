@@ -3492,10 +3492,16 @@ impl Executor {
                                     project.series.insert(s.clone());
                                     loaded_ids.push(id.clone());
                                     created_ids.push(id.clone());
-                                    // Track in external_series_refs
-                                    let already_ref =
-                                        project.external_series_refs.iter().any(|r| r.id == id);
-                                    if !already_ref {
+                                    // Track in external_series_refs. A relink
+                                    // (UI-DAT-09 "Locate…") re-loads the same
+                                    // series from a new path: update the ref so
+                                    // the next open resolves the file.
+                                    if let Some(existing) =
+                                        project.external_series_refs.iter_mut().find(|r| r.id == id)
+                                    {
+                                        existing.path = Some(ls.path.clone());
+                                        existing.source = source.to_string();
+                                    } else {
                                         project.external_series_refs.push(omnim_model::SeriesRef {
                                             id,
                                             name,
@@ -6096,16 +6102,20 @@ impl Executor {
                         }
                     }
                     for id in loaded_ids {
-                        let already_ref = project.external_series_refs.iter().any(|r| r.id == *id);
-                        if !already_ref {
-                            if let Some(s) = ext_store.get(id) {
-                                project.external_series_refs.push(omnim_model::SeriesRef {
-                                    id: id.clone(),
-                                    name: s.name.clone(),
-                                    source: source.clone(),
-                                    path: Some(path.clone()),
-                                });
-                            }
+                        if let Some(existing) = project
+                            .external_series_refs
+                            .iter_mut()
+                            .find(|r| r.id == *id)
+                        {
+                            existing.path = Some(path.clone());
+                            existing.source = source.clone();
+                        } else if let Some(s) = ext_store.get(id) {
+                            project.external_series_refs.push(omnim_model::SeriesRef {
+                                id: id.clone(),
+                                name: s.name.clone(),
+                                source: source.clone(),
+                                path: Some(path.clone()),
+                            });
                         }
                     }
                 }

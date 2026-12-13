@@ -1,4 +1,4 @@
-import type { GridLine, ComponentDef, ComponentResponse, ExecutionResult, FeatureItem, FeatureResponse, GenRuleRequest, ImportIfcResponse, MeshResponse, OmniObject, LoadSeriesResponse, SelectResult, Series, Sketch, SketchResponse, StatsResponse, TreeNode, UndoRedoResponse, UndoStatusResponse, UpdatePropertiesRequest, UpdateObjectRequest, AmirTranslateRequest, AmirTranslateResponse, AmirChatRequest, AmirChatResponse, AmirDescribeRequest, AmirDescribeResponse, AmirExplainRequest, AmirExplainResponse, InstantiateResponse, PreviewRequest, CatalogPreviewMesh, ExportCatalogResponse, ImportCatalogResponse, SaveSeriesResponse, Material, ObjectPropertyDef, Measurement, MeasurementPoint, ProjectSummary, CurrentProject, CreateAssemblyRequest, CreateAssemblyResponse, BomResponse, JointItem, OpeningsScheduleRow, ProjectMeta } from './types';
+import type { GridLine, ComponentDef, ComponentResponse, ExecutionResult, FeatureItem, FeatureResponse, GenRuleRequest, ImportIfcResponse, MeshResponse, OmniObject, LoadSeriesResponse, SelectResult, Series, Sketch, SketchResponse, StatsResponse, TreeNode, UndoRedoResponse, UndoStatusResponse, UpdatePropertiesRequest, UpdateObjectRequest, AmirTranslateRequest, AmirTranslateResponse, AmirChatRequest, AmirChatResponse, AmirDescribeRequest, AmirDescribeResponse, AmirExplainRequest, AmirExplainResponse, InstantiateResponse, PreviewRequest, CatalogPreviewMesh, ExportCatalogResponse, ImportCatalogResponse, SaveSeriesResponse, Material, ObjectPropertyDef, Measurement, MeasurementPoint, ProjectSummary, CurrentProject, CreateAssemblyRequest, CreateAssemblyResponse, BomResponse, JointItem, OpeningsScheduleRow, ProjectMeta, DependencyReport } from './types';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
@@ -46,6 +46,8 @@ export const api = {
   saveProject: () => request<{ success: boolean; saved: string }>('/api/project/save', { method: 'POST' }),
   /** DATA_INTEGRITY §6 (UI-DAT-08): external-modification probe. */
   fileCheck: () => request<{ tracked: boolean; changed: boolean; missing: boolean; hash_changed: boolean }>('/api/project/file-check'),
+  /** DATA_INTEGRITY §2.4 (UI-DAT-09): opening-time dependency report. */
+  projectDependencies: () => request<DependencyReport>('/api/project/dependencies'),
   saveProjectAs: (path: string) => request<{ success: boolean; saved: string }>('/api/project/save-as', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

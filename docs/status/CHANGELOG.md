@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Dependency report at open (UI-DAT-09 ✅)**: `GET /api/project/dependencies` resolves each object's `catalog_ref` series/component definition and checks standalone external series files; the UI groups missing series/definitions/files with counts and affected objects, “Locate…” reloads a `.omnimseries` and retargets the external ref, and “Continue read-only” only dismisses the report; a fully resolved project is silent; Rust fixture tests plus the full e2e flow. Data-integrity domain 🔀 2/3.
+
 - **External modification detection and read-only mode (UI-DAT-08 ✅)**: server `FileState` (path/mtime/hash) with `/api/project/file-check`; a pre-save conflict returns 409 + `OMNI-IO-0008`, and save-as re-tracks the new file; the client checks on focus/every 30 s → read-only banner (Reload / Save as…) with Save and the palette Save command disabled; a deleted file reports missing; a Rust mtime-conflict test plus the full e2e flow. Data-integrity domain 🔀 1/3.
 
 - **Coded four-part errors (UI-FBK-04 ✅)**: `notify.error(title, {code, reason, recovery, details})` renders title/reason/recovery/expandable details (catalogue code + technical text + copy details) in the toast; wired to save/open/create/IFC-import failures; the `--only errors` catalogue comparison stays enforced (0 violations); `e2e/errorDetails.spec.ts` forces a 500 and verifies the four parts plus copy.

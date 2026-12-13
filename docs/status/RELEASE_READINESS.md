@@ -106,7 +106,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Compatibility (6) | Browser/GPU/DPI matrix | 🔀 4/6 (CMP-02/03/04/06 ✅) |
 | Security (5) | Disclosure, path roots, CSP, consent | 🔀 4/5 (SEC-01/03/04/05 ✅; role gating awaits a product decision) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
-| Data integrity (final) | Conflict handling, dependencies, snapshots | 🔀 1/3 (DAT-08 ✅) |
+| Data integrity (final) | Conflict handling, dependencies, snapshots | 🔀 2/3 (DAT-08/09 ✅) |
 | Conformance artifact | ACR/VPAT draft | 📅 |
 | Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |
 | Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | 📅 |

@@ -121,7 +121,7 @@ evidence: "n/a (product requirement)"
 | UI-DAT-06 | 未保存变更拦截 | DATA_INTEGRITY §3.3 | 三选一离场守卫 · `LeaveGuardDialog`（保存并离开/丢弃/Cancel，项目名+上次保存时间，Esc=取消、Enter=保存）；同一守卫接管标题栏返回与命令面板导航；`beforeunload` 仅在 dirty 时注册；`e2e/data.spec.ts` Stay/Leave/clean + 保存并离开/Enter/Esc 两组 | G1 | ✅ |
 | UI-DAT-07 | 项目元信息可编辑并持久化 | DATA_INTEGRITY §2.3 | 重开断言 · `/api/project/meta` PUT/GET + 标题栏「项目设置」对话框；重命名文件事务；`e2e/meta.spec.ts` | G2 | ✅ |
 | UI-DAT-08 | 外部修改检测与只读 | DATA_INTEGRITY §6 | mtime 冲突测试 `crates/server/tests/projects.rs::external_modification_is_detected_and_save_is_refused`：保存后记录路径/mtime/内容哈希；检测以「磁盘字节 vs 内存序列化」为准（服务端自动落盘，mtime 变化本身不算冲突）；外部追加字节 → `/api/project/file-check` 报 changed，`POST /api/project/save` 返回 409 + `OMNI-IO-0008`，save-as 成功并重新跟踪；e2e `externalChange.spec.ts`：聚焦触发检测 → 只读横幅/保存禁用/命令面板 Save 禁用 → 重新加载恢复 → 另存为对话框；文件删除时报 missing（仅另存为） | G3 | ✅ |
-| UI-DAT-09 | 打开时缺失依赖报告 | DATA_INTEGRITY §2.4 | 夹具项目测试 | G3 | 📅 |
+| UI-DAT-09 | 打开时缺失依赖报告 | DATA_INTEGRITY §2.4 | 服务端 `GET /api/project/dependencies` 比对对象 `catalog_ref` 的系列/构件定义是否可解析，并检查 standalone 外部系列文件是否存在；夹具测试 `crates/server/tests/dependencies.rs`（缺失系列/定义/外部文件 → 逐项计数与影响对象数；`/api/series/load` 定位重链后报告清零且外部引用路径改为新文件；无依赖项目静默）；e2e `dependencies.spec.ts`：打开即横幅 → 定位重链 → 剩余定义告警 → “以只读继续”隐藏；正常项目无横幅 | G3 | ✅ |
 | UI-DAT-10 | 破坏性操作快照 | DATA_INTEGRITY §7 | 快照恢复测试 | G3 | 📅 |
 
 ## 8. 登记：A11Y — 可访问性

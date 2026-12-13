@@ -11,7 +11,7 @@ evidence: "n/a (design contract)"
 >
 > **Dual-track maintenance obligation**: `DATA_INTEGRITY.zh-CN.md` is a maintained translation. Keep section numbering, endpoint names, and requirement IDs aligned in the same change.
 >
-> **Status.** Design contract. Project home (`/projects`), new/open, recent, sample, explicit save/save-as and allowed-root enforcement exist; metadata editing (`UI-DAT-07`), dependency report (`UI-DAT-09`), autosave and recovery remain unimplemented. See [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.md).
+> **Status.** Design contract. Project home (`/projects`), new/open, recent, sample, explicit save/save-as and allowed-root enforcement exist; metadata editing (`UI-DAT-07`) and the dependency report (`UI-DAT-09`) are implemented; autosave and recovery remain unimplemented. See [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.md).
 
 ## 1. Purpose
 
@@ -80,6 +80,8 @@ On open, the client compares required catalog and series references against what
 | Missing catalog definition | Banner: "2 component definitions unresolved" with affected object count |
 | External file missing | Banner with "locate…" and "continue read-only" |
 | Requirement | UI-DAT-09 |
+
+**Delivered (2026-11-27, UI-DAT-09 ✅):** on open the client calls `GET /api/project/dependencies`, which resolves each object's `catalog_ref`: whether the series is in the project series store, whether the component definition is in the session library, and whether standalone external series files exist; the UI groups the report into missing series / missing component definitions / missing external files with counts and affected objects, offering “Locate…” (reloads a `.omnimseries` and retargets the external ref) and “Continue read-only” (dismisses the report without blocking editing); a fully resolved project is silent. Evidence: `crates/server/tests/dependencies.rs`, `e2e/dependencies.spec.ts`.
 
 **Rule:** the report is informational before editing and becomes blocking only for operations that need the missing definition.
 
@@ -209,6 +211,7 @@ These endpoints are **required** by the UI. New/open/recent/current, save and sa
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
 | GET | `/api/project` | Project state | Adds `path`, `dirty`, `last_saved_at`, `schema_version` |
+| GET | `/api/project/dependencies` | Dependency report at open | Read-only; missing series/definitions/external files |
 | POST | `/api/project/new` | Create and switch | Body: name, root, optional template |
 | POST | `/api/project/open` | Open by path | Path restricted to allowed roots |
 | POST | `/api/project/save` | Explicit save | Existing; returns path and timestamp |

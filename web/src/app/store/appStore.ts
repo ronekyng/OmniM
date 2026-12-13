@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { api } from '../../shared/api';
-import type { StatsResponse, TreeNode } from '../../shared/types';
+import type { DependencyReport, StatsResponse, TreeNode } from '../../shared/types';
 import type { TransformMode } from '../components/MainToolbar';
 import type { VisualMode, MeasureMode, SectionState, MeshInfo } from '../components/ThreeViewer';
 import type { CreationForm, CreationPhase, ObjectType, Point3D } from '../../shared/types/creation';
@@ -35,6 +35,12 @@ export type AppState = {
   /** Incremented to ask the title bar to open Save-as (banner recovery). */
   saveAsRequest: number;
   requestSaveAs: () => void;
+  /** DATA_INTEGRITY §2.4 (UI-DAT-09): opening-time dependency report. */
+  dependencies: DependencyReport | null;
+  dependenciesDismissed: boolean;
+  checkDependencies: () => Promise<void>;
+  dismissDependencies: () => void;
+  relinkSeries: (path: string) => Promise<boolean>;
   /** UI-TLM-06 / UI-SEC-01: settings dialog visibility + tab. */
   settingsOpen: 'general' | 'security' | 'about' | null;
   openSettings: (tab: 'general' | 'security' | 'about') => void;
@@ -132,6 +138,31 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     externalChange: null,
     saveAsRequest: 0,
     requestSaveAs: () => set((s) => ({ saveAsRequest: s.saveAsRequest + 1 })),
+    dependencies: null,
+    dependenciesDismissed: false,
+    checkDependencies: async () => {
+      try {
+        const report = await api.projectDependencies();
+        // Entering the workspace re-arms the report; a previous session
+        // dismissal never hides a newly opened project's dependencies.
+        set({ dependencies: report.ok ? null : report, dependenciesDismissed: false });
+      } catch {
+        /* offline: the connectivity banner owns that state */
+      }
+    },
+    dismissDependencies: () => set({ dependenciesDismissed: true }),
+    relinkSeries: async (path) => {
+      try {
+        await api.loadSeries(path);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        notify.error(t('shell.deps.relink_failed'), { details: message });
+        return false;
+      }
+      await get().checkDependencies();
+      notify.success(t('shell.deps.relink_ok'));
+      return true;
+    },
     checkExternalFile: async () => {
       try {
         const state = await api.fileCheck();

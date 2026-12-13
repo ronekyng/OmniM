@@ -11,7 +11,7 @@ evidence: "n/a (design contract)"
 >
 > **双轨维护义务**：`DATA_INTEGRITY.zh-CN.md` 是持续维护的译文。在同一次变更中保持章节编号、端点名与需求 ID 一致。
 >
-> **状态。** 设计契约。项目首页（`/projects`）、新建/打开、最近、示例、显式保存/另存为与允许根目录已实现；元数据编辑（`UI-DAT-07`）、依赖报告（`UI-DAT-09`）、自动保存与恢复仍未实现。见 [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.zh-CN.md)。
+> **状态。** 设计契约。项目首页（`/projects`）、新建/打开、最近、示例、显式保存/另存为与允许根目录已实现；元数据编辑（`UI-DAT-07`）与依赖报告（`UI-DAT-09`）已实现；自动保存与恢复仍未实现。见 [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.zh-CN.md)。
 
 ## 1. 目的
 
@@ -80,6 +80,8 @@ evidence: "n/a (design contract)"
 | 缺失目录定义 | 横幅："2 个构件定义未解析"，附受影响对象数 |
 | 外部文件缺失 | 横幅，提供"定位…"与"以只读继续" |
 | 需求 | UI-DAT-09 |
+
+**已交付（2026-11-27，UI-DAT-09 ✅）：** 打开时调用 `GET /api/project/dependencies` 比对每个对象的 `catalog_ref`：系列是否在项目系列库中可解析、构件定义是否在会话库中可解析，并检查 standalone 外部系列文件是否存在；界面按「缺失系列 / 缺失构件定义 / 缺失外部文件」分组列出数量与影响对象数，提供「定位…」（重新加载 `.omnimseries` 并重定向外部引用）与「以只读继续」（仅隐藏报告，不阻断编辑）；全部可解析时静默。证据：`crates/server/tests/dependencies.rs`、`e2e/dependencies.spec.ts`。
 
 **规则：** 报告在编辑前是信息性的；只有需要该缺失定义的操作才会被阻断。
 
@@ -207,6 +209,7 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 | 方法 | 路径 | 用途 | 说明 |
 |---|---|---|---|
 | GET | `/api/project` | 项目状态 | 增加 `path`、`dirty`、`last_saved_at`、`schema_version` |
+| GET | `/api/project/dependencies` | 打开时依赖报告 | 只读；缺失系列/定义/外部文件 |
 | POST | `/api/project/new` | 创建并切换 | Body：名称、根目录、可选模板 |
 | POST | `/api/project/open` | 按路径打开 | 路径限制在允许根目录 |
 | POST | `/api/project/save` | 显式保存 | 已存在；返回路径与时间 |

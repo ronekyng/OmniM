@@ -4948,3 +4948,37 @@ textarea:focus-visible,
   padding: var(--sp-1) var(--sp-5);
   cursor: pointer;
 }
+
+/* DATA_INTEGRITY §2.4 (UI-DAT-09): opening-time dependency report. */
+.dependency-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  background: var(--warning-surface);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--warning-strong);
+  font-size: var(--fs-sm);
+}
+.dependency-banner-body p { margin: var(--sp-1) 0; }
+.dependency-banner-body ul {
+  margin: 0;
+  padding-inline-start: var(--sp-6);
+}
+.dependency-banner-body li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.dependency-banner-body code { font-size: var(--fs-xs); }
+.dependency-banner-body button,
+.dependency-banner-dismiss {
+  background: var(--button-fill);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: var(--sp-1) var(--sp-4);
+  cursor: pointer;
+  white-space: nowrap;
+}
