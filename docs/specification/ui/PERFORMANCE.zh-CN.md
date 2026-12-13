@@ -151,6 +151,8 @@ evidence: "n/a (design contract)"
 | 环境漂移 | 基线记录参考机指纹 |
 | 需求 | UI-PRF-08 |
 
+**已交付（2026-11-27，UI-PRF-08 🔀）：** 回归门禁机制——`scripts/perf_percentiles.py` 读取提交的 `web/tests/perf/baseline.json`，任一指标 p95 超基线 +10% 即失败；baseline 仅在参考机（B9）跑完后提交，缺失时明确打印「gate inactive」并继续（不静默通过）；CI perf job 已串联五次重复、聚合与制品上传。本机 p95 方差（重开 636→910 ms）远超 ±10%，提交 dev 基线会失真 → 保持 🔀。
+
 **例外流程：** 超出容差的回归需要在 PR 中写明理由，并建一个带责任人与日期的后续 issue。
 
 ## 9. 测量工具

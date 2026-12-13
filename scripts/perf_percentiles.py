@@ -14,6 +14,8 @@ from pathlib import Path
 
 SAMPLES = Path("/tmp/opencode/perf-samples.jsonl")
 OUT = Path("/tmp/opencode/perf-percentiles.json")
+BASELINE = Path(__file__).resolve().parent.parent / "web/tests/perf/baseline.json"
+TOLERANCE = 0.10  # PERFORMANCE §8: p95 ±10%
 
 METRICS = {
     "fcp_ms": "first contentful paint",
@@ -62,6 +64,28 @@ def main() -> int:
         print(f"{metric:32} {len(values):>3} {p50:>9.1f} {p95:>9.1f}")
     OUT.write_text(json.dumps(report, indent=2))
     print(f"written: {OUT}")
+
+    # PERFORMANCE §8 (UI-PRF-08): fail when a p95 regresses beyond +10%.
+    # The baseline is committed only after the reference-machine run; until
+    # then the gate stays inert and says so (no silent pass).
+    if not BASELINE.exists():
+        print(f"no baseline at {BASELINE}; regression gate inactive (reference machine pending)")
+        return 0
+    baseline = json.loads(BASELINE.read_text())
+    failures = []
+    for metric, limits in baseline.get("metrics", {}).items():
+        got = report["metrics"].get(metric, {}).get("p95")
+        limit = limits.get("p95")
+        if got is None or limit is None:
+            continue
+        if got > limit * (1 + TOLERANCE):
+            failures.append(f"{metric}: p95 {got:.1f} > {limit:.1f} +10%")
+    if failures:
+        print("REGRESSION:")
+        for line in failures:
+            print(f"  - {line}")
+        return 1
+    print("regression gate: ok (p95 within +10% of baseline)")
     return 0
 
 

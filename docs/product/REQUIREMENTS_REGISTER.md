@@ -160,7 +160,7 @@ evidence: "n/a (product requirement)"
 | UI-PRF-05 | Memory ceiling and soak | PERFORMANCE §5 | soak test | G3 | 📅 |
 | UI-PRF-06 | Bundle budget and splitting | PERFORMANCE §6 | bundle report · index gzip 141 KB (≤500), CSS 16.6 KB (≤60), three in a lazy OrbitControls chunk, editor/library/series split; `e2e/perf.spec` PRF-06 block | G2 | ✅ |
 | UI-PRF-07 | Tree scroll at 5000 nodes | PERFORMANCE §7 | scroll trace | G3 | 📅 |
-| UI-PRF-08 | Regression gate ±10% | PERFORMANCE §8 | CI job | G3 | 📅 |
+| UI-PRF-08 | Regression gate ±10% | PERFORMANCE §8 | Gate mechanism landed: `perf_percentiles.py` reads `web/tests/perf/baseline.json` (schema in the sibling README) and exits 1 when any p95 grows beyond baseline +10%; the baseline is **committed only after the reference-machine (B9) run**, and a missing baseline prints "gate inactive" instead of silently passing; the CI perf job is wired (five repeats + aggregation + artifact). Local p95 variance exceeds 40%, so committing a dev-box baseline would falsify the gate → stays 🔀 pending the reference machine | G3 | 🔀 |
 
 ## 11. Register: CMP — Compatibility
 

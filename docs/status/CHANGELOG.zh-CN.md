@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **性能回退门禁机制（UI-PRF-08 🔀）**：`perf_percentiles.py` 支持读取 `web/tests/perf/baseline.json` 并在任一 p95 超 +10% 时失败；baseline 待参考机（B9）提交，缺失时明确提示 gate inactive；CI perf job 串联。
+
 - **漏斗 / 错误事件 / 分位数（UI-TLM-02/03/04 ✅，遥测域 6/6）**：五步漏斗全部埋点 + 每会话随机 session_id（单测+e2e）；`recordError()` 目录码校验、固定六字段载荷、blocking 100%/recoverable 25%/validation 0% 采样、correlation_id 同写本地日志，已接线保存/打开/导入失败与掉线；perf 夹具追加带维度样本、`perf_percentiles.py` 聚合 p50/p95、CI perf job 五次重复 + 制品上传。
 
 - **RTL 结构就绪收口（UI-I18N-07 ✅）**：方向性图标（撤销/重做/导入/导出/左右箭头）带 `data-dir="ltr"` 钩子，`[dir='rtl']` 下自动镜像；状态栏坐标/帧率等数字读数用 `.num`（`direction: ltr; unicode-bidi: isolate; tabular-nums`）；`--rtl` 扫描同时强制两类钩子存在；`e2e/rtlReadiness.spec.ts` 在 `dir=rtl` 下验证。G3 仅余 2 🔀。

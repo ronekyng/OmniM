@@ -160,7 +160,7 @@ evidence: "n/a (product requirement)"
 | UI-PRF-05 | 内存上限与浸泡 | PERFORMANCE §5 | 浸泡测试 | G3 | 📅 |
 | UI-PRF-06 | 包体预算与分包 | PERFORMANCE §6 | 包体报告 · index gzip 141 KB（≤500）、CSS 16.6 KB（≤60）、three 懒分块（OrbitControls）、编辑/库/系列路由独立分块；`e2e/perf.spec` PRF-06 段 | G2 | ✅ |
 | UI-PRF-07 | 5000 节点树滚动 | PERFORMANCE §7 | 滚动追踪 | G3 | 📅 |
-| UI-PRF-08 | ±10% 回退门禁 | PERFORMANCE §8 | CI 任务 | G3 | 📅 |
+| UI-PRF-08 | ±10% 回退门禁 | PERFORMANCE §8 | 门禁机制落地：`perf_percentiles.py` 读取 `web/tests/perf/baseline.json`（schema 见同目录 README），任一指标 p95 超基线 +10% 即退出 1；baseline **仅在参考机（B9）跑完后提交**，缺失时明确输出「gate inactive」而非静默通过；CI perf job 已串联（五次重复 + 聚合 + 制品）。当前本机 p95 方差 >40%，提交 dev 基线会使门禁失真 → 保持 🔀 待参考机 | G3 | 🔀 |
 
 ## 11. 登记：CMP — 兼容性
 

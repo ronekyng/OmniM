@@ -158,6 +158,8 @@ Requirement: UI-PRF-07.
 | Environment drift | Reference machine fingerprint recorded with the baseline |
 | Requirement | UI-PRF-08 |
 
+**Delivered (2026-11-27, UI-PRF-08 🔀):** the regression-gate mechanism — `scripts/perf_percentiles.py` reads the committed `web/tests/perf/baseline.json` and fails when any p95 grows beyond baseline +10%; the baseline is committed only after the reference-machine (B9) run, and when missing the script explicitly prints "gate inactive" and continues (never a silent pass); the CI perf job wires five repeats, aggregation and artifact upload. Local p95 variance (reopen 636→910 ms) far exceeds ±10%, so a dev-box baseline would falsify the gate → stays 🔀.
+
 **Exception process:** a regression above tolerance requires a written justification in the PR and a follow-up issue with an owner and date.
 
 ## 9. Measurement Tooling
