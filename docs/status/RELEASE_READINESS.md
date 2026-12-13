@@ -87,7 +87,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Area | Required | Status |
 |---|---|---|
 | Design system (12) | Tokens, themes, icons, viewport palette; 3 completeness items deferred to G3 | 🔀 5/12 (DS-02/03/04/08/09 done) |
-| Accessibility (8) | WCAG 2.2 AA on critical paths; motion and live-region items deferred to G3 | 🔀 5/8 (A11Y-01/02/03/04/06 done; screen-reader review follows A11Y-05, aria-label localization follows I18N-01) |
+| Accessibility (8) | WCAG 2.2 AA on critical paths; motion and live-region items deferred to G3 | 🔀 6/8 (A11Y-01/02/03/04/06/07 done; screen-reader review follows A11Y-05, live-region results follow A11Y-08) |
 | Internationalization (7) | 100% externalized and switchable; pseudo-locale deferred to G3 | 📅 |
 | Performance (8) | All budgets enforced in CI | 📅 |
 | Feedback (remaining) | Progress, coded errors, toasts | 🔀 |

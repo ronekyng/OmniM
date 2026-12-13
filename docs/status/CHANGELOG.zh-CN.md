@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **高对比主题（UI-A11Y-07 ✅）**：`data-theme="high-contrast"` 令牌块（黑底白字/饱和强调/边框 ≥3:1/无阴影/1.5px 图标），2px 白焦点环 + 1px 黑内环；主题按钮 dark→light→high-contrast 循环；`prefers-contrast: more` 无显式选择时自动应用；按钮填充新增 `--button-fill*` 令牌保证高对比下文字 ≥4.5:1；`e2e/highContrast.spec.ts` 页内 WCAG 对比度审计，`theme.spec` 三主题 CRITICAL 对校验；登记 ✅，可访问性域 🔀 6/8。
+
 - **DS-07 样式扫描（UI-DS-07 🔀）**：`check_ui_contracts.py --spacing` 生效——圆角越界清零、原生阴影 0、间距越界量化为 242 处（2px 子网格，4px 全量迁移待视觉批次）；`styles.css` 同步收敛 3/5/7/9px 奇数间距与 3/5/10/12px 圆角；新度量纳入 `--baseline` 防回退。
 
 - **WebGL2 检测与阻断（UI-CMP-02 ✅）**：`gpuCapabilities.ts` 首个场景构建前检测 + 会话缓存；WebGL2 缺失渲染阻断面（必需能力/GPU 串/诊断 JSON/导出下载，绝不静默降级 2D）；EXT_color_buffer_float 缺失→NoToneMapping、MAX_TEXTURE_SIZE<4096→阴影 1024、软件渲染器每会话提示一次；`e2e/webgl2Block.spec.ts` 强制失败 + 对照，`gpuCapabilities.test.ts` 5 用例；登记 ✅，RELEASE_READINESS 兼容性域 🔀 1/6。

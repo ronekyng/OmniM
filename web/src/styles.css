@@ -460,7 +460,7 @@ body { font-variant-numeric: tabular-nums; }
 .view-toolbar button,
 .section-panel button,
 .create-panel button {
-  background: var(--border);
+  background: var(--button-fill);
   border: 1px solid var(--border-light);
   color: var(--text-secondary);
   padding: 4px 10px;
@@ -523,7 +523,7 @@ body { font-variant-numeric: tabular-nums; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--border);
+  background: var(--button-fill);
   border: 1px solid var(--border-light);
   color: var(--text-secondary);
   padding: 4px 10px;
@@ -532,7 +532,7 @@ body { font-variant-numeric: tabular-nums; }
   font-size: var(--fs-sm);
   transition: all 0.15s;
 }
-.domain-toolbar button:hover { background: var(--border-light); color: var(--text-primary); }
+.domain-toolbar button:hover { background: var(--button-fill-hover); color: var(--text-primary); }
 .domain-toolbar button.active:hover { background: var(--button-primary-hover); }
 
 .view-toolbar-vertical {
@@ -568,7 +568,7 @@ body { font-variant-numeric: tabular-nums; }
   justify-content: center;
 }
 
-.view-toolbar-vertical button:hover { background: var(--border-light); color: var(--text-primary); }
+.view-toolbar-vertical button:hover { background: var(--button-fill-hover); color: var(--text-primary); }
 
 .view-toolbar-vertical button.active { background: var(--button-primary-bg) !important; color: var(--button-primary-text) !important; border-color: var(--button-primary-bg) !important; }
 
@@ -596,7 +596,7 @@ body { font-variant-numeric: tabular-nums; }
 }
 .transform-popover button {
   padding: 6px 8px;
-  background: var(--border);
+  background: var(--button-fill);
   border: 1px solid var(--border-light);
   color: var(--text-secondary);
   border-radius: 4px;
@@ -607,7 +607,7 @@ body { font-variant-numeric: tabular-nums; }
   align-items: center;
   justify-content: center;
 }
-.transform-popover button:hover { background: var(--border-light); color: var(--text-primary); }
+.transform-popover button:hover { background: var(--button-fill-hover); color: var(--text-primary); }
 .transform-popover button.active { background: var(--button-primary-bg); color: var(--button-primary-text); }
 
 .view-toolbar-vertical .separator {
@@ -826,7 +826,7 @@ body { font-variant-numeric: tabular-nums; }
   transition: background 0.12s;
 }
 .ctx-menu-item:hover {
-  background: var(--border);
+  background: var(--button-fill-hover);
   color: var(--text-primary);
 }
 
@@ -855,7 +855,7 @@ body { font-variant-numeric: tabular-nums; }
   transition: all 0.12s;
 }
 
-.tree-node:hover { background: var(--border); }
+.tree-node:hover { background: var(--button-fill-hover); }
 .tree-node.selected { background: var(--bg-selected); border-left-color: var(--accent); }
 .tree-node.selected .tree-meta { color: var(--text-secondary); }
 .tree-node.drag-over { background: var(--accent-hover-bg); border-left-color: var(--accent-active); outline: 1px solid var(--accent-active); }
@@ -882,6 +882,7 @@ body { font-variant-numeric: tabular-nums; }
 .omni-tab:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  box-shadow: inset 0 0 0 1px var(--focus-ring-inner);
 }
 .sr-only {
   position: absolute;

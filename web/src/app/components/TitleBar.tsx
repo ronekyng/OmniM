@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store/appStore';
 import { saveLabelKey } from '../../shared/saveState';
 import { useDialogFocus } from './useDialogFocus';
-import { IcoMoon, IcoSun } from './Icons';
+import { IcoMoon, IcoSun, IcoTarget } from './Icons';
+import { nextTheme } from '../../shared/theme';
 import { api } from '../../shared/api';
 import type { ProjectMeta } from '../../shared/types';
 import { notify } from '../../shared/toast';
@@ -116,11 +117,24 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
         </select>
         <button
           type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          title={theme === 'dark' ? t('shell.theme.switch_to_light') : t('shell.theme.switch_to_dark')}
-          aria-label={theme === 'dark' ? t('shell.theme.switch_to_light') : t('shell.theme.switch_to_dark')}
+          onClick={() => setTheme(nextTheme(theme))}
+          title={
+            theme === 'dark'
+              ? t('shell.theme.switch_to_light')
+              : theme === 'light'
+                ? t('shell.theme.switch_to_high_contrast')
+                : t('shell.theme.switch_to_dark')
+          }
+          aria-label={
+            theme === 'dark'
+              ? t('shell.theme.switch_to_light')
+              : theme === 'light'
+                ? t('shell.theme.switch_to_high_contrast')
+                : t('shell.theme.switch_to_dark')
+          }
+          data-theme-current={theme}
         >
-          {theme === 'dark' ? <IcoSun /> : <IcoMoon />}
+          {theme === 'dark' ? <IcoSun /> : theme === 'light' ? <IcoMoon /> : <IcoTarget />}
         </button>
         <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving'} title={t('shell.action.save_shortcut')}>
           {t('shell.action.save')}

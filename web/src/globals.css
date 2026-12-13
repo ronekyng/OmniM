@@ -156,6 +156,11 @@
   --status-success: var(--success);
   --status-info: var(--accent);
   --focus-ring: var(--border-active);
+  /* A11Y §8: high-contrast inner ring (transparent by default). */
+  --focus-ring-inner: transparent;
+  /* Button fills alias the border scale (A11Y §8 keeps them dark). */
+  --button-fill: var(--border);
+  --button-fill-hover: var(--border-light);
 
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Courier New', monospace;
@@ -311,6 +316,77 @@
   --shadow-sm: 0 1px 3px rgba(20, 30, 50, 0.12);
   --shadow-md: 0 4px 12px rgba(20, 30, 50, 0.14);
   --shadow-lg: 0 8px 24px rgba(20, 30, 50, 0.18);
+}
+
+/* High-contrast theme (A11Y §8, UI-A11Y-07): black surfaces, white text,
+ * saturated accents, 3:1 borders, no shadows. Manual toggle or
+ * `prefers-contrast: more` on first launch. */
+:root[data-theme='high-contrast'] {
+  color-scheme: dark;
+
+  --bg-primary: #000000;
+  --bg-secondary: #000000;
+  --bg-tertiary: #0a0a0a;
+  --bg-elevated: rgba(0, 0, 0, 0.98);
+  --bg-overlay: rgba(0, 0, 0, 0.97);
+  --bg-overlay-soft: rgba(0, 0, 0, 0.92);
+  --bg-elevated-translucent: rgba(0, 0, 0, 0.94);
+  --bg-panel-translucent: rgba(0, 0, 0, 0.96);
+  --bg-toolbar-translucent: rgba(0, 0, 0, 0.92);
+  --bg-toolbar: #000000;
+  --bg-panel: #000000;
+  --bg-panel-alt: #0a0a0a;
+  --bg-editor: #000000;
+  --bg-input: #000000;
+  --bg-sunken: #000000;
+  --bg-hover: #1a1a1a;
+  --bg-hover-strong: #262626;
+  --bg-chip: #1a1a1a;
+  --bg-selected: #003a5c;
+  --bg-selected-strong: #00547f;
+  --bg-selected-deep: #002a44;
+  --bg-selected-dark: #003a5c;
+
+  --scrim-light: rgba(0, 0, 0, 0.6);
+  --scrim-soft: rgba(0, 0, 0, 0.7);
+  --scrim: rgba(0, 0, 0, 0.78);
+  --scrim-heavy: rgba(0, 0, 0, 0.88);
+
+  --border: #808080;
+  --border-light: #737373;
+  --border-strong: #b3b3b3;
+  --border-muted: #737373;
+  --border-subtle: #666666;
+  --border-accent: #4fc3f7;
+  --border-active: #ffffff;
+
+  --text-primary: #ffffff;
+  --text-secondary: #e6e6e6;
+  --text-subtle: #cccccc;
+  --text-faint: #b3b3b3;
+  --text-disabled: #8a8a8a;
+
+  --accent: #4fc3f7;
+  --accent-hover: #82d8ff;
+  --accent-active: #00b0ff;
+  --accent-text: #000000;
+  --accent-tint: #003a5c;
+
+  --danger-text: #ff8a80;
+  --danger-surface: #1a0000;
+  --success-text: #b9f6ca;
+  --warning-text: #ffd180;
+
+  --focus-ring: #ffffff;
+  --focus-ring-inner: #000000;
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  /* Fills stay dark so light text keeps ≥4.5:1; borders keep their 3:1. */
+  --button-fill: #1a1a1a;
+  --button-fill-hover: #262626;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }

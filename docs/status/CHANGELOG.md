@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **High-contrast theme (UI-A11Y-07 ✅)**: the `data-theme="high-contrast"` token block (black surfaces/white text/saturated accent/≥3:1 borders/no shadows/1.5 px icons) with a 2 px white focus ring plus a 1 px black inner ring; the theme button cycles dark → light → high contrast; `prefers-contrast: more` auto-applies with no explicit choice; new `--button-fill*` tokens keep button text ≥4.5:1 in this theme; `e2e/highContrast.spec.ts` runs an in-page WCAG contrast audit and `theme.spec` checks the CRITICAL pairs across all three themes; register ✅, accessibility domain 🔀 6/8.
+
 - **DS-07 style scan (UI-DS-07 🔀)**: `check_ui_contracts.py --spacing` now measures the drift — radius literals off the {2,4,6,8} set are zero, raw shadows zero, and 242 spacing values sit off the 4 px scale (2 px subgrid; the full 4 px migration needs a visual batch); `styles.css` also collapsed the odd 3/5/7/9 px spacing values and 3/5/10/12 px radii; the new metrics are guarded by `--baseline`.
 
 - **WebGL2 detection and blocking (UI-CMP-02 ✅)**: `gpuCapabilities.ts` detects before the first scene build and caches per session; a missing WebGL2 context renders the blocking surface (requirement/GPU string/diagnostic JSON/export download, never a silent 2D fallback); missing EXT_color_buffer_float → NoToneMapping, MAX_TEXTURE_SIZE<4096 → 1024 shadow map, software rasteriser warns once per session; `e2e/webgl2Block.spec.ts` forced-failure + control, `gpuCapabilities.test.ts` 5 cases; register ✅, RELEASE_READINESS compatibility domain 🔀 1/6.

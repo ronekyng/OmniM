@@ -113,7 +113,8 @@ test('theme follows OS, switches without reload, persists, and stays legible', a
   expect(await page.evaluate(() => (window as unknown as { __noReloadMarker: number }).__noReloadMarker)).toBe(42);
   expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(before);
   expect(await page.evaluate(() => localStorage.getItem('omnim.theme'))).toBe('light');
-  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+  // A11Y §8: light → high contrast → dark cycle.
+  await expect(page.getByRole('button', { name: 'Switch to high-contrast theme' })).toBeVisible();
 
   // 3. Explicit choice survives a reload and beats the OS preference.
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -122,7 +123,11 @@ test('theme follows OS, switches without reload, persists, and stays legible', a
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
   // 4. Contrast audit in both themes.
-  for (const theme of ['light', 'dark'] as const) {
+  for (const theme of ['light', 'high-contrast', 'dark'] as const) {
+    if (theme === 'high-contrast') {
+      await page.getByRole('button', { name: 'Switch to high-contrast theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'high-contrast');
+    }
     if (theme === 'dark') {
       await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

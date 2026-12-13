@@ -10,6 +10,8 @@ export const zhCN = {
   'shell.breadcrumb.modeling': '建模',
   'shell.breadcrumb.transform': '变换',
   'shell.breadcrumb.create': 'Create',
+  'shell.theme.switch_to_high_contrast': '切换到高对比主题',
+  'shell.theme.label': '主题',
   'shell.theme.switch_to_light': '切换到浅色主题',
   'shell.theme.switch_to_dark': '切换到深色主题',
   'shell.action.save': '保存',

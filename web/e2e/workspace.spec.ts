@@ -20,12 +20,12 @@ test('sample project: theme, dock tabs and storey creation', async ({ page }) =>
   // Theme toggle writes <html data-theme> and persists it.
   const html = page.locator('html');
   const before = await html.getAttribute('data-theme');
-  await page.getByRole('button', { name: /切换到(浅色|深色)主题/ }).click();
+  await page.getByRole('button', { name: /切换到(浅色|深色|高对比)主题/ }).click();
   await expect
     .poll(async () => html.getAttribute('data-theme'), { timeout: 5_000 })
     .not.toBe(before);
   const after = await html.getAttribute('data-theme');
-  expect(after === 'light' || after === 'dark').toBe(true);
+  expect(['light', 'dark', 'high-contrast']).toContain(after);
 
   // Left dock: levels live next to grids (IA_SHELL §3.4).
   await page.getByRole('tab', { name: '轴网' }).click();

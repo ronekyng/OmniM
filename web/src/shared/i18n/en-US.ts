@@ -12,6 +12,8 @@ export const enUS = {
   'shell.breadcrumb.modeling': 'Modeling',
   'shell.breadcrumb.transform': 'Transform',
   'shell.breadcrumb.create': 'Create',
+  'shell.theme.switch_to_high_contrast': 'Switch to high-contrast theme',
+  'shell.theme.label': 'Theme',
   'shell.theme.switch_to_light': 'Switch to light theme',
   'shell.theme.switch_to_dark': 'Switch to dark theme',
   'shell.action.save': 'Save',

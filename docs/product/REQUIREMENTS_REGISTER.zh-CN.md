@@ -134,7 +134,7 @@ evidence: "n/a (product requirement)"
 | UI-A11Y-04 | 树/表/标签的 role 与 ARIA | A11Y §5 | `web/e2e/a11y.spec.ts`（tree/tablist/toolbar/menu/table/status/viewport） | G2 | ✅ |
 | UI-A11Y-05 | 无障碍名称；视口文本替代 | A11Y §6 | axe（关键路径 0 严重违规）+ 名称/键盘 e2e · 视口摘要含对象数/相机/楼层（`a11y.viewport.*` 词典化）、新增命令面板「Describe scene」播报场景摘要；人工读屏套件已交付 `docs/guides/A11Y_MANUAL_REVIEW.zh-CN.md`（10 场景清单 + 签收标准），快照工具 `e2e/a11ySnapshot.spec.ts` 输出 `/tmp/opencode/a11y-snapshots.json`；等待评审人按套件签字 → 🔀 | G2 | 🔀 |
 | UI-A11Y-06 | 减弱动效支持 | A11Y §7 | 媒体模拟 e2e `e2e/reducedMotion.spec.ts`（reduce 组断言 toast 滑入/骨架屏/AI 气泡点/进度扫掠 computed `animation-name: none`；对照组 no-preference 证明同一表面仍在动，即降级来自 `prefers-reduced-motion` 块）；`styles.css` 全局 reduce 块停用 pulse/skeleton-shimmer/aichat-bounce/progress-sweep 并保留静态可感知样式；视图立方 `setView` 本就无缓动，≤100 ms 不透明度过渡按契约保留 | G3 | ✅ |
-| UI-A11Y-07 | 高对比主题达到 AA | A11Y §8 | 对比度审计 | G3 | 📅 |
+| UI-A11Y-07 | 高对比主题达到 AA | A11Y §8 | 对比度审计 `e2e/highContrast.spec.ts`：页内 WCAG 计算（正文/标题 ≥4.5、强调色 ≥4.5、边框 ≥3、阴影令牌 none、焦点环 2 px 白 + 1 px 黑内环、图标描边 ≥1.5 px）；`prefers-contrast: more` 无显式选择时自动应用、显式选择优先；`theme.spec` CRITICAL 元素对在 dark/light/high-contrast 三主题下逐一校验。主题按钮 深色→浅色→高对比 循环并持久化 `omnim.theme` | G3 | ✅ |
 | UI-A11Y-08 | 结果播报 | A11Y §9 | 读屏脚本 | G3 | 📅 |
 
 ## 9. 登记：I18N — 国际化

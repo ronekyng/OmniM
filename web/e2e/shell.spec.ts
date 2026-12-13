@@ -41,13 +41,13 @@ test('workspace exposes the seven regions and guards shortcuts in inputs', async
   await expect(page.locator('.tree-node', { hasText: 'Ground Floor' })).toHaveCount(1);
 
   // Theme screenshots (attached to the report as UI-DS-02 evidence).
-  const toggle = page.getByRole('button', { name: /切换到(浅色|深色)主题/ });
-  await toggle.click();
+  const themeButton = () => page.getByRole('button', { name: /切换到(浅色|深色|高对比)主题/ });
+  await themeButton().click();
   await test.info().attach('theme-a.png', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-  await toggle.click();
+  await themeButton().click();
   await test.info().attach('theme-b.png', {
     body: await page.screenshot(),
     contentType: 'image/png',
