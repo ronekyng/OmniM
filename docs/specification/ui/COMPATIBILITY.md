@@ -64,6 +64,8 @@ Requirement: UI-CMP-02.
 | Mixed-DPI multi-monitor | Moving the window between monitors preserves layout |
 | Color profile | sRGB assumed; no color management for model data |
 
+**Delivered (2026-11-27, UI-CMP-03 ✅):** the display-matrix fixture — four DPI levels (100/125/150/200%) and three viewports (1024×768, 1280×800, 1440×900) plus zoom proxies (1600×1000 = 80%, 640×480 = 200%) assert no horizontal overflow, zero clipped title-bar buttons, docks not overlapping the viewport, the canvas within 2 px of its host box and a matching DPR; every cell attaches a screenshot to the report. Mixed-DPI multi-monitor and colour configuration still need manual device verification (the contract assumes sRGB and does no colour management). Evidence: `e2e/dpiMatrix.spec.ts`.
+
 ### 4.2 Minimum size
 
 | Size | Behavior |
