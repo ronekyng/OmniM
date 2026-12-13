@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **3D 鼠标明确不支持（UI-CMP-04 ✅）**：ADR-0013 决策记录；关于对话框始终声明策略，WebHID/WebUSB 已授予且识别 3Dconnexion 厂商时追加「检测到但不支持」；`inputDevices.ts` 尽力而为检测（单测 4 例）；兼容性域 🔀 3/6。
+
 - **RTL 逻辑属性（UI-I18N-07 🔀）**：`--rtl` 扫描（度量入 baseline）报告物理布局属性 64→0（margin/padding/border 左右侧、left/right 定位、text-align 全部逻辑化）；余方向性图标 `data-dir` 钩子与数字 bidi 隔离（RTL 非本轮交付）。
 
 - **高对比语义映射（UI-DS-11 ✅）**：契约 §3.4 的 `data-theme="hc"` 属性对齐（持久化值仍为 `high-contrast`，`themeAttribute()` 统一映射）；§3.4 增令牌映射表（黑底/白字/#808080 边框/#4fc3f7 强调/无阴影/双色焦点环）；对比度审计复用 `highContrast.spec` + `theme.spec` 三主题 CRITICAL 对。

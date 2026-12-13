@@ -89,6 +89,8 @@ evidence: "n/a (design contract)"
 
 声明"不支持"也是兼容契约的一部分：用户不应通过试错才发现。
 
+**已交付（2026-11-27，UI-CMP-04 ✅）：** 决策记录 [ADR-0013](../../architecture/DECISIONS.zh-CN.md)（3D 鼠标明确不支持）；关于对话框始终显示「3D 鼠标：本版本不支持（3Dconnexion 等设备）」，若浏览器已授予 WebHID/WebUSB 且识别到 3Dconnexion 厂商标识（`0x256f`）则追加「检测到设备但不支持」；检测为尽力而为（`shared/inputDevices.ts`，单测覆盖 HID/USB/缺失/拒绝）。
+
 ## 6. 网络降级
 
 | 条件 | 界面 |

@@ -5,6 +5,7 @@ import { useAppStore } from '../store/appStore';
 import { useI18n, type Locale } from '../../shared/i18n';
 import { APP_VERSION, BUILD_HASH, downloadDiagnostics } from '../../shared/diagnostics';
 import { detectGpuCapabilities } from '../../shared/gpuCapabilities';
+import { detect3dMouse } from '../../shared/inputDevices';
 import type { Theme } from '../../shared/theme';
 import { notify } from '../../shared/toast';
 
@@ -38,12 +39,23 @@ export function SettingsDialog({
   const setTheme = useAppStore((s) => s.setTheme);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [system, setSystem] = useState<SystemInfo | null>(null);
+  const [has3dMouse, setHas3dMouse] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const firstRef = useRef<HTMLButtonElement | null>(null);
   useDialogFocus(open, dialogRef, firstRef, onClose);
   useEffect(() => {
     if (open) setTab(initialTab);
   }, [open, initialTab]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void detect3dMouse().then((found) => {
+      if (!cancelled) setHas3dMouse(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   // Load the local service facts when the dialog opens (UI-SEC-01 rows 2–3).
   if (open && system === null) {
@@ -157,6 +169,10 @@ export function SettingsDialog({
               <dd>{t('settings.security.auth_none')}</dd>
               <dt>{t('settings.security.data_dir')}</dt>
               <dd className="settings-path">{system?.data_dir ?? '—'}</dd>
+              <dt>{t('settings.about.3d_mouse')}</dt>
+              <dd data-testid="3d-mouse-policy">
+                {has3dMouse ? t('settings.about.3d_mouse_detected') : t('settings.about.3d_mouse_none')}
+              </dd>
               <dt>{t('settings.about.license')}</dt>
               <dd>AGPL-3.0</dd>
             </dl>

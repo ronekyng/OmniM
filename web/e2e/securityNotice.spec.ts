@@ -67,6 +67,8 @@ test('settings dialog states bind/auth/data dir, copies diagnostics, and has abo
 
   await dialog.getByRole('tab', { name: 'About' }).click();
   await expect(dialog).toContainText('App version');
+  // COMPATIBILITY §5 (UI-CMP-04): the unsupported-3D-mouse policy is stated.
+  await expect(dialog.getByTestId('3d-mouse-policy')).toContainText('Not supported in this version');
   await expect(dialog).toContainText('AGPL-3.0');
   await expect(dialog.getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', '/api/changelog');
   await expect(dialog.getByRole('link', { name: 'Release notes' })).toHaveAttribute('rel', 'noopener noreferrer');

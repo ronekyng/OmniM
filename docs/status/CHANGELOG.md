@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **3D mice explicitly unsupported (UI-CMP-04 ✅)**: ADR-0013 decision record; the About dialog always states the policy and appends "detected but unsupported" when WebHID/WebUSB is granted and a 3Dconnexion vendor is visible; `inputDevices.ts` does best-effort detection (4 unit cases); compatibility domain 🔀 3/6.
+
 - **RTL logical properties (UI-I18N-07 🔀)**: the `--rtl` scan (metric in the baseline) reports 64→0 physical layout properties (margin/padding/border sides, left/right positioning, text-align all logicalised); the `data-dir` icon hook and numeric bidi isolation remain (RTL is not delivered this round).
 
 - **High-contrast semantic mapping (UI-DS-11 ✅)**: the §3.4 `data-theme="hc"` attribute is now honoured (the persisted value stays `high-contrast`, mapped by `themeAttribute()`); §3.4 gains the token mapping table (black surfaces/white text/#808080 borders/#4fc3f7 accent/no shadows/dual focus ring); the contrast audit reuses `highContrast.spec` plus the three-theme CRITICAL pairs in `theme.spec`.

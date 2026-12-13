@@ -325,3 +325,15 @@ referenced files that had been deleted.
 counts are visible and must trend down.
 
 **Alternatives**: Prose-only documentation with review discipline (already failed once).
+
+### ADR-0013. 3D mice are explicitly unsupported (v1)
+
+**Status**: Accepted.
+
+**Background**: 3Dconnexion-style devices need a dedicated navigation adapter and a device test matrix; this version has no device to test and users should not discover the gap by trial and error (COMPATIBILITY §5).
+
+**Decision**: 3D mice are explicitly unsupported in this version. The About dialog always states the policy; when the browser has already granted WebHID/WebUSB and a 3Dconnexion vendor id (`0x256f`) is visible, it adds a "device detected but unsupported" note. Viewport navigation stays on mouse/trackpad/keyboard.
+
+**Consequences**: no silent failure; future support needs a navigation adapter, a device matrix, and focus/multi-device arbitration tests.
+
+**Alternatives**: wait for a native 3D input API (none exists and it cannot be tested).

@@ -89,6 +89,8 @@ Requirement: UI-CMP-03, UI-CMP-05.
 
 Declaring a non-feature is part of the compatibility contract: users must not discover it by trial.
 
+**Delivered (2026-11-27, UI-CMP-04 ✅):** decision record [ADR-0013](../../architecture/DECISIONS.md) (3D mice explicitly unsupported); the About dialog always shows "3D mouse: not supported in this version (3Dconnexion and similar devices)" and appends "device detected but unsupported" when the browser has granted WebHID/WebUSB and a 3Dconnexion vendor id (`0x256f`) is visible; detection is best-effort (`shared/inputDevices.ts`, unit-tested for HID/USB/absent/rejected).
+
 ## 6. Network Degradation
 
 | Condition | UI |
