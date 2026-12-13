@@ -105,7 +105,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | 🔀 1/6 (A11Y-06 ✅) |
 | Compatibility (6) | Browser/GPU/DPI matrix | 🔀 1/6 (CMP-02 ✅) |
 | Security (5) | Disclosure, path roots, CSP, consent | 🔀 1/5 (SEC-01 ✅) |
-| Telemetry and support (6) | Event dictionary, diagnostics, help | 🔀 1/6 (TLM-05 ✅) |
+| Telemetry and support (6) | Event dictionary, diagnostics, help | 🔀 2/6 (TLM-05/06 ✅) |
 | Data integrity (final) | Conflict handling, dependencies, snapshots | 📅 |
 | Conformance artifact | ACR/VPAT draft | 📅 |
 | Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |

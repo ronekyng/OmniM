@@ -13,6 +13,8 @@ export type PaletteCommand = {
   shortcut?: string;
   scope?: string;
   disabled?: boolean;
+  /** TELEMETRY §7: context help explaining why a command is disabled. */
+  descriptionKey?: string;
   run: () => void;
 };
 
@@ -59,10 +61,10 @@ export function buildWorkspaceCommands(ctx: {
   });
   return [
     { id: 'file.save', title: 'Save project', shortcut: 'Ctrl/Cmd+S', scope: 'Global', run: ctx.save },
-    { id: 'edit.undo', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', disabled: !ctx.canUndo, run: ctx.undo },
-    { id: 'edit.redo', title: 'Redo', shortcut: 'Ctrl/Cmd+Shift+Z', scope: 'Global', disabled: !ctx.canRedo, run: ctx.redo },
-    { id: 'edit.delete', title: 'Delete selected objects', shortcut: 'Delete', scope: 'Global', disabled: ctx.selectionCount === 0, run: ctx.delete },
-    { id: 'edit.selectAll', title: 'Select all visible objects', shortcut: 'Ctrl/Cmd+A', scope: 'Global', disabled: ctx.visibleCount === 0, run: ctx.selectAll },
+    { id: 'edit.undo', descriptionKey: 'help.command.undo_disabled', title: 'Undo', shortcut: 'Ctrl/Cmd+Z', scope: 'Global', disabled: !ctx.canUndo, run: ctx.undo },
+    { id: 'edit.redo', descriptionKey: 'help.command.redo_disabled', title: 'Redo', shortcut: 'Ctrl/Cmd+Shift+Z', scope: 'Global', disabled: !ctx.canRedo, run: ctx.redo },
+    { id: 'edit.delete', descriptionKey: 'help.command.delete_disabled', title: 'Delete selected objects', shortcut: 'Delete', scope: 'Global', disabled: ctx.selectionCount === 0, run: ctx.delete },
+    { id: 'edit.selectAll', descriptionKey: 'help.command.select_all_disabled', title: 'Select all visible objects', shortcut: 'Ctrl/Cmd+A', scope: 'Global', disabled: ctx.visibleCount === 0, run: ctx.selectAll },
     { id: 'view.fit', title: 'Fit view', shortcut: 'F', scope: 'Viewport', run: () => ctx.viewer.current?.fit() },
     { id: 'view.home', title: 'Home view', shortcut: 'H', scope: 'Viewport', run: () => ctx.viewer.current?.home() },
     { id: 'view.grid', title: 'Toggle grid', shortcut: 'G', scope: 'Viewport', run: ctx.grid.toggle },

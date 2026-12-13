@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **`?` 上下文帮助（UI-TLM-06 ✅）**：左/右停靠、底面板、视口、标题栏加 `data-help` 标记，聚焦时按 `?` 经 `role=status` 播报区域说明（`help.context.*`）；命令面板内 `?` 解释聚焦命令，禁用命令给出原因（撤销/重做/删除/全选），可用命令播报「命令名（作用域）」；输入框内 `?` 不劫持；`e2e/contextHelp.spec.ts` 3 用例；TLM-06 收口 ✅，遥测与支持 2/6。
+
 - **仅限本机声明（UI-SEC-01 ✅）与帮助/关于（UI-TLM-06 🔀）**：服务端 `/api/system`（host/port/loopback/auth/data_dir）与 `/api/changelog`（编译期内嵌 CHANGELOG）；首次启动安全横幅（可关闭并持久），非回环绑定时常驻警告；新设置/关于对话框（标题栏信息按钮 + 命令面板）含安全页（绑定/鉴权/数据目录 + 复制诊断摘要 + 导出）与关于页（版本/构建/服务版本/GPU/许可/发布说明），通用页含主题与语言；`e2e/securityNotice.spec.ts` 4 用例。SEC-01 ✅；TLM-06 🔀（余 `?` 上下文帮助）。
 
 - **诊断包导出（UI-FBK-10 + UI-TLM-05 ✅）**：命令面板 Help 组与 F1 帮助对话框触发，零依赖 STORE 写入器生成 `omnim-diagnostics.zip`（manifest/logs/commands/environment 四文件）；manifest 含应用版本/构建哈希/服务版本/路由表哈希/项目名+单位制；日志 500 行环形缓冲并做 `<root>/…` 路径脱敏；commands 记录最近 100 条注册表执行（id/时间/结果）；environment 含 UA/GPU 能力/语言/主题；不含几何/对象名、不上传。服务端新增 `/api/diagnostics` 与 `ROUTE_TABLE` 同步单测；`e2e/diagnostics.spec.ts` + `diagnostics.test.ts` 覆盖格式与隐私边界。

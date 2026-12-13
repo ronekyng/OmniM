@@ -192,7 +192,7 @@ evidence: "n/a (product requirement)"
 | UI-TLM-03 | 错误事件带码且不含模型内容 | TELEMETRY §4 | 载荷审计 | G3 | 📅 |
 | UI-TLM-04 | 性能分位数 | TELEMETRY §5 | 指标采样 | G3 | 📅 |
 | UI-TLM-05 | 可导出本地诊断且不含几何 | TELEMETRY §6 | 本地诊断导出（同一 `.zip`）不含几何/对象名：`e2e/diagnostics.spec.ts` 断言四文件内容与隐私边界；触发点 = 命令面板 Help 组 + F1 帮助对话框；日志路径经 `sanitizeText` 缩减为 `<root>/…`（单测覆盖 POSIX/Windows 路径）；绝不自动上传（无遥测上报端点） | G3 | ✅ |
-| UI-TLM-06 | 快捷键帮助、上下文帮助、示例、关于 | TELEMETRY §7 | 帮助入口走查 `e2e/securityNotice.spec.ts` + 既有套件：快捷键参考（F1，注册表生成）、示例项目（项目首页）、关于（版本/构建/服务版本/GPU/绑定/鉴权/数据目录/AGPL-3.0）、诊断（导出包 + 复制摘要）、发布说明（`/api/changelog` 内嵌 CHANGELOG，离线无死链）；未完成：面板/禁用命令的 `?` 上下文帮助 → 🔀 | G3 | 🔀 |
+| UI-TLM-06 | 快捷键帮助、上下文帮助、示例、关于 | TELEMETRY §7 | 帮助入口走查 `e2e/contextHelp.spec.ts` + `e2e/securityNotice.spec.ts`：`?` 聚焦于左停靠/右停靠/底面板/视口/标题栏区域时经 `role=status` 播报该区域简短说明（`data-help` 标记 + `help.context.*`），命令面板内 `?` 解释当前聚焦命令——禁用命令给出原因（撤销/重做/删除/全选），可用命令给出「命令名（作用域）」；输入框内 `?` 正常输入不劫持；快捷键参考（F1，注册表生成）、示例项目、关于（版本/构建/服务版本/GPU/绑定/鉴权/数据目录/AGPL-3.0）、诊断导出+复制摘要、发布说明（`/api/changelog` 内嵌 CHANGELOG） | G3 | ✅ |
 
 ## 14. 验证物清单
 

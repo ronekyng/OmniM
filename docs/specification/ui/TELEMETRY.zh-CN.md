@@ -119,6 +119,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-TLM-06。
 
+**已交付（2026-11-27，UI-TLM-06 ✅）：** 设置/关于对话框承载版本、构建哈希、服务版本、GPU、绑定/鉴权/数据目录、AGPL-3.0 与发布说明链接（`/api/changelog` 编译期内嵌 CHANGELOG，离线可用）；快捷键参考（F1，注册表生成）、示例项目与诊断导出/摘要复制就位；`?` 上下文帮助落地——面板/区域用 `data-help` 标记经 `role=status` 播报（左/右停靠、底面板、视口、标题栏），命令面板内 `?` 解释聚焦命令并给禁用原因。证据：`e2e/contextHelp.spec.ts`、`e2e/securityNotice.spec.ts`。
+
 **已交付（2026-11-27，UI-TLM-06 🔀）：** 设置/关于对话框（标题栏信息按钮 + 命令面板 `help.settings`/`help.about`）承载版本、构建哈希、服务版本、GPU、绑定/鉴权/数据目录、AGPL-3.0 许可与发布说明链接（`/api/changelog` 编译期内嵌 CHANGELOG，离线可用）；快捷键参考（F1）、示例项目与诊断导出/复制摘要均已就位。仍未完成：面板与禁用命令的 `?` 上下文帮助。
 
 ## 8. 非目标

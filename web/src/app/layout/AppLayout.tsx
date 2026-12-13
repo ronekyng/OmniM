@@ -198,6 +198,7 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
       {leftPanel && (
         <aside
           className="sidebar"
+          data-help="help.context.left_dock"
           ref={sidebarRef}
           data-left-drawer-open={narrow && leftDrawerOpen ? 'true' : undefined}
         >
@@ -229,11 +230,11 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
       <section className="viewer-panel" data-panel-visible={rightPanelVisible && panelMode === 'docked' ? 'true' : 'false'}>
         {titleBar}
         {toolbar}
-        <div className="viewer-body" data-panel-mode={rightPanelVisible && panelMode === 'docked' ? 'docked' : undefined}>
+        <div className="viewer-body" data-help="help.context.viewport" data-panel-mode={rightPanelVisible && panelMode === 'docked' ? 'docked' : undefined}>
           <div className="viewer-content">
             {children}
             {bottomPanel && (
-              <div className="bottom-panel">
+              <div className="bottom-panel" data-help="help.context.bottom_panel">
                 {bottomPanel}
               </div>
             )}
@@ -255,7 +256,7 @@ export function AppLayout({ toolbar, titleBar, statusBar, leftPanel, rightPanel,
                 }}
                 title="Double-click resets the width"
               />
-              <div className="right-panel" style={{ width: rightWidth }}>{rightPanel}</div>
+              <div className="right-panel" data-help="help.context.right_dock" style={{ width: rightWidth }}>{rightPanel}</div>
             </>
           )}
         </div>

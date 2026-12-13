@@ -86,7 +86,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   };
 
   return (
-    <div className="title-bar">
+    <div className="title-bar" data-help="help.context.title_bar">
       <h1 className="sr-only" data-page-heading>{name}{t('shell.titlebar.workspace_suffix')}</h1>
       <button type="button" className="title-project" title={t('shell.titlebar.back_to_projects')} onClick={() => void openProjects()}>
         {dirty && <span className="dirty-dot" aria-label={t('shell.titlebar.dirty_hint')} />}

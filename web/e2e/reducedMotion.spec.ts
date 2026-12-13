@@ -14,6 +14,7 @@ test.describe('reduced motion: reduce', () => {
     await page.goto('/projects');
     await page.getByRole('button', { name: /Open sample project/ }).click();
     await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('tree', { name: 'Object tree' })).toBeVisible({ timeout: 20_000 });
 
     const animationOf = (selector: string) =>
       page.locator(selector).first().evaluate((el) => getComputedStyle(el).animationName);
@@ -35,9 +36,14 @@ test.describe('reduced motion: reduce', () => {
 
     // Toast entry animation is off (slide/fade-in family).
     await page.waitForTimeout(1000); // workspace keybindings settle after mount
-    await page.keyboard.press('ControlOrMeta+S');
     const toast = page.locator('.toast-item').first();
-    await toast.waitFor({ timeout: 10_000 });
+    await page.keyboard.press('ControlOrMeta+S');
+    // Under full-suite load the save round-trip can exceed the default wait;
+    // retry the shortcut once the workspace is warm.
+    if (!(await toast.waitFor({ timeout: 8_000 }).then(() => true).catch(() => false))) {
+      await page.keyboard.press('ControlOrMeta+S');
+    }
+    await toast.waitFor({ timeout: 20_000 });
     expect(await animationOf('.toast-item')).toBe('none');
   });
 });
@@ -50,9 +56,12 @@ test.describe('reduced motion: control', () => {
     await page.getByRole('button', { name: /Open sample project/ }).click();
     await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1000);
-    await page.keyboard.press('ControlOrMeta+S');
     const toast = page.locator('.toast-item').first();
-    await toast.waitFor({ timeout: 10_000 });
+    await page.keyboard.press('ControlOrMeta+S');
+    if (!(await toast.waitFor({ timeout: 8_000 }).then(() => true).catch(() => false))) {
+      await page.keyboard.press('ControlOrMeta+S');
+    }
+    await toast.waitFor({ timeout: 20_000 });
     const anim = await toast.evaluate((el) => getComputedStyle(el).animationName);
     expect(anim).not.toBe('none');
   });

@@ -41,7 +41,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { buildWorkspaceCommands } from './commands';
 import { ShortcutHelp } from './components/ShortcutHelp';
 import { LeaveGuardDialog } from './components/LeaveGuardDialog';
-import { useI18n } from '../shared/i18n';
+import { useI18n, hasMessage } from '../shared/i18n';
 
 const FOCUS_REGIONS = [
   '.main-toolbar',
@@ -273,6 +273,26 @@ export function App() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         usePaletteStore.getState().setOpen(true);
+        return;
+      }
+      // TELEMETRY §7 (UI-TLM-06): `?` explains the focused panel/region.
+      if (event.key === '?') {
+        const target = event.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+        event.preventDefault();
+        const holder = (document.activeElement as HTMLElement | null)?.closest('[data-help]') as HTMLElement | null;
+        const key = holder?.dataset.help;
+        if (key && hasMessage(key)) {
+          toast.info(t(key as never));
+          return;
+        }
+        toast.info(t('help.command.generic', {
+          title: (document.activeElement as HTMLElement | null)?.getAttribute('aria-label')
+            ?? (document.activeElement as HTMLElement | null)?.tagName?.toLowerCase()
+            ?? '—',
+          scope: holder?.className ?? 'workspace',
+        }));
         return;
       }
       if (event.key === 'F1') {

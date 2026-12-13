@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from './useDialogFocus';
 import { usePaletteStore } from '../store/paletteStore';
+import { t, hasMessage } from '../../shared/i18n';
+import { notify } from '../../shared/toast';
 
 // The command type + registry live in `app/commands.ts` (single source).
 export type { PaletteCommand } from '../commands';
@@ -74,6 +76,21 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
             } else if (event.key === 'Enter') {
               event.preventDefault();
               run(filtered[active]);
+            } else if (event.key === '?') {
+              // TELEMETRY §7: explain the focused command, especially why a
+              // disabled one cannot run.
+              const command = filtered[active];
+              if (command) {
+                event.preventDefault();
+                if (command.disabled && command.descriptionKey && hasMessage(command.descriptionKey)) {
+                  notify.info(t(command.descriptionKey as never));
+                } else {
+                  notify.info(t('help.command.generic', {
+                    title: command.title,
+                    scope: command.scope ?? 'Global',
+                  }));
+                }
+              }
             }
           }}
         />
