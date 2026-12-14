@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **破坏性操作快照（UI-DAT-10 ✅）**：命名快照存于项目旁 `.omnim.snapshots/`（标签/时间/对象数/命令 ID）；替换式导入、>20 对象批量属性更新、特征重建失败自动快照；`GET /api/project/snapshots` 列表、`POST /api/project/snapshots/{id}/restore` 恢复并由 ReplaceProject 记录单条可撤销命令；项目设置列出快照，恢复始终先提供“另存为…”。数据完整性域 ✅ 3/3。
+
 - **打开时依赖报告（UI-DAT-09 ✅）**：`GET /api/project/dependencies` 解析对象 `catalog_ref` 的系列与构件定义，并检查 standalone 外部系列文件；界面分组列出缺失系列/构件定义/外部文件、数量与影响对象数，「定位…」重新加载 `.omnimseries` 并重定向外部引用，「以只读继续」仅隐藏报告；全部可解析时静默；Rust 夹具测试 + e2e 全流程。数据完整性域 🔀 2/3。
 
 - **外部修改检测与只读（UI-DAT-08 ✅）**：服务端 `FileState`（路径/mtime/哈希）与 `/api/project/file-check`；保存前冲突 409 + `OMNI-IO-0008`，save-as 重新跟踪；客户端聚焦/30s 检测 → 只读横幅（重新加载 / 另存为…）+ 保存与命令面板 Save 禁用；删除文件报 missing；Rust mtime 冲突测试 + e2e 全流程。数据完整性域 🔀 1/3。

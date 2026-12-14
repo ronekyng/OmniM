@@ -4336,6 +4336,21 @@ impl Executor {
         Ok(count)
     }
 
+    /// Commit an active transaction as **one** undo step: discard the staged
+    /// per-operation commands and record the whole-project before/after pair.
+    /// Used by a batch update so one undo reverses the entire batch.
+    pub fn commit_as_replace(&mut self, before: Project, after: &Project) -> Result<(), String> {
+        self.transaction_stack
+            .take()
+            .ok_or_else(|| "no active transaction".to_string())?;
+        self.redo_stack.clear();
+        self.push_undo_commands(vec![Command::ReplaceProject {
+            before: Box::new(before),
+            after: Box::new(after.clone()),
+        }]);
+        Ok(())
+    }
+
     /// 回滚当前事务：逆向执行所有暂存命令以恢复状态，然后丢弃。
     pub fn rollback(&mut self, project: &mut Project) -> Result<usize, String> {
         let commands = self

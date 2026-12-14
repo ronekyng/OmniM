@@ -202,6 +202,8 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 3. 恢复快照本身在会话内可撤销，并且总是先提供"另存为"。
 4. 需求：UI-DAT-10。
 
+**已交付（2026-12-14，UI-DAT-10 ✅）：** 命名快照写入项目旁 `.omnim.snapshots/`，记录标签、时间、对象数与命令 ID。替换式导入前自动快照；批量属性更新（`POST /api/objects/properties/batch`，对象 > 20）自动快照并以单步撤销提交；特征重建失败保留重建前快照；删除对象仍由既有撤销隐式覆盖。项目设置对话框列出快照，恢复始终先提供「先另存为…」，恢复本身作为单条撤销记录（`GET /api/project/snapshots`、`POST /api/project/snapshots/{id}/restore`）。证据：`crates/server/tests/snapshots.rs`、`e2e/snapshots.spec.ts`。
+
 ## 8. 服务端契约（最小集）
 
 这些端点是界面**必需**的。new/open/recent/current、save 与 save-as 已实现；自动保存与恢复仍为计划。
@@ -215,6 +217,8 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 | POST | `/api/project/save` | 显式保存 | 已存在；返回路径与时间 |
 | POST | `/api/project/save-as` | 另存到新路径 | 返回新路径；更新会话 |
 | GET | `/api/project/recent` | 最近列表 | 允许根目录下的现有 `.omnim`（最多 20 个） |
+| GET | `/api/project/snapshots` | 命名快照列表 | 只读；项目旁 `.omnim.snapshots/` |
+| POST | `/api/project/snapshots/{id}/restore` | 恢复快照 | 单条撤销；界面先提供另存为 |
 | GET | `/api/project/autosaves` | 恢复快照 | 📅 计划；仅当前项目 |
 | POST | `/api/project/restore` | 恢复快照 | 📅 计划；Body：快照 ID |
 

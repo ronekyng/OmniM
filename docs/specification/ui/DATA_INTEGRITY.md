@@ -204,6 +204,8 @@ Rules:
 3. Restoring a snapshot is itself undoable in-session and always offers "save as" first.
 4. Requirement: UI-DAT-10.
 
+**Delivered (2026-12-14, UI-DAT-10 ✅):** named snapshots are written next to the project in `.omnim.snapshots/`, recording label, time, object count and command ID. Replace imports snapshot first; a batch property update (`POST /api/objects/properties/batch`, more than 20 objects) snapshots and commits as one undo step; a failed feature rebuild keeps the pre-rebuild snapshot; object deletion remains covered by the existing implicit undo. Project settings lists snapshots, restore always offers “Save as first…”, and the restore itself is one undo entry (`GET /api/project/snapshots`, `POST /api/project/snapshots/{id}/restore`). Evidence: `crates/server/tests/snapshots.rs`, `e2e/snapshots.spec.ts`.
+
 ## 8. Server Contract (minimal)
 
 These endpoints are **required** by the UI. New/open/recent/current, save and save-as are implemented; autosave and recovery remain planned.
@@ -217,6 +219,8 @@ These endpoints are **required** by the UI. New/open/recent/current, save and sa
 | POST | `/api/project/save` | Explicit save | Existing; returns path and timestamp |
 | POST | `/api/project/save-as` | Save to a new path | Returns new path; updates session |
 | GET | `/api/project/recent` | Recent list | Existing `.omnim` files in the allowed root (max 20) |
+| GET | `/api/project/snapshots` | Named snapshot list | Read-only; `.omnim.snapshots/` next to the project |
+| POST | `/api/project/snapshots/{id}/restore` | Restore snapshot | One undo entry; UI offers save-as first |
 | GET | `/api/project/autosaves` | Recovery snapshots | 📅 planned; for the current project only |
 | POST | `/api/project/restore` | Restore a snapshot | 📅 planned; body: snapshot id |
 

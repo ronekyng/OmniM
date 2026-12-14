@@ -1,4 +1,4 @@
-import type { GridLine, ComponentDef, ComponentResponse, ExecutionResult, FeatureItem, FeatureResponse, GenRuleRequest, ImportIfcResponse, MeshResponse, OmniObject, LoadSeriesResponse, SelectResult, Series, Sketch, SketchResponse, StatsResponse, TreeNode, UndoRedoResponse, UndoStatusResponse, UpdatePropertiesRequest, UpdateObjectRequest, AmirTranslateRequest, AmirTranslateResponse, AmirChatRequest, AmirChatResponse, AmirDescribeRequest, AmirDescribeResponse, AmirExplainRequest, AmirExplainResponse, InstantiateResponse, PreviewRequest, CatalogPreviewMesh, ExportCatalogResponse, ImportCatalogResponse, SaveSeriesResponse, Material, ObjectPropertyDef, Measurement, MeasurementPoint, ProjectSummary, CurrentProject, CreateAssemblyRequest, CreateAssemblyResponse, BomResponse, JointItem, OpeningsScheduleRow, ProjectMeta, DependencyReport } from './types';
+import type { GridLine, ComponentDef, ComponentResponse, ExecutionResult, FeatureItem, FeatureResponse, GenRuleRequest, ImportIfcResponse, MeshResponse, OmniObject, LoadSeriesResponse, SelectResult, Series, Sketch, SketchResponse, StatsResponse, TreeNode, UndoRedoResponse, UndoStatusResponse, UpdatePropertiesRequest, UpdateObjectRequest, AmirTranslateRequest, AmirTranslateResponse, AmirChatRequest, AmirChatResponse, AmirDescribeRequest, AmirDescribeResponse, AmirExplainRequest, AmirExplainResponse, InstantiateResponse, PreviewRequest, CatalogPreviewMesh, ExportCatalogResponse, ImportCatalogResponse, SaveSeriesResponse, Material, ObjectPropertyDef, Measurement, MeasurementPoint, ProjectSummary, CurrentProject, CreateAssemblyRequest, CreateAssemblyResponse, BomResponse, JointItem, OpeningsScheduleRow, ProjectMeta, DependencyReport, SnapshotMeta } from './types';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
@@ -48,6 +48,12 @@ export const api = {
   fileCheck: () => request<{ tracked: boolean; changed: boolean; missing: boolean; hash_changed: boolean }>('/api/project/file-check'),
   /** DATA_INTEGRITY §2.4 (UI-DAT-09): opening-time dependency report. */
   projectDependencies: () => request<DependencyReport>('/api/project/dependencies'),
+  /** DATA_INTEGRITY §7 (UI-DAT-10): named destructive-operation snapshots. */
+  listSnapshots: () => request<SnapshotMeta[]>('/api/project/snapshots'),
+  restoreSnapshot: (id: string) => request<{ success: boolean; snapshot: string; object_count: number }>(
+    `/api/project/snapshots/${encodeURIComponent(id)}/restore`,
+    { method: 'POST' },
+  ),
   saveProjectAs: (path: string) => request<{ success: boolean; saved: string }>('/api/project/save-as', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

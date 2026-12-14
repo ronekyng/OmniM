@@ -122,7 +122,7 @@ evidence: "n/a (product requirement)"
 | UI-DAT-07 | 项目元信息可编辑并持久化 | DATA_INTEGRITY §2.3 | 重开断言 · `/api/project/meta` PUT/GET + 标题栏「项目设置」对话框；重命名文件事务；`e2e/meta.spec.ts` | G2 | ✅ |
 | UI-DAT-08 | 外部修改检测与只读 | DATA_INTEGRITY §6 | mtime 冲突测试 `crates/server/tests/projects.rs::external_modification_is_detected_and_save_is_refused`：保存后记录路径/mtime/内容哈希；检测以「磁盘字节 vs 内存序列化」为准（服务端自动落盘，mtime 变化本身不算冲突）；外部追加字节 → `/api/project/file-check` 报 changed，`POST /api/project/save` 返回 409 + `OMNI-IO-0008`，save-as 成功并重新跟踪；e2e `externalChange.spec.ts`：聚焦触发检测 → 只读横幅/保存禁用/命令面板 Save 禁用 → 重新加载恢复 → 另存为对话框；文件删除时报 missing（仅另存为） | G3 | ✅ |
 | UI-DAT-09 | 打开时缺失依赖报告 | DATA_INTEGRITY §2.4 | 服务端 `GET /api/project/dependencies` 比对对象 `catalog_ref` 的系列/构件定义是否可解析，并检查 standalone 外部系列文件是否存在；夹具测试 `crates/server/tests/dependencies.rs`（缺失系列/定义/外部文件 → 逐项计数与影响对象数；`/api/series/load` 定位重链后报告清零且外部引用路径改为新文件；无依赖项目静默）；e2e `dependencies.spec.ts`：打开即横幅 → 定位重链 → 剩余定义告警 → “以只读继续”隐藏；正常项目无横幅 | G3 | ✅ |
-| UI-DAT-10 | 破坏性操作快照 | DATA_INTEGRITY §7 | 快照恢复测试 | G3 | 📅 |
+| UI-DAT-10 | 破坏性操作快照 | DATA_INTEGRITY §7 | 快照存储于项目旁 `.omnim.snapshots/`（标签/时间/对象数/命令 ID）；替换式导入前自动快照；`POST /api/objects/properties/batch` 在对象 > 20 时自动快照并以单步撤销提交；特征重建失败时保留重建前快照；`GET /api/project/snapshots` 列表、`POST /api/project/snapshots/{id}/restore` 恢复并作为单条撤销记录，项目设置对话框列出快照并提供“先另存为…”与恢复；测试 `crates/server/tests/snapshots.rs`（替换导入快照、恢复替换会话且可撤销、>20 批量快照与单步撤销、≤20 不快照），e2e `snapshots.spec.ts`（设置列表 → 恢复对话框先提供另存为 → 恢复 → 撤销） | G3 | ✅ |
 
 ## 8. 登记：A11Y — 可访问性
 

@@ -4982,3 +4982,29 @@ textarea:focus-visible,
   cursor: pointer;
   white-space: nowrap;
 }
+
+/* DATA_INTEGRITY §7 (UI-DAT-10): project-settings snapshot list. */
+.meta-snapshots {
+  margin-top: var(--sp-4);
+  border-top: 1px solid var(--border-light);
+  padding-top: var(--sp-4);
+}
+.meta-snapshots h3 { font-size: var(--fs-md); margin-bottom: var(--sp-2); }
+.meta-snapshots ul { margin: 0; padding-inline-start: var(--sp-6); }
+.meta-snapshots li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-block: var(--sp-1);
+}
+.meta-snapshots code { font-size: var(--fs-xs); color: var(--text-muted); }
+.meta-snapshots button {
+  background: var(--button-fill);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: var(--sp-1) var(--sp-4);
+  cursor: pointer;
+  white-space: nowrap;
+}

@@ -737,6 +737,15 @@ export type BomResponse = {
   totals: { row_count: number; total_volume_m3: number };
 };
 
+/** DATA_INTEGRITY §7 (UI-DAT-10): named snapshot metadata. */
+export type SnapshotMeta = {
+  id: string;
+  label: string;
+  created_at: number;
+  object_count: number;
+  command_id: string;
+};
+
 export type CurrentProject = {
   open: boolean;
   name: string;

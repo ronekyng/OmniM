@@ -15,6 +15,7 @@ use std::{
     sync::Arc,
 };
 use tokio::sync::RwLock;
+use uuid::Uuid;
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 use axum::http::{header, HeaderValue};
@@ -197,6 +198,7 @@ pub const ROUTE_TABLE: &[&str] = &[
     "/api/objects/{id}/material",
     "/api/objects/{id}/parent",
     "/api/objects/{id}/prop",
+    "/api/objects/properties/batch",
     "/api/objects/{id}/properties",
     "/api/objects/{id}/transform",
     "/api/omcom",
@@ -210,6 +212,8 @@ pub const ROUTE_TABLE: &[&str] = &[
     "/api/project/recent",
     "/api/project/save",
     "/api/project/save-as",
+    "/api/project/snapshots",
+    "/api/project/snapshots/{id}/restore",
     "/api/redo",
     "/api/schedules/openings",
     "/api/series",
@@ -299,6 +303,15 @@ fn build_router(state: SharedState) -> Router {
         .route("/api/project/meta", get(get_project_meta).put(update_project_meta))
         .route("/api/project/dependencies", get(project_dependencies))
         .route("/api/project/file-check", get(check_project_file))
+        // DATA_INTEGRITY §7 (UI-DAT-10): named snapshots for destructive ops.
+        .route(
+            "/api/project/snapshots",
+            get(list_snapshots),
+        )
+        .route(
+            "/api/project/snapshots/{id}/restore",
+            post(restore_snapshot),
+        )
         .route("/api/project/new", post(new_project))
         .route("/api/project/open", post(open_project))
         .route("/api/tree", get(get_tree))
@@ -316,6 +329,10 @@ fn build_router(state: SharedState) -> Router {
         )
         .route("/api/objects/{id}/bom", get(object_bom))
         .route("/api/objects/{id}/properties", put(update_properties))
+        .route(
+            "/api/objects/properties/batch",
+            post(batch_update_properties),
+        )
         .route("/api/objects/{id}/transform", put(transform_object))
         .route("/api/objects/{id}/parent", put(set_parent))
         .route("/api/objects/{from}/connect/{to}", post(connect))
@@ -659,6 +676,196 @@ async fn project_dependencies(State(state): State<SharedState>) -> Json<Dependen
         missing_external_files,
         affected_objects: affected.len(),
     })
+}
+
+// ============================================================
+// DATA_INTEGRITY §7 (UI-DAT-10): named snapshots for destructive ops
+// ============================================================
+
+#[derive(Serialize, Clone)]
+struct SnapshotMeta {
+    id: String,
+    label: String,
+    created_at: u64,
+    object_count: usize,
+    command_id: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotRecord {
+    id: String,
+    label: String,
+    created_at: u64,
+    object_count: usize,
+    command_id: String,
+    project: Project,
+}
+
+fn unix_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Snapshots live next to the project file (`<project dir>/.omnim.snapshots/`).
+async fn snapshots_dir(state: &AppState) -> Option<PathBuf> {
+    let path = state.save_path.read().await.clone()?;
+    let parent = FsPath::new(&path).parent()?;
+    let parent = if parent.as_os_str().is_empty() {
+        FsPath::new(".")
+    } else {
+        parent
+    };
+    Some(parent.join(".omnim.snapshots"))
+}
+
+/// Write a named snapshot before a destructive operation. A no-op when the
+/// session has no project path (ephemeral mode). Returns the snapshot id.
+async fn write_snapshot(
+    state: &AppState,
+    project: &Project,
+    label: &str,
+    command_id: &str,
+) -> Option<String> {
+    let dir = snapshots_dir(state).await?;
+    if std::fs::create_dir_all(&dir).is_err() {
+        return None;
+    }
+    let record = SnapshotRecord {
+        id: Uuid::new_v4().to_string(),
+        label: label.to_string(),
+        created_at: unix_secs(),
+        object_count: project.objects.len(),
+        command_id: command_id.to_string(),
+        project: project.clone(),
+    };
+    let path = dir.join(format!("{}.json", record.id));
+    let json = serde_json::to_string_pretty(&record).ok()?;
+    if std::fs::write(&path, json).is_err() {
+        return None;
+    }
+    Some(record.id)
+}
+
+fn read_snapshot(dir: &FsPath, id: &str) -> Option<SnapshotRecord> {
+    // Defence in depth: only UUID-shaped ids can name a snapshot file.
+    Uuid::parse_str(id).ok()?;
+    let content = std::fs::read_to_string(dir.join(format!("{id}.json"))).ok()?;
+    serde_json::from_str(&content).ok()
+}
+
+/// GET /api/project/snapshots — named snapshots, newest first.
+async fn list_snapshots(State(state): State<SharedState>) -> Json<Vec<SnapshotMeta>> {
+    let Some(dir) = snapshots_dir(&state).await else {
+        return Json(Vec::new());
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Json(Vec::new());
+    };
+    let mut metas: Vec<SnapshotMeta> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                return None;
+            }
+            let content = std::fs::read_to_string(&path).ok()?;
+            let record: SnapshotRecord = serde_json::from_str(&content).ok()?;
+            Some(SnapshotMeta {
+                id: record.id,
+                label: record.label,
+                created_at: record.created_at,
+                object_count: record.object_count,
+                command_id: record.command_id,
+            })
+        })
+        .collect();
+    metas.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    Json(metas)
+}
+
+/// POST /api/project/snapshots/{id}/restore — replace the session with the
+/// snapshot. The replacement is recorded as one undo step, so it is undoable
+/// for the rest of the session (DATA_INTEGRITY §7).
+async fn restore_snapshot(
+    State(state): State<SharedState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    let dir = snapshots_dir(&state)
+        .await
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, "persistence is disabled".into()))?;
+    let record = read_snapshot(&dir, &id)
+        .ok_or_else(|| (StatusCode::NOT_FOUND, format!("snapshot '{id}' not found")))?;
+
+    let mut p = state.project.write().await;
+    let before = p.clone();
+    *p = record.project;
+    {
+        let mut exe = state.executor.write().await;
+        exe.record_project_replace(before, &p);
+    }
+    let save_path = state.save_path.read().await.clone();
+    mutation::persist(&save_path, &p);
+    drop(p);
+    refresh_file_state(&state).await;
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "snapshot": id,
+        "object_count": record.object_count,
+    })))
+}
+
+#[derive(Deserialize)]
+struct BatchPropertiesRequest {
+    ids: Vec<String>,
+    properties: HashMap<String, String>,
+}
+
+/// POST /api/objects/properties/batch — apply the same property values to a
+/// selection as one undo step. DATA_INTEGRITY §7: a batch touching more than
+/// 20 objects takes a named snapshot first.
+async fn batch_update_properties(
+    State(state): State<SharedState>,
+    Json(req): Json<BatchPropertiesRequest>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if req.ids.is_empty() {
+        return Err(ApiError::bad_request("ids must not be empty"));
+    }
+    if req.properties.is_empty() {
+        return Err(ApiError::bad_request("properties must not be empty"));
+    }
+    let mut p = state.project.write().await;
+    for id in &req.ids {
+        if !p.objects.contains(id) {
+            return Err(ApiError::not_found(format!("object '{id}' not found")));
+        }
+    }
+    if req.ids.len() > 20 {
+        write_snapshot(&state, &p, "Batch property update", "BATCH_SET_PROPERTY").await;
+    }
+    let mut ops = Vec::with_capacity(req.ids.len() * req.properties.len());
+    for id in &req.ids {
+        for (name, value) in &req.properties {
+            ops.push(mutation::op_set_property(id, name, value));
+        }
+    }
+    let save_path = state.save_path.read().await.clone();
+    let before = p.clone();
+    let mut exe = state.executor.write().await;
+    exe.begin_transaction().map_err(ApiError::internal)?;
+    let result = mutation::apply_locked(&save_path, &mut exe, c::Action::SetProperty, ops, &mut p);
+    if result.success {
+        // One undo step for the whole batch.
+        exe.commit_as_replace(before, &p)
+            .map_err(ApiError::internal)?;
+    } else {
+        let _ = exe.rollback(&mut p);
+    }
+    drop(exe);
+    drop(p);
+    mutation::require_success(result)?;
+    Ok(Json(serde_json::json!({ "updated": req.ids.len() })))
 }
 
 async fn save_project(
@@ -6286,6 +6493,9 @@ async fn import_ifc(
             // write, then record the before/after pair on the undo stack.
             let before = p.clone();
             if mode == "replace" {
+                // UI-DAT-10: replacing the project is destructive — snapshot
+                // the pre-import state as a named recovery point.
+                write_snapshot(&state, &before, "Replace import", "IFC_REPLACE").await;
                 *p = imported_proj;
             } else {
                 for obj in imported_proj.objects.list() {
@@ -6929,13 +7139,38 @@ async fn rebuild_component_handler(
     Path(id): Path<String>,
     State(state): State<SharedState>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
+    // UI-DAT-10: a failed rebuild leaves the previous geometry in place; keep
+    // the pre-rebuild project as a named snapshot so the recovery point is
+    // explicit in project settings.
+    let before = state.project.read().await.clone();
     let op = mutation::op(c::operation::Op::RebuildFeatures(
         c::RebuildFeaturesOperation {
             component_id: id.clone(),
             feature_id: None,
         },
     ));
-    let result = mutation::apply(&state, c::Action::RebuildFeatures, vec![op]).await?;
+    let result = match mutation::apply(&state, c::Action::RebuildFeatures, vec![op]).await {
+        Ok(result) => result,
+        Err(e) => {
+            write_snapshot(
+                &state,
+                &before,
+                "Feature rebuild failure",
+                "REBUILD_FEATURES",
+            )
+            .await;
+            return Err(e);
+        }
+    };
+    if !result.success {
+        write_snapshot(
+            &state,
+            &before,
+            "Feature rebuild failure",
+            "REBUILD_FEATURES",
+        )
+        .await;
+    }
     mutation::require_success(result)?;
     Ok(Json(serde_json::json!({"success": true})))
 }

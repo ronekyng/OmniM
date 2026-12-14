@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Destructive-operation snapshots (UI-DAT-10 ✅)**: named snapshots stored next to the project in `.omnim.snapshots/` (label/time/object count/command ID); replace imports, >20-object property batches and failed feature rebuilds snapshot automatically; `GET /api/project/snapshots` lists them and `POST /api/project/snapshots/{id}/restore` restores as one undoable ReplaceProject; project settings lists snapshots and restore always offers Save-as first. Data-integrity domain ✅ 3/3.
+
 - **Dependency report at open (UI-DAT-09 ✅)**: `GET /api/project/dependencies` resolves each object's `catalog_ref` series/component definition and checks standalone external series files; the UI groups missing series/definitions/files with counts and affected objects, “Locate…” reloads a `.omnimseries` and retargets the external ref, and “Continue read-only” only dismisses the report; a fully resolved project is silent; Rust fixture tests plus the full e2e flow. Data-integrity domain 🔀 2/3.
 
 - **External modification detection and read-only mode (UI-DAT-08 ✅)**: server `FileState` (path/mtime/hash) with `/api/project/file-check`; a pre-save conflict returns 409 + `OMNI-IO-0008`, and save-as re-tracks the new file; the client checks on focus/every 30 s → read-only banner (Reload / Save as…) with Save and the palette Save command disabled; a deleted file reports missing; a Rust mtime-conflict test plus the full e2e flow. Data-integrity domain 🔀 1/3.

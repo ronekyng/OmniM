@@ -48,6 +48,11 @@ EXECUTOR_LOCK_ALLOWED = {
     # OUTSIDE the object undo model (like new/open_project); the handler does
     # one write-new-then-delete-old file transaction, not an object mutation.
     "update_project_meta": "project metadata edit (rename/description/author/units); not object state",
+    # DATA_INTEGRITY §7 (UI-DAT-10): whole-project snapshot restore and the
+    # >20-object batch property update both hold the project lock while
+    # delegating the actual mutation to the Executor (transaction / replace).
+    "restore_snapshot": "replaces the session project from a snapshot and records one undo step",
+    "batch_update_properties": "applies one property batch inside an Executor transaction (single undo step)",
 }
 
 DIRECT_WRITE_ALLOWED = READ_ONLY_ALLOWED | EXECUTOR_LOCK_ALLOWED
