@@ -24,6 +24,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **G3 closure sprint (DS-05/10, A11Y-08, CMP-01, SEC-02, PRF-08 ✅; G3 33/34)**:
+  - **DS-05**: 30 `--state-<role>-<state>` six-state tokens + doc matrix + unit test; **DS-10**: 27-component eight-state inventory, `ui.css` primitives, contract registry and unit test.
+  - **A11Y-08**: dedicated polite/assertive live regions, event coalescing and 2 s progress throttle, wired for create/select/save success+failure; unit + e2e.
+  - **CMP-01**: `npm run test:matrix` passes on Chromium 156 / Firefox 157 / WebKit 27.2, 3/3; CI adds a matrix job.
+  - **SEC-02**: `OMNIM_ROLE=viewer|modeler|admin` server middleware enforces the capability matrix (403 `OMNI-AUTH-0001`) + command registry `requiredRole` hidden before render + shortcuts ignored; Rust/unit/e2e.
+  - **PRF-08**: baseline committed and ±10% regression gate active (p95 within budgets); fixed the ThreeViewer resize echo loop (idle busy=0) and immediate properties-panel frame + skeleton (p95 56.2 ms); PRF-05 soak harness delivered and smoke-tested (8 h run pending).
+
 - **Full 4 px spacing migration (UI-DS-07 ✅)**: all 242 off-grid spacing values (6/10/14/18/20/28 px across 205 declarations in `styles.css`) moved onto the 4 px scale (rounded down); tokens converged to `--space-1..6` (4/8/12/16/24/32) and 74 `var(--sp-*)` references were remapped; scan spacing_off_grid 242→0 with `--baseline` set to 0, while radius/shadow remain 0 off-scale.
 - **i18n key-naming cleanup (UI-I18N-06 ✅)**: all 247 legacy-prefixed keys (17 prefixes) mechanically renamed into contract areas (panel/left/crumb/storey/grid/toolbar/viewer/nav/domain→shell.*, quick/layer/assy/pick→create.*, mat→lib.mat, avail→catalog.avail, feature→props.feature, catp→catalog.catp); 3 unused keys removed (unused=0); `check_i18n_keys.py` now makes off-area names a hard gate, with 0 missing/parity/naming violations; CODE_DEVIATIONS §7.14 closed. G3 27/34, remaining items are external/review dependencies.
 

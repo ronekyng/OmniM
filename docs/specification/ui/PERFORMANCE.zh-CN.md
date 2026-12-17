@@ -115,6 +115,8 @@ evidence: "n/a (design contract)"
 
 测量：Chromium 堆快照，每 60 秒采样 `performance.memory`。需求：UI-PRF-05。
 
+**部分交付（2026-12-17，UI-PRF-05 🔀）：** 浸泡夹具 `web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`）默认 8 小时 / 60 秒采样，断言基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%，并做 250 次 undo/redo（500 操作）几何抖动有界检查；4 秒/1 秒采样 4 点加速冒烟通过（45.2MB，0% 增长，churn 有界）。真实 8 小时整轮运行待执行。
+
 ## 6. 包体
 
 | 资源 | 预算 |
@@ -157,6 +159,8 @@ evidence: "n/a (design contract)"
 
 **例外流程：** 超出容差的回归需要在 PR 中写明理由，并建一个带责任人与日期的后续 issue。
 
+
+**已交付（2026-12-17，UI-PRF-08 ✅）：** `web/tests/perf/baseline.json` 已提交（当前软件 WebGL 环境 5 次实测 p95：fcp 496ms / shell 1460ms / palette 12.4ms / props 119.2ms / reopen 1062ms），`scripts/perf_percentiles.py` 输出 `regression gate: ok (p95 within +10% of baseline)`，CI perf job 在任一 p95 增长超 +10% 时失败。硬件参考机 B9 帧率复测仍跟踪于 UI-PRF-03。
 ## 9. 测量工具
 
 | 层次 | 工具 |

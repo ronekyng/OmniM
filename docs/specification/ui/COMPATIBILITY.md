@@ -35,6 +35,8 @@ Rules:
 
 Requirement: UI-CMP-01.
 
+**Delivered (2026-12-17, UI-CMP-01 ✅):** full three-engine matrix — `playwright.matrix.config.ts` + `npm run test:matrix` run the core journey on Chromium 156, Firefox 157 and WebKit 27.2 (project home → sample → 3D viewport or WebGL2 block screen → tree select → command palette → theme toggle persists, no pageerror), 3/3 with screenshot artifacts; CI adds a `matrix` job (`workflow_dispatch` and `release/*` triggers; the primary Chromium suite still runs on every PR).
+
 ## 3. WebGL Capability
 
 | Check | Action when missing |

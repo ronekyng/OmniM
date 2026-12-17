@@ -27,6 +27,7 @@ const ThreeViewer = lazy(() =>
 );
 import { ViewCube3D } from './components/ViewCube3D';
 import { ToastContainer } from './components/ToastContainer';
+import { LiveAnnouncer } from './components/LiveAnnouncer';
 import { IcoMove, IcoRotate, IcoShaded, IcoWireframe, IcoHiddenLine, IcoRealistic, IcoSection, IcoFit, IcoHome, IcoGrid, IcoLocal, IcoOrtho, IcoMeasureDist, IcoMeasureAngle, IcoMeasureArea, IcoXray, IcoSnap } from './components/Icons';
 import { useToastApi } from '../shared/toast';
 const ComponentEditorPage = lazy(() => import('../sketch/ComponentEditorPage').then((m) => ({ default: m.ComponentEditorPage })));
@@ -41,7 +42,9 @@ import { ThreeViewerContext } from './context/ThreeViewerContext';
 import type { ReactNode } from 'react';
 import { applyTheme } from '../shared/theme';
 import { CommandPalette } from './components/CommandPalette';
-import { buildWorkspaceCommands } from './commands';
+import { buildWorkspaceCommands, filterCommandsForRole } from './commands';
+import { roleAllows, useRole } from '../shared/role';
+import { announce } from '../shared/announcer';
 import { ShortcutHelp } from './components/ShortcutHelp';
 import { LeaveGuardDialog } from './components/LeaveGuardDialog';
 import { useI18n, hasMessage } from '../shared/i18n';
@@ -299,6 +302,12 @@ export function App() {
     });
   }, [location.pathname]);
 
+  const role = useRole((s) => s.role);
+  const loadRole = useRole((s) => s.loadRole);
+  useEffect(() => {
+    void loadRole();
+  }, [loadRole]);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -347,23 +356,32 @@ export function App() {
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
+        if (!roleAllows(role, 'modeler')) return;
         if (event.shiftKey) void redoCommand();
         else void undoCommand();
         return;
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
         event.preventDefault();
+        if (!roleAllows(role, 'modeler')) return;
         void redoCommand();
         return;
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
+        if (!roleAllows(role, 'modeler')) return;
         void saveProject();
         return;
       }
       switch (event.key.toLowerCase()) {
-        case 'w': setTransformMode((prev) => prev === 'translate' ? null : 'translate'); break;
-        case 'e': setTransformMode((prev) => prev === 'rotate' ? null : 'rotate'); break;
+        case 'w':
+          if (!roleAllows(role, 'modeler')) return;
+          setTransformMode((prev) => prev === 'translate' ? null : 'translate');
+          break;
+        case 'e':
+          if (!roleAllows(role, 'modeler')) return;
+          setTransformMode((prev) => prev === 'rotate' ? null : 'rotate');
+          break;
         case 'f': viewerRef.current?.fit(); break;
         case 'h': viewerRef.current?.home(); break;
         case 'g':
@@ -380,6 +398,7 @@ export function App() {
           break;
         case 'delete':
         case 'backspace':
+          if (!roleAllows(role, 'modeler')) return;
           // While picking, backspace is an undo of the last picked point,
           // not a delete of scene objects.
           if (event.key.toLowerCase() === 'backspace' && creationPhase === 'picking') {
@@ -408,7 +427,7 @@ export function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIds, transformSpace, creationPhase, creationPoints, creationForm]);
+  }, [selectedIds, transformSpace, creationPhase, creationPoints, creationForm, role]);
 
   const transformRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -499,7 +518,7 @@ export function App() {
         });
     },
   });
-
+  const visibleCommands = filterCommandsForRole(commands, role);
 
   if (serviceDown) {
     // COMPATIBILITY §6: blocking screen when the local service is unreachable
@@ -641,6 +660,7 @@ export function App() {
         </ThreeViewerContext.Provider>
       } />
     </Routes>
+    <LiveAnnouncer />
     <ToastContainer />
     <SecurityBanner />
     <ExternalChangeBanner />
@@ -664,8 +684,8 @@ export function App() {
       onDiscard={leaveDiscard}
       onCancel={() => { if (!leaveBusy) setLeaveTarget(null); }}
     />
-    <CommandPalette commands={commands} />
-    <ShortcutHelp open={helpOpen} commands={commands} onClose={() => setHelpOpen(false)} />
+    <CommandPalette commands={visibleCommands} />
+    <ShortcutHelp open={helpOpen} commands={visibleCommands} onClose={() => setHelpOpen(false)} />
     </ErrorBoundary>
   );
 }

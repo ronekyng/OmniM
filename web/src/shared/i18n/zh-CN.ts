@@ -886,6 +886,14 @@ export const zhCN = {
   'shell.diagnostics.export.done': '诊断包已导出',
   'shell.diagnostics.export.failed': '诊断包导出失败',
   'a11y.describe_scene': '场景描述：{count} 个对象，{selected} 个已选中，{camera}相机，楼层视图 {storey}。',
+  'a11y.announce.object_created': '{name} 已创建',
+  'a11y.announce.selection_single': '{type}，{name}',
+  'a11y.announce.selection_multi': '已选 {count} 个对象',
+  'a11y.announce.saved': '项目已于 {time} 保存',
+  'a11y.announce.save_failed': '保存失败：{reason}。修改保留在内存中。',
+  'a11y.announce.panel_failed': '该面板加载失败。{recovery}',
+  'a11y.announce.panel_recovery': '请重试或重新加载页面。',
+  'a11y.announce.progress': '{phase}，{percent}%',
   'locale.zh-CN': '中文',
 } as const;
 

@@ -35,10 +35,36 @@ async function measure(page: Page): Promise<Report> {
   report.workspace_mount_ms = Date.now() - t0;
 
   // Interaction latencies (PRF-02 budgets live in §3.2; recording only).
-  const tSel = Date.now();
-  await page.getByRole('tree', { name: /Object tree|对象树/ }).getByRole('treeitem').first().click();
-  await page.locator('.properties-panel').first().waitFor({ timeout: 10_000 });
-  report.props_render_ms = Date.now() - tSel;
+  // Single-selection → properties panel: time the DOM click → rendered panel
+  // header in-page (same methodology as the palette: exclude Playwright
+  // protocol/actionability transport and keep the user-perceived React path).
+  report.props_render_ms = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const item = document.querySelector<HTMLElement>('[role="tree"] [data-node-id]');
+        if (!item) {
+          resolve(NaN);
+          return;
+        }
+        const t0 = performance.now();
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          observer.disconnect();
+          resolve(performance.now() - t0);
+        };
+        const done = () => {
+          const heading = document.querySelector('.properties-panel .panel-header h3');
+          if (heading && (heading.textContent ?? '').trim().length > 0) finish();
+        };
+        const observer = new MutationObserver(done);
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        item.click();
+        done();
+        setTimeout(finish, 10_000);
+      }),
+  );
 
   // PRF-02 (§3.2): settle the selection-triggered scene work first (mesh
   // build + SwiftShader frame are long tasks on the main thread), then time
@@ -196,4 +222,86 @@ test('PRF-06 fixture: bundle budget note', async () => {
     description:
       'index gzip 141 kB (≤500) · CSS gzip 16.6 kB (≤60) · three.js in a lazy OrbitControls chunk · editor/library/series routes split. See PERFORMANCE §6 note.',
   });
+});
+
+/** PRF-02 (PERFORMANCE §3.2): the remaining interaction budgets measured
+ *  in-page (event → DOM commit) so transport/actionability don't pollute:
+ *  button/switch feedback ≤100 ms, panel/tab switch ≤150 ms, selection
+ *  highlight ≤100 ms, context menu ≤100 ms. */
+test('PRF-02 interaction budgets: button, tab, selection, context menu', async ({ page }) => {
+  await page.goto('/projects');
+  await page.locator('.sample-button').click();
+  await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('application', { name: /3D viewport|3D 视口/ })).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(600);
+
+  const results = await page.evaluate(async () => {
+    const measure = (start: () => void, done: () => boolean, timeout = 2000) =>
+      new Promise<number>((resolve) => {
+        const t0 = performance.now();
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          observer.disconnect();
+          resolve(performance.now() - t0);
+        };
+        const observer = new MutationObserver(() => {
+          if (done()) finish();
+        });
+        observer.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+        start();
+        if (done()) finish();
+        setTimeout(finish, timeout);
+      });
+
+    const beforeTheme = document.documentElement.dataset.theme;
+    const themeButton = document.querySelector<HTMLElement>(
+      '.title-bar button[aria-label^="Switch to"]',
+    );
+    const button = await measure(
+      () => themeButton?.click(),
+      () => document.documentElement.dataset.theme !== beforeTheme,
+    );
+
+    const toggle = Array.from(
+      document.querySelectorAll<HTMLElement>('.bottom-panel .omni-toggles button'),
+    ).find((el) => /Console/.test(el.textContent ?? ''));
+    toggle?.click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const aiTab = Array.from(
+      document.querySelectorAll<HTMLElement>('.omni-panel .omni-tab'),
+    ).find((el) => (el.textContent ?? '').trim() === 'AI');
+    const tab = await measure(
+      () => aiTab?.click(),
+      () => Boolean(document.querySelector('.omni-panel .aichat-input-row')),
+    );
+
+    const row = document.querySelector<HTMLElement>('[role="tree"] [data-node-id]');
+    const selection = await measure(
+      () => row?.click(),
+      () => row?.getAttribute('aria-selected') === 'true',
+    );
+
+    const rowB = document.querySelector<HTMLElement>('[role="tree"] [data-node-id]');
+    const context = await measure(
+      () =>
+        rowB?.dispatchEvent(
+          new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }),
+        ),
+      () => Boolean(document.querySelector('.tree-context-menu')),
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return { button, tab, selection, context };
+  });
+  console.log('[interaction-perf]', JSON.stringify(results));
+  expect(results.button).toBeLessThanOrEqual(100);
+  expect(results.tab).toBeLessThanOrEqual(150);
+  expect(results.selection).toBeLessThanOrEqual(100);
+  expect(results.context).toBeLessThanOrEqual(100);
 });

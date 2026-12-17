@@ -122,6 +122,8 @@ Requirement: UI-PRF-03.
 
 Measurement: Chromium heap snapshot plus `performance.memory` sampling every 60 s. Requirement: UI-PRF-05.
 
+**Partially delivered (2026-12-17, UI-PRF-05 🔀):** soak harness `web/e2e/soak.spec.ts` (`SOAK=1 npm run test:soak`) defaults to 8 h / 60 s samples and asserts baseline ≤350 MB, peak ≤800 MB, 8 h growth ≤10%, plus bounded 500-operation undo/redo geometry churn; a 4 s / 1 s accelerated smoke run passed (45.2 MB, 0% growth, bounded churn). The real 8-hour run is pending.
+
 ## 6. Bundle
 
 | Asset | Budget |

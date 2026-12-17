@@ -157,11 +157,15 @@ Every interactive role must define six states. Missing states block component re
 
 | Role | Default | Hover | Active | Selected | Disabled | Focus |
 |---|---|---|---|---|---|---|
-| Surface | `--surface-panel` | `--surface-elevated` | `--surface-sunken` | `--accent-subtle` | `--surface-panel` @60% | ring |
-| Border | `--border-default` | `--border-strong` | `--accent-default` | `--accent-default` | `--border-default` @50% | ring |
-| Text | `--text-primary` | `--text-primary` | `--text-primary` | `--accent-default` | `--text-disabled` | — |
-| Accent | `--accent-default` | `--accent-hover` | `--accent-active` | `--accent-active` | `--accent-default` @40% | ring |
-| Danger | `--status-danger` | lighten 8% | darken 8% | `--status-danger` | 40% | ring |
+| Surface | `--state-surface-default` | `--state-surface-hover` | `--state-surface-active` | `--state-surface-selected` | `--state-surface-disabled` | `--state-surface-focus` (ring) |
+| Border | `--state-border-default` | `--state-border-hover` | `--state-border-active` | `--state-border-selected` | `--state-border-disabled` | `--state-border-focus` |
+| Text | `--state-text-default` | `--state-text-hover` | `--state-text-active` | `--state-text-selected` | `--state-text-disabled` | `--state-text-focus` |
+| Accent | `--state-accent-default` | `--state-accent-hover` | `--state-accent-active` | `--state-accent-selected` | `--state-accent-disabled` | `--state-accent-focus` |
+| Danger | `--state-danger-default` | `--state-danger-hover` | `--state-danger-active` | `--state-danger-selected` | `--state-danger-disabled` | `--state-danger-focus` |
+
+All 30 `--state-<role>-<state>` tokens alias theme tokens in `web/src/globals.css`, so dark/light/high-contrast resolve automatically; text/background contrast is checked by `e2e/theme.spec.ts` and `e2e/highContrast.spec.ts`.
+
+**Delivered (2026-12-17, UI-DS-05 ✅):** 30 semantic state tokens for surface/border/text/accent/danger × default/hover/active/selected/disabled/focus are defined in `globals.css` and listed one-by-one above; `src/__tests__/designTokens.test.ts` checks all 30 exist and the doc table matches the tokens, and `e2e/theme.spec.ts` checks AA contrast in both themes.
 
 Disabled elements MUST also set `aria-disabled="true"` and MUST NOT receive pointer events that mutate state.
 
@@ -240,6 +244,8 @@ A component is registered only when it declares all of the following:
 Minimum component inventory for G2: Button, IconButton, SplitButton, Select, Combobox, NumberField, TextField, Checkbox, Radio, Switch, Slider, Tabs, Tree, Table, Panel, Tooltip, Popover, ContextMenu, Dialog, ConfirmDialog, Toast, Skeleton, EmptyState, ProgressBar, Banner, StatusBar, Badge.
 
 Requirement: UI-DS-10.
+
+**Delivered (2026-12-17, UI-DS-10 ✅):** 27/27 minimum component inventory reviewed with all eight states (default/hover/active/selected/disabled/focus/loading/error); contract registry `web/src/shared/componentContract.ts`, reusable primitive stylesheet `web/src/ui.css`, inventory docs `docs/guides/COMPONENT_INVENTORY(.zh-CN).md`; `src/__tests__/componentContract.test.ts` checks registry, classes and docs agree.
 
 ## 10. Viewport Palette
 

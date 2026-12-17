@@ -33,6 +33,16 @@ const LINEAR_TYPES = new Set(['road', 'pipe', 'beam', 'column', 'duct', 'bridge'
 const POINT_TYPES = new Set(['point_cloud', 'terrain_model', 'feature_line', 'contour_line']);
 const BODY_TYPES = new Set(['tank', 'pump', 'valve', 'gear', 'equipment', 'part', 'assembly']);
 
+function findSelectedNodeName(nodes: TreeNode[] | undefined, id: string): string | null {
+  if (!nodes) return null;
+  for (const node of nodes) {
+    if (node.id === id) return node.name;
+    const nested = findSelectedNodeName(node.children, id);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingForm, creationPhase, onSaved, onClose, onExtraChange, onChangeForm, onSubmitCreate, panelMode = 'floating', onToggleMode, onGetMaterial, onSetMaterial }: ObjectPropertiesPanelProps) {
     const { t } = useI18n();
 const [object, setObject] = useState<OmniObject | null>(null);
@@ -351,14 +361,30 @@ const [object, setObject] = useState<OmniObject | null>(null);
         </section>
       );
     }
-    if (showSkeleton) {
+    if (loading || showSkeleton) {
+      // PRF-02: paint the panel frame immediately on selection; the object
+      // details stream in behind the skeleton instead of waiting on the API.
+      const title = findSelectedNodeName(tree, primaryId ?? '') ?? t('props.loading_properties');
       return (
-        <section className="properties-panel" aria-busy="true" aria-label={t('props.loading_properties')}>
-          <SkeletonLines count={8} />
+        <section
+          className={`properties-panel ${panelMode === 'floating' ? 'properties-panel--floating' : 'properties-panel--docked'}`}
+          aria-busy="true"
+          aria-label={t('props.loading_properties')}
+        >
+          <div className="panel-header">
+            <h3>{title}</h3>
+            <div className="panel-header-actions">
+              <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
+                {panelMode === 'floating' ? '⊞' : '⊟'}
+              </button>
+              <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
+            </div>
+          </div>
+          {loading && <div className="panel-loading-line" aria-hidden="true" />}
+          {showSkeleton && <SkeletonLines count={8} />}
         </section>
       );
     }
-    if (loading) return <section className="properties-panel" aria-busy="true" />;
     return (
       <section className="properties-panel">
         <div className="panel-state">{t('props.select_hint')}</div>

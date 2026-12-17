@@ -2,7 +2,7 @@ use std::env;
 use std::sync::Arc;
 
 use omnim_model::{Library, Project, LIBRARY};
-use omnim_server::{default_projects_root, ServerConfig, SharedProject};
+use omnim_server::{default_projects_root, Role, ServerConfig, SharedProject};
 use tokio::sync::RwLock;
 
 fn init_library() {
@@ -77,11 +77,18 @@ fn main() {
     let rt = tokio::runtime::Runtime::new().expect("create tokio runtime");
     rt.block_on(async {
         let project: SharedProject = Arc::new(RwLock::new(proj));
+        // SECURITY_PRIVACY §3 (UI-SEC-02): OMNIM_ROLE=viewer|modeler|admin
+        // (unknown values fall back to the single-user local default admin).
+        let role = env::var("OMNIM_ROLE")
+            .ok()
+            .and_then(|value| Role::parse(&value))
+            .unwrap_or(Role::Admin);
         let cfg = ServerConfig {
             host,
             port,
             project,
             save_path,
+            role,
         };
         omnim_server::start(cfg).await;
     });

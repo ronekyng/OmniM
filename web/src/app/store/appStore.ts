@@ -8,11 +8,12 @@ import type { SnapSettings } from '../components/viewer/three/snapSettings';
 import { DEFAULT_SNAP_SETTINGS } from '../components/viewer/three/snapSettings';
 import { creationReducer, initialCreationState, type CreationAction, type CreationState } from '../../shared/creation/stateMachine';
 import { DEFAULT_LAYOUT, loadLayout, resetLayout as resetPersistedLayout, saveLayout } from '../../shared/layout';
-import { beginSave, initialSaveState, markDirty as markDirtyState, saveFailed, saveSucceeded, type SaveState } from '../../shared/saveState';
+import { beginSave, formatClock, initialSaveState, markDirty as markDirtyState, saveFailed, saveSucceeded, type SaveState } from '../../shared/saveState';
 import { notify } from '../../shared/toast';
 import { t } from '../../shared/i18n';
 import { useConnectivity } from '../../shared/connectivity';
 import { recordEvent, recordError, countBucket } from '../../shared/telemetry';
+import { announce, announceMerged } from '../../shared/announcer';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../../shared/theme';
 
 export type AppState = {
@@ -104,6 +105,15 @@ type AppActions = {
   creationDispatch: (action: CreationAction) => void;
   refresh: () => Promise<void>;
 };
+
+function findTreeNode(nodes: TreeNode[], id: string): TreeNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const nested = findTreeNode(node.children, id);
+    if (nested) return nested;
+  }
+  return undefined;
+}
 
 const creationStateToApp = (cs: CreationState) => ({
   creationPhase: cs.phase,
@@ -215,8 +225,25 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     creationError: null,
 
     setSelectedIds: (ids) => {
-      if (typeof ids === 'function') set((s) => ({ selectedIds: (ids as (prev: string[]) => string[])(s.selectedIds) }));
-      else set({ selectedIds: ids });
+      const next = typeof ids === 'function'
+        ? (ids as (prev: string[]) => string[])(get().selectedIds)
+        : ids;
+      set({ selectedIds: next });
+      // A11Y §9 (UI-A11Y-08): selection announcements on the polite region.
+      if (next.length === 1) {
+        const node = findTreeNode(get().tree, next[0]);
+        if (node) {
+          announceMerged(
+            'selection',
+            t('a11y.announce.selection_single', {
+              type: node.ifc_class || node.object_type,
+              name: node.name,
+            }),
+          );
+        }
+      } else if (next.length > 1) {
+        announceMerged('selection', t('a11y.announce.selection_multi', { count: next.length }));
+      }
     },
     setPrimaryMeshInfo: (info) => set({ primaryMeshInfo: info }),
     setNavScheme: (scheme) => {
@@ -293,6 +320,7 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
         await api.saveProject();
         set({ saveState: saveSucceeded(get().saveState) });
         notify.success(t('shell.save.saved_toast'));
+        announce(t('a11y.announce.saved', { time: formatClock(Date.now()) }), 'polite');
         recordEvent('omnim.project.save', {
           result: 'ok',
           duration_ms: Date.now() - startedAt,
@@ -308,6 +336,7 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
           recovery: t('shell.save.recovery'),
           details: message,
         });
+        announce(t('a11y.announce.save_failed', { reason: message }), 'assertive');
         recordEvent('omnim.project.save', {
           result: 'failed',
           duration_ms: Date.now() - startedAt,
@@ -329,11 +358,13 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
         await api.saveProjectAs(path);
         set({ saveState: saveSucceeded(get().saveState) });
         notify.success(t('shell.toast.saved_to', { path }));
+        announce(t('a11y.announce.saved', { time: formatClock(Date.now()) }), 'polite');
         return true;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         set((s) => ({ saveState: saveFailed(s.saveState, message) }));
         notify.error(t('shell.toast.save_as_failed', { message }));
+        announce(t('a11y.announce.save_failed', { reason: message }), 'assertive');
         return false;
       }
     },

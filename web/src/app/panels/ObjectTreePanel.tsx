@@ -1,4 +1,5 @@
 import { useI18n } from '../../shared/i18n';
+import { announce } from '../../shared/announcer';
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ObjectTree } from '../components/ObjectTree';
@@ -62,13 +63,15 @@ export function ObjectTreePanel() {
   const handleCreateChild = useCallback(async (parentId: string) => {
     const parent = findTreeNode(tree, parentId);
     const type = parent?.object_type?.toLowerCase() || 'part';
+    const childName = nextAutoName(`${type}-child`, flattenNames(tree));
     await api.createObject({
       object_type: type,
-      name: nextAutoName(`${type}-child`, flattenNames(tree)),
+      name: childName,
       description: '',
       geometry: { operations: [{ operation: { Box: { length: 1, width: 1, height: 1 } } }] },
       parent_id: parentId,
     });
+    announce(t('a11y.announce.object_created', { name: childName }), 'polite');
     recordEvent('omnim.object.create', { object_type: type, method: 'tree' });
     markDirty();
     refresh();

@@ -9,6 +9,7 @@ import { nextAutoName } from '../../shared/naming';
 import { useAppStore } from '../store/appStore';
 import { useI18n } from '../../shared/i18n';
 import { recordEvent, recordError } from '../../shared/telemetry';
+import { announce } from '../../shared/announcer';
 import { CreatePanel } from './create/CreatePanel';
 import { AssemblyPanel } from './create/AssemblyPanel';
 import type { ObjectType, GeometryType, CreationForm } from '../../shared/types/creation';
@@ -354,6 +355,7 @@ export function MainToolbar({
       }
     }
 
+    announce(t('a11y.announce.object_created', { name: obj.name || 'object' }), 'polite');
     toast.success(`Created ${obj.name || 'object'}`);
   }
 

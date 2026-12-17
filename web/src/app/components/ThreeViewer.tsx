@@ -605,9 +605,16 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
+    let lastResizeW = 0;
+    let lastResizeH = 0;
     function resize() {
       const w = host.clientWidth;
       const h = Math.max(host.clientHeight, 1);
+      // PRF-01/03: ignore ResizeObserver echoes with unchanged dimensions —
+      // setSize+invalidate in a resize feedback loop kept SwiftShader busy.
+      if (w === lastResizeW && h === lastResizeH) return;
+      lastResizeW = w;
+      lastResizeH = h;
       const aspect = w / h;
       camera.aspect = aspect;
       if (viewer.isOrtho) {

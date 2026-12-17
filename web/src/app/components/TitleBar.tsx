@@ -11,6 +11,7 @@ import { api } from '../../shared/api';
 import type { ProjectMeta, SnapshotMeta } from '../../shared/types';
 import { notify } from '../../shared/toast';
 import { useI18n, type Locale } from '../../shared/i18n';
+import { roleAllows, useRole } from '../../shared/role';
 
 /** Workspace title bar: project name, dirty mark, breadcrumb, explicit save.
  *  Contract: IA_SHELL §2.2, DATA_INTEGRITY §3. */
@@ -28,6 +29,7 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
   const refresh = useAppStore((s) => s.refresh);
   const reloadScene = useAppStore((s) => s.reloadScene);
   const resetSaveState = useAppStore((s) => s.resetSaveState);
+  const role = useRole((s) => s.role);
   const resetLayout = useAppStore((s) => s.resetLayout);
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
@@ -180,10 +182,14 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
         >
           {theme === 'dark' ? <IcoSun /> : theme === 'light' ? <IcoMoon /> : <IcoTarget />}
         </button>
-        <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online || externalChange !== null} title={!online ? t('shell.offline.save_disabled') : t('shell.action.save_shortcut')}>
-          {t('shell.action.save')}
-        </button>
-        <button type="button" onClick={() => setSaveAsOpen(true)} disabled={!online}>{t('shell.action.save_as')}</button>
+        {roleAllows(role, 'modeler') && (
+          <>
+            <button type="button" onClick={() => void saveProject()} disabled={saveState.status === 'saving' || !online || externalChange !== null} title={!online ? t('shell.offline.save_disabled') : t('shell.action.save_shortcut')}>
+              {t('shell.action.save')}
+            </button>
+            <button type="button" onClick={() => setSaveAsOpen(true)} disabled={!online}>{t('shell.action.save_as')}</button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => openSettings('general')}
@@ -194,7 +200,9 @@ export function TitleBar({ onRequestLeave }: { onRequestLeave?: (to: string) => 
           <IcoInfo />
         </button>
         <span className="title-sep" />
-        <button type="button" onClick={() => void openMeta()}>{t('shell.meta.button')}</button>
+        {roleAllows(role, 'admin') && (
+          <button type="button" onClick={() => void openMeta()}>{t('shell.meta.button')}</button>
+        )}
         <button type="button" onClick={resetLayout} title={t('shell.action.reset_layout')}>{t('shell.action.reset_layout')}</button>
       </div>
 

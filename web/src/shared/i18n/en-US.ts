@@ -890,5 +890,13 @@ export const enUS = {
   'shell.diagnostics.export.done': 'Diagnostics bundle exported',
   'shell.diagnostics.export.failed': 'Diagnostics export failed',
   'a11y.describe_scene': 'Scene: {count} objects, {selected} selected, {camera} camera, storey view {storey}.',
+  'a11y.announce.object_created': '{name} created',
+  'a11y.announce.selection_single': '{type}, {name}',
+  'a11y.announce.selection_multi': '{count} objects selected',
+  'a11y.announce.saved': 'Project saved at {time}',
+  'a11y.announce.save_failed': 'Save failed: {reason}. Changes remain in memory.',
+  'a11y.announce.panel_failed': 'This panel failed to load. {recovery}',
+  'a11y.announce.panel_recovery': 'Retry or reload the page.',
+  'a11y.announce.progress': '{phase}, {percent}%',
   'locale.en-US': 'English',
 } as unknown as Record<MessageKey, string>;

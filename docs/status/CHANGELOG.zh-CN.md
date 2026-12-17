@@ -24,6 +24,13 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **G3 收口冲刺（DS-05/10、A11Y-08、CMP-01、SEC-02、PRF-08 ✅；G3 33/34）**：
+  - **DS-05**：30 个 `--state-<role>-<state>` 六态令牌 + 文档矩阵 + 单测；**DS-10**：27 组件八态清单、`ui.css` 基元、契约注册表与单测。
+  - **A11Y-08**：独立 polite/assertive 实时区域、事件合并与 2s 进度节流，接线创建/选择/保存成功失败；单测 + e2e。
+  - **CMP-01**：`npm run test:matrix` 在 Chromium 156 / Firefox 157 / WebKit 27.2 全过 3/3，CI 增 matrix job。
+  - **SEC-02**：`OMNIM_ROLE=viewer|modeler|admin` 服务端中间件强制能力矩阵（403 `OMNI-AUTH-0001`）+ 命令注册表 `requiredRole` 渲染前隐藏 + 快捷键忽略；Rust/单测/e2e。
+  - **PRF-08**：基线提交、±10% 回退门禁生效（p95 达标）；修复 ThreeViewer resize 回声循环使 idle busy=0、属性面板即时框架+骨架（p95 56.2ms）；PRF-05 浸泡夹具交付并冒烟通过（8h 整轮待跑）。
+
 - **4px 间距全量迁移（UI-DS-07 ✅）**：`styles.css` 242 处 off-grid 间距（6/10/14/18/20/28px，205 条声明）全部落到 4px 刻度（向下取整），令牌收敛为 `--space-1..6`（4/8/12/16/24/32）并重映射 74 处 `var(--sp-*)`；扫描 spacing_off_grid 242→0 且 `--baseline` 设为 0，圆角/阴影保持 0 越界。
 - **i18n 键名校验收口（UI-I18N-06 ✅）**：247 个 legacy 前缀键（17 个前缀）全部机械重命名到契约 area 列表（panel/left/crumb/storey/grid/toolbar/viewer/nav/domain→shell.*，quick/layer/assy/pick→create.*，mat→lib.mat，avail→catalog.avail，feature→props.feature，catp→catalog.catp）；移除 3 个未使用键（未使用=0）；`check_i18n_keys.py` 将 area 外键名升级为硬门禁，缺失/配对/命名全 0 违规，CODE_DEVIATIONS §7.14 关闭。G3 27/34，剩余均外部/评审依赖。
 

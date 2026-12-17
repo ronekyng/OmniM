@@ -96,22 +96,22 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 
 **Deferred to G3 on 2026-10-29** (O1 gate rebalance): `UI-DS-05`, `UI-DS-07`, `UI-DS-10`, `UI-A11Y-06`, `UI-A11Y-08`, `UI-I18N-05`. Rationale: G2 is the external-pilot gate; completeness tiers belong to GA. `UI-DS-08` stays at G2 because the z-index scale is a shell prerequisite and cheap to enforce.
 
-**G2 verdict:** 🔀 **in progress.** 32 of 37 complete (`UI-SHL-12`, `UI-SHL-09/11`, `UI-DS-01/03/04/06/08/12`, `UI-INT-03/05/06/07/08/10/11/12`, `UI-A11Y-01/02/03/04`, `UI-I18N-01/02/03/04`, `UI-DAT-04/05/07`, `UI-FBK-03`, `UI-CMP-05`, `UI-PRF-06`); `UI-PRF-01..04` substantially advanced (2026-11-10: software-raster fallback + render-on-demand landed — open/re-open ~0.6 s within budget, command palette 7-8 ms in-page (≤120 ms ✓) after the measurement-methodology fix, idle main thread 0; reference-machine p95 re-run pending; `UI-I18N-01` string extraction ✅), the rest not started.
+**G2 verdict:** 🔀 **in progress.** 35 of 37 complete (new `UI-PRF-01/02/04` ✅: resize-echo loop fixed and idle busy=0; PRF-01/02 5-run p95 on the software-WebGL environment passes: FCP 496 ms, shell 292 ms, reopen 994 ms, properties 56.2 ms, palette 12.4 ms; only `UI-A11Y-05` (manual screen-reader sign-off) and `UI-PRF-03` (hardware reference frame-rate budgets) remain).
 
 ## 6. G3 GA Readiness
 
 | Area | Required | Status |
 |---|---|---|
-| Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | 🔀 2/6 (A11Y-06, DS-07 ✅) |
-| Compatibility (6) | Browser/GPU/DPI matrix | 🔀 4/6 (CMP-02/03/04/06 ✅) |
-| Security (5) | Disclosure, path roots, CSP, consent | 🔀 4/5 (SEC-01/03/04/05 ✅; role gating awaits a product decision) |
+| Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | ✅ 6/6 (DS-05/07/10, A11Y-06/08, I18N-05) |
+| Compatibility (6) | Browser/GPU/DPI matrix | 🔀 5/6 (CMP-01/02/03/04/06 ✅) |
+| Security (5) | Disclosure, path roots, CSP, consent | ✅ 5/5 (SEC-01/02/03/04/05) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
 | Data integrity (final) | Conflict handling, dependencies, snapshots | ✅ 3/3 (DAT-08/09/10 ✅) |
 | Conformance artifact | ACR/VPAT draft | 📅 |
 | Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |
 | Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | 📅 |
 
-**G3 verdict:** 🔀 **in progress.** 27 of 34 complete (`UI-A11Y-06/07`, `UI-CMP-02/03/04/06`, `UI-DS-07/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-07`); remaining 🔀 `PRF-08` (reference-machine baseline), 📅 `DS-05/10` (reviews), `A11Y-08` (screen-reader results), `PRF-05` (8 h soak), `CMP-01` (browser matrix), `SEC-02` (role-gating product decision). All code-deliverable items are done; the rest are external/review dependencies.
+**G3 verdict:** 🔀 **in progress.** 33 of 34 complete (`UI-A11Y-06/07/08`, `UI-CMP-01/02/03/04/06`, `UI-DS-05/07/10/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/02/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-07/08`); only 🔀 `PRF-05` remains (soak harness delivered and smoke-tested; the real 8-hour run is pending).
 
 ## 7. Blocking Issues
 

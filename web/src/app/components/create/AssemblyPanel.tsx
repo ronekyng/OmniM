@@ -11,6 +11,7 @@ import type {
 } from '../../../shared/types';
 import { useToastApi } from '../../../shared/toast';
 import { useI18n } from '../../../shared/i18n';
+import { announce } from '../../../shared/announcer';
 import { IcoClose } from '../Icons';
 
 type PartSource = 'component' | 'primitive';
@@ -182,6 +183,7 @@ export function AssemblyPanel({
         skip_series_gate: true,
         parts,
       });
+      announce(t('a11y.announce.object_created', { name }), 'polite');
       toast.success(t('create.assy.created', { name, count: res.part_count }));
       setParts([]);
       setAssyName('');

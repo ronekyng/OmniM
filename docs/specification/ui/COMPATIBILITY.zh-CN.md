@@ -35,6 +35,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-CMP-01。
 
+**已交付（2026-12-17，UI-CMP-01 ✅）：** 完整三引擎矩阵——`playwright.matrix.config.ts` + `npm run test:matrix` 在 Chromium 156、Firefox 157、WebKit 27.2 上各自完成核心旅程（项目首页 → 打开示例 → 3D 视口或 WebGL2 阻断屏 → 树选择 → 命令面板 → 主题切换持久化，无 pageerror），3/3 通过并附截图制品；CI 增设 `matrix` job（`workflow_dispatch` 与 `release/*` 触发，主浏览器仍由默认 e2e job 在每 PR 运行）。
+
 ## 3. WebGL 能力
 
 | 检查 | 缺失时的动作 |

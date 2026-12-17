@@ -1,7 +1,8 @@
 use axum::{
-    extract::{DefaultBodyLimit, Path, Query, State},
-    http::StatusCode,
-    response::{IntoResponse, Json},
+    extract::{DefaultBodyLimit, Path, Query, Request, State},
+    http::{Method, StatusCode},
+    middleware::{self, Next},
+    response::{IntoResponse, Json, Response},
     routing::{delete, get, post, put},
     Router,
 };
@@ -43,6 +44,51 @@ pub struct AppState {
     /// DATA_INTEGRITY §6 (UI-DAT-08): the on-disk fingerprint recorded when the
     /// file was opened/saved, used to detect external modification.
     pub file_state: RwLock<Option<FileState>>,
+    /// SECURITY_PRIVACY §3 (UI-SEC-02): local capability role. Server-side
+    /// enforcement is authoritative; UI hiding is usability only.
+    pub role: Role,
+}
+
+/// SECURITY_PRIVACY §3 (UI-SEC-02): capability roles. The local service has no
+/// authentication; `OMNIM_ROLE` selects the session capability, defaulting to
+/// `admin` for the single-user local app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    Viewer,
+    Modeler,
+    Admin,
+}
+
+impl Role {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "viewer" => Some(Self::Viewer),
+            "modeler" => Some(Self::Modeler),
+            "admin" => Some(Self::Admin),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Viewer => "viewer",
+            Self::Modeler => "modeler",
+            Self::Admin => "admin",
+        }
+    }
+
+    fn rank(self) -> u8 {
+        match self {
+            Self::Viewer => 0,
+            Self::Modeler => 1,
+            Self::Admin => 2,
+        }
+    }
+
+    pub fn allows(self, required: Self) -> bool {
+        self.rank() >= required.rank()
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -107,6 +153,30 @@ pub fn create_router_with_system(
     save_path: Option<String>,
     system: SystemInfo,
 ) -> Router {
+    create_router_with_role_and_system(project, save_path, system, Role::Admin)
+}
+
+/// SECURITY_PRIVACY §3 (UI-SEC-02): build the router with an explicit local
+/// capability role (used by role-matrix tests and `OMNIM_ROLE`).
+pub fn create_router_with_role(
+    project: SharedProject,
+    save_path: Option<String>,
+    role: Role,
+) -> Router {
+    create_router_with_role_and_system(
+        project,
+        save_path,
+        SystemInfo { host: "127.0.0.1".into(), port: 0 },
+        role,
+    )
+}
+
+fn create_router_with_role_and_system(
+    project: SharedProject,
+    save_path: Option<String>,
+    system: SystemInfo,
+    role: Role,
+) -> Router {
     let amir = AmirConfig::from_env().ok().and_then(|cfg| {
         let provider_name = cfg.provider.clone();
         match AmirEngine::new(cfg) {
@@ -132,6 +202,7 @@ pub fn create_router_with_system(
         session_open: RwLock::new(false),
         system,
         file_state: RwLock::new(file_state),
+        role,
     });
     build_router(state)
 }
@@ -276,6 +347,7 @@ async fn system_info(State(state): State<SharedState>) -> Json<serde_json::Value
         "port": state.system.port,
         "loopback": state.system.loopback(),
         "auth": "none",
+        "role": state.role.as_str(),
         "data_dir": data_dir,
     }))
 }
@@ -288,7 +360,80 @@ async fn diagnostics() -> Json<serde_json::Value> {
     }))
 }
 
+/// SECURITY_PRIVACY §3 (UI-SEC-02): classify a request's required role.
+/// Reads are viewer; project/model edits are modeler; catalog/series editing,
+/// project settings and diagnostics are admin. Analysis POSTs stay readable.
+fn is_admin_mutation(method: &Method, path: &str) -> bool {
+    if method == Method::PUT && path == "/api/project/meta" {
+        return true;
+    }
+    if path == "/api/catalog/instantiate" || path == "/api/catalog/preview" {
+        return false;
+    }
+    if path == "/api/catalog"
+        || path.starts_with("/api/catalog/")
+        || path == "/api/materials"
+        || path.starts_with("/api/materials/")
+        || path == "/api/components"
+        || path.starts_with("/api/components/")
+    {
+        return true;
+    }
+    if path == "/api/series/save" {
+        return true;
+    }
+    if path == "/api/series" || path.starts_with("/api/series/") {
+        // Loading external series into the session and selecting from a
+        // series create project content (modeler); definition edits are admin.
+        return path != "/api/series/load" && !path.ends_with("/select");
+    }
+    false
+}
+
+fn required_role(method: &Method, path: &str) -> Role {
+    if method == Method::GET || method == Method::HEAD || method == Method::OPTIONS {
+        if path == "/api/diagnostics" {
+            Role::Admin
+        } else {
+            Role::Viewer
+        }
+    } else if method == Method::POST
+        && (path == "/api/earthwork"
+            || path == "/api/catalog/preview"
+            || path.starts_with("/api/amir/"))
+    {
+        Role::Viewer
+    } else if is_admin_mutation(method, path) {
+        Role::Admin
+    } else {
+        Role::Modeler
+    }
+}
+
+/// SECURITY_PRIVACY §3 (UI-SEC-02): server-side capability enforcement. UI
+/// hiding is usability only; every mutating endpoint is checked here.
+async fn role_guard(
+    State(state): State<SharedState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let required = required_role(req.method(), req.uri().path());
+    if !state.role.allows(required) {
+        return (
+            StatusCode::FORBIDDEN,
+            format!(
+                "OMNI-AUTH-0001: operation requires role '{}' (current role '{}')",
+                required.as_str(),
+                state.role.as_str()
+            ),
+        )
+            .into_response();
+    }
+    next.run(req).await
+}
+
 fn build_router(state: SharedState) -> Router {
+    let guard_state = state.clone();
     Router::new()
         .route("/api/health", get(health))
         .route("/api/diagnostics", get(diagnostics))
@@ -508,6 +653,7 @@ fn build_router(state: SharedState) -> Router {
             HeaderValue::from_static("no-referrer"),
         ))
         .with_state(state)
+        .layer(middleware::from_fn_with_state(guard_state, role_guard))
 }
 
 async fn health() -> &'static str {
@@ -6423,10 +6569,11 @@ pub async fn start(server_cfg: ServerConfig) {
         server_cfg.host, server_cfg.port
     );
 
-    let router = create_router_with_system(
+    let router = create_router_with_role_and_system(
         server_cfg.project,
         server_cfg.save_path,
         SystemInfo { host: server_cfg.host.clone(), port: server_cfg.port },
+        server_cfg.role,
     );
     axum::serve(listener, router).await.expect("server error");
 }
@@ -6436,6 +6583,8 @@ pub struct ServerConfig {
     pub port: u16,
     pub project: SharedProject,
     pub save_path: Option<String>,
+    /// SECURITY_PRIVACY §3 (UI-SEC-02): local capability role.
+    pub role: Role,
 }
 
 // IFC Export Handler

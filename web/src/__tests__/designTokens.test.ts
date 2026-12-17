@@ -69,6 +69,23 @@ describe('design tokens', () => {
   });
 
 
+  it('defines the complete six-state semantic matrix (UI-DS-05)', () => {
+    const roles = ['surface', 'border', 'text', 'accent', 'danger'];
+    const states = ['default', 'hover', 'active', 'selected', 'disabled', 'focus'];
+    for (const role of roles) {
+      for (const state of states) {
+        const name = `--state-${role}-${state}`;
+        expect(defined.has(name), name).toBe(true);
+      }
+    }
+    const docs = readFileSync(join(process.cwd(), '..', 'docs/specification/ui/DESIGN_SYSTEM.md'), 'utf8');
+    for (const role of roles) {
+      for (const state of states) {
+        expect(docs.includes(`--state-${role}-${state}`), `docs matrix missing ${role}.${state}`).toBe(true);
+      }
+    }
+  });
+
   it('keeps z-index values on the DESIGN_SYSTEM §7 scale', () => {
     const bands = [[0, 0], [10, 19], [20, 29], [30, 39], [40, 49], [60, 69], [90, 99]];
     const zTokens = [...tokenText.matchAll(/(--z-[a-z-]+)\s*:\s*(\d+);/g)];

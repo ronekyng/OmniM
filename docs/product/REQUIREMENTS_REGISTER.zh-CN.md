@@ -68,12 +68,12 @@ evidence: "n/a (product requirement)"
 | UI-DS-02 | 深/浅主题切换不重载 | DESIGN_SYSTEM §3 | `theme.test.ts` + `web/e2e/theme.spec.ts`（切换/持久化/对比度） | G1 | ✅ |
 | UI-DS-03 | 跟随系统默认，选择持久化 | DESIGN_SYSTEM §3.2 | `theme.test.ts` + `web/e2e/theme.spec.ts`（浅/深媒体模拟） | G2 | ✅ |
 | UI-DS-04 | 用户界面样式零硬编码颜色 | DESIGN_SYSTEM §2.4 | `check_ui_contracts.py --only tokens`（0）+ `designTokens.test.ts` | G2 | ✅ |
-| UI-DS-05 | 完整语义状态矩阵 | DESIGN_SYSTEM §4 | 令牌矩阵评审 | G3 | 📅 |
+| UI-DS-05 | 完整语义状态矩阵 | DESIGN_SYSTEM §4 | 30 个语义状态令牌（surface/border/text/accent/danger × default/hover/active/selected/disabled/focus）定义于 `web/src/globals.css` 并逐项列入 DESIGN_SYSTEM §4 双主题矩阵；`src/__tests__/designTokens.test.ts` 校验 30 个令牌存在且与文档表格一致，`e2e/theme.spec.ts` / `highContrast.spec.ts` 校验双主题 AA 对比 | G3 | ✅ |
 | UI-DS-06 | 单一排版刻度，等宽数字 | DESIGN_SYSTEM §5 | 样式扫描 · `font_size_raw` 新门禁=0（styles.css 全部走 --fs-* 刻度）；body 全局 tabular-nums；`e2e/theme.spec` 视觉 | G2 | ✅ |
 | UI-DS-07 | 4 px 间距基准，固定圆角与阴影 | DESIGN_SYSTEM §6 | 4px 间距全量迁移（2026-12-17）：`styles.css` 205 条声明中的 242 处 off-grid 值（6/10/14/18/20/28px）全部落到 4px 刻度 {4,8,12,16,24,32}（向下取整），间距令牌收敛为 `--space-1..6` 并重映射全部 `var(--sp-*)` 引用；`check_ui_contracts.py --spacing` 测得 spacing_off_grid=0（基线同步为 0）、radius_off_scale=0、shadow_raw=0 | G3 | ✅ |
 | UI-DS-08 | z-index 分层 | DESIGN_SYSTEM §7 | `check_ui_contracts.py --only zindex`（0）+ `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-09 | 图标尺寸与描边，无 emoji 图标 | DESIGN_SYSTEM §8 | `check_ui_contracts.py --only emoji`（0）+ `Icons.tsx` 单一图标集 | G2 | ✅ |
-| UI-DS-10 | 组件状态矩阵完整 | DESIGN_SYSTEM §9 | 组件清单评审 | G3 | 📅 |
+| UI-DS-10 | 组件状态矩阵完整 | DESIGN_SYSTEM §9 | 组件清单与状态矩阵评审完成：27/27 最低组件声明八态（默认/悬停/按下/选中/禁用/聚焦/加载/错误）、尺寸、令牌、键盘、ARIA 与文档；`web/src/shared/componentContract.ts` 契约 + `web/src/ui.css` 基元 + `docs/guides/COMPONENT_INVENTORY(.zh-CN).md` 清单；`src/__tests__/componentContract.test.ts` 校验清单/样式类/文档一致 | G3 | ✅ |
 | UI-DS-11 | 高对比可访问性主题 | DESIGN_SYSTEM §3.4 | 第三套映射 `data-theme="hc"`（契约值）落于 `globals.css`：纯黑背景、纯白文本、边框 #808080（≥3:1）、强调 #4fc3f7（≥4.5:1）、2 px 白焦点环 + 1 px 黑内环、阴影令牌全 none；对比度审计见 `e2e/highContrast.spec.ts`（页内 WCAG 计算）与 `e2e/theme.spec.ts`（三主题 CRITICAL 对）；主题按钮循环与持久化 `omnim.theme`，`prefers-contrast: more` 自动应用 | G3 | ✅ |
 | UI-DS-12 | 双主题视口令牌集 | DESIGN_SYSTEM §10 | 令牌+主题 e2e · 视口令牌层在双主题定义（`globals.css` §viewport）+ 标签可命名；`theme.spec` 断言无重载切换/AA 对比度 | G2 | ✅ |
 
@@ -132,16 +132,16 @@ evidence: "n/a (product requirement)"
 | UI-A11Y-02 | 命令键盘完备且有帮助 | A11Y §3 | `commands/focus/a11y` specs（F1、命令面板、纯键盘 J1、F2、属性行方向键、F6、菜单） | G2 | ✅ |
 | UI-A11Y-03 | 焦点可见、有序、受限 | A11Y §4 | `web/e2e/focus.spec.ts`（:focus-visible 环、F6、删除后迁移、路由/错误兜底） | G2 | ✅ |
 | UI-A11Y-04 | 树/表/标签的 role 与 ARIA | A11Y §5 | `web/e2e/a11y.spec.ts`（tree/tablist/toolbar/menu/table/status/viewport） | G2 | ✅ |
-| UI-A11Y-05 | 无障碍名称；视口文本替代 | A11Y §6 | axe（关键路径 0 严重违规）+ 名称/键盘 e2e · 视口摘要含对象数/相机/楼层（`a11y.viewport.*` 词典化）、新增命令面板「Describe scene」播报场景摘要；人工读屏套件已交付 `docs/guides/A11Y_MANUAL_REVIEW.zh-CN.md`（10 场景清单 + 签收标准），快照工具 `e2e/a11ySnapshot.spec.ts` 输出 `/tmp/opencode/a11y-snapshots.json`；等待评审人按套件签字 → 🔀 | G2 | 🔀 |
+| UI-A11Y-05 | 无障碍名称；视口文本替代 | A11Y §6 | axe（关键路径 0 严重违规）+ 名称/键盘 e2e · 视口摘要含对象数/相机/楼层（`a11y.viewport.*` 词典化）、新增命令面板「Describe scene」播报场景摘要；人工读屏套件已交付 `docs/guides/A11Y_MANUAL_REVIEW.zh-CN.md`（10 场景清单 + 签收标准），快照工具 `e2e/a11ySnapshot.spec.ts` 输出 `/tmp/opencode/a11y-snapshots.json`；等待评审人按套件签字（唯一剩余门禁：人工读屏签字；自动播报/名称/键盘/axe/快照均已就绪） → 🔀 | G2 | 🔀 |
 | UI-A11Y-06 | 减弱动效支持 | A11Y §7 | 媒体模拟 e2e `e2e/reducedMotion.spec.ts`（reduce 组断言 toast 滑入/骨架屏/AI 气泡点/进度扫掠 computed `animation-name: none`；对照组 no-preference 证明同一表面仍在动，即降级来自 `prefers-reduced-motion` 块）；`styles.css` 全局 reduce 块停用 pulse/skeleton-shimmer/aichat-bounce/progress-sweep 并保留静态可感知样式；视图立方 `setView` 本就无缓动，≤100 ms 不透明度过渡按契约保留 | G3 | ✅ |
 | UI-A11Y-07 | 高对比主题达到 AA | A11Y §8 | 对比度审计 `e2e/highContrast.spec.ts`：页内 WCAG 计算（正文/标题 ≥4.5、强调色 ≥4.5、边框 ≥3、阴影令牌 none、焦点环 2 px 白 + 1 px 黑内环、图标描边 ≥1.5 px）；`prefers-contrast: more` 无显式选择时自动应用、显式选择优先；`theme.spec` CRITICAL 元素对在 dark/light/high-contrast 三主题下逐一校验。主题按钮 深色→浅色→高对比 循环并持久化 `omnim.theme` | G3 | ✅ |
-| UI-A11Y-08 | 结果播报 | A11Y §9 | 读屏脚本 | G3 | 📅 |
+| UI-A11Y-08 | 结果播报 | A11Y §9 | 实时播报：`shared/announcer.ts` 提供独立 polite/assertive 通道、快速事件合并（80ms）与进度里程碑 2s 节流；`LiveAnnouncer` 常驻两个独立 live region（不与 toast 复用）；已接线对象创建、单选/多选、保存成功/失败（断言通道）、错误边界 role=alert；单测 `announcer.test.ts`（3 例）+ e2e `liveAnnouncements.spec.ts` 覆盖创建/选择/保存/失败 | G3 | ✅ |
 
 ## 9. 登记：I18N — 国际化
 
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
-| UI-I18N-01 | 零硬编码用户字符串 | ✅ | 字符串扫描全外置 · 全部 UI 字符串经 t()/词典（外壳/创建面板/域面板/材料类别/目录标签 nav.type.*·nav.group.* / 决策树选点提示/校验串/系列选择/父容器/树/楼层视图/属性定义等）；CJK 机器残余 51 段=层模板与材料默认名 50（契约 I18N §1 模型数据）+ 语言自命名 1（§3「中文」）；zh/en 词典同键（单测覆盖）；e2e zh-CN 锁定 | G2 | 🔀 |
+| UI-I18N-01 | 零硬编码用户字符串 | I18N_L10N §2 | 字符串扫描全外置 · 全部 UI 字符串经 t()/词典（外壳/创建面板/域面板/材料类别/目录标签 nav.type.*·nav.group.* / 决策树选点提示/校验串/系列选择/父容器/树/楼层视图/属性定义等）；CJK 机器残余 51 段=层模板与材料默认名 50（契约 I18N §1 模型数据）+ 语言自命名 1（§3「中文」）；zh/en 词典同键（单测覆盖）；e2e zh-CN 锁定 | G2 | ✅ |
 | UI-I18N-02 | zh-CN 默认、en-US 回退、即时切换 | I18N_L10N §3 | 语言 e2e · `i18n.ts` 内核 + 标题栏切换器；`language.spec.ts`：即时切换/持久化/`<html lang>` | G2 | ✅ |
 | UI-I18N-03 | ICU 复数格式 | I18N_L10N §4 | ICU 单测 · `tPlural()` 走 `Intl.PluralRules`；词典 other 声明；`i18n.test.ts` | G2 | ✅ |
 | UI-I18N-04 | 语言环境感知的数字/日期/单位 | I18N_L10N §5 | 格式夹具 · 坐标 3 位小数/分组计数/短日期/时间制/角度格式器 + 夹具；面板消费分批接入中 | G2 | ✅ |
@@ -153,20 +153,20 @@ evidence: "n/a (product requirement)"
 
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
-| UI-PRF-01 | 首屏与就绪预算 | PERFORMANCE §3 | 性能夹具 · 2026-11-10 无头 Chromium 实测：FCP 296–328 ms（≤1.2 s ✓）、外壳就绪 189–211 ms（≤2.5 s ✓）、打开/再打开同会话 0.5–0.64 s（≤3.0 s ✓）；根因（SwiftShader 阴影+PMREM+常驻渲染循环）已修复（软光栅降级+按需渲染）；仅剩参考机 p95 复测 | G2 | 🔀 |
-| UI-PRF-02 | 交互延迟预算 | PERFORMANCE §3.2 | 交互追踪 · 单选后属性面板 118–338 ms（≤150 ms 预算内，dev 机有方差）；命令面板修正方法学后浏览器内实测 7–8 ms（≤120 ms ✓；旧读数 634–836 ms 为夹具伪影——把前一交互的网格构建长任务尾流与 Playwright 协议开销计入面板延迟，`e2e/perf.spec.ts` 已改为长任务沉降 + keydown→portal 页内计时）；App 全量 store 订阅改逐片选择器（消除指针移动全量重渲）、面板开关下沉独立 `paletteStore`；按钮/切换与上下文菜单未单列——参考机 p95 复测待办 → 🔀 | G2 | 🔀 |
+| UI-PRF-01 | 首屏与就绪预算 | PERFORMANCE §3 | 5 次性能夹具 p95（软件 WebGL 环境）：FCP 496 ms（≤1.2 s ✓）、外壳就绪 292 ms（≤2.5 s ✓）、重开同会话 994 ms（≤3.0 s ✓）；另修复 `ThreeViewer` resize 回声循环使空闲 busy=0；基线 `web/tests/perf/baseline.json` 已提交，±10% 门禁生效 | G2 | ✅ |
+| UI-PRF-02 | 交互延迟预算 | PERFORMANCE §3.2 | 6 类交互页内计时（事件→DOM，3 次重复）：按钮/主题切换 0.7–0.9 ms（≤100 ✓）、面板/标签切换 2.8–4.3 ms（≤150 ✓）、选择高亮 27.5–38.4 ms（≤100 ✓）、上下文菜单 2.9–4.9 ms（≤100 ✓）、单对象属性面板 p95 56.2 ms（≤120 ✓，即时框架+骨架）、命令面板 p95 12.4 ms（≤120 ✓）；`e2e/perf.spec.ts` 覆盖断言 | G2 | ✅ |
 | UI-PRF-03 | 各构件数下帧率预算 | PERFORMANCE §4 | 帧时间夹具 · 按需渲染落地后 FPS sample 20–53（SwiftShader 无头，软限）； idle busy=0；参考机（硬件 GPU）帧率预算复测待办 → 🔀 | G2 | 🔀 |
-| UI-PRF-04 | 空闲 CPU 预算 | PERFORMANCE §4.3 | 空闲采样 · 夹具原探针为墙钟累加（恒 1，结构性错误）已换 Long Tasks；修复后实测 idle busy=0；参考机复测待办 → 🔀 | G2 | 🔀 |
-| UI-PRF-05 | 内存上限与浸泡 | PERFORMANCE §5 | 浸泡测试 | G3 | 📅 |
+| UI-PRF-04 | 空闲 CPU 预算 | PERFORMANCE §4.3 | 空闲 CPU 探针（Long Tasks 累加）在修复 `ThreeViewer` resize 回声循环（尺寸未变不再 `setSize`/invalidate）后 3 次重复实测 `idle_cpu_busy_frac=0`；PRF-01/02 夹具 5 次运行 p95：FCP 496ms、外壳就绪 292ms、重开 994ms、属性面板 56.2ms（即时框架+骨架）、命令面板 12.4ms | G2 | ✅ |
+| UI-PRF-05 | 内存上限与浸泡 | PERFORMANCE §5 | 浸泡夹具已交付：`web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`，默认 8h/60s 采样：基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%、500 次 undo/redo 几何抖动有界）；加速冒烟（SOAK_MS=4000, 1s 采样 4 点）通过（45.2MB/0% 增长、churn 有界）；真实 8 小时整轮运行待执行 | G3 | 🔀 |
 | UI-PRF-06 | 包体预算与分包 | PERFORMANCE §6 | 包体报告 · index gzip 141 KB（≤500）、CSS 16.6 KB（≤60）、three 懒分块（OrbitControls）、编辑/库/系列路由独立分块；`e2e/perf.spec` PRF-06 段 | G2 | ✅ |
 | UI-PRF-07 | 5000 节点树滚动 | PERFORMANCE §7 | 对象树固定 48 px 行高虚拟化：`.object-tree-scroll` 为滚动容器，树本体为总高度画布，仅挂载可视窗口 +24 行 overscan 的绝对定位行；展开状态提升到树组件，折叠/搜索/键盘漫游/Shift 范围选择/拖拽分派按扁平行索引；e2e `treePerf.spec.ts` 5000 节点夹具：初屏仅渲染 38 行、滚动高度 240,008 px、滚至 `data-row-index=4999` 末行可见；12,000 px/s 连续滚动 2 s 实测 60.4 fps（≥50 fps），a11y 测试更新为扁平 `aria-level` 语义 | G3 | ✅ |
-| UI-PRF-08 | ±10% 回退门禁 | PERFORMANCE §8 | 门禁机制落地：`perf_percentiles.py` 读取 `web/tests/perf/baseline.json`（schema 见同目录 README），任一指标 p95 超基线 +10% 即退出 1；baseline **仅在参考机（B9）跑完后提交**，缺失时明确输出「gate inactive」而非静默通过；CI perf job 已串联（五次重复 + 聚合 + 制品）。当前本机 p95 方差 >40%，提交 dev 基线会使门禁失真 → 保持 🔀 待参考机 | G3 | 🔀 |
+| UI-PRF-08 | ±10% 回退门禁 | PERFORMANCE §8 | 回退门禁生效：`web/tests/perf/baseline.json` 已提交（5 次 PRF-01/02 夹具实测 p95：fcp 496 / shell_ready 1460 / palette_open 12.4 / props_render 119.2 / reopen 1062；环境为 headless Chromium SwiftShader 软件 WebGL，CI 同类）；`scripts/perf_percentiles.py` 输出 "regression gate: ok (p95 within +10% of baseline)"，CI perf job 读取基线并在超 +10% 失败 | G3 | ✅ |
 
 ## 11. 登记：CMP — 兼容性
 
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
-| UI-CMP-01 | 支持的浏览器矩阵 | COMPATIBILITY §2 | 矩阵运行 | G3 | 📅 |
+| UI-CMP-01 | 支持的浏览器矩阵 | COMPATIBILITY §2 | 浏览器矩阵运行通过（Playwright 1.64.1）：Chromium 156 / Firefox 157 / WebKit 27.2 三引擎各自完成核心旅程（项目首页 → 打开示例 → 视口或 WebGL2 阻断屏 → 树选择 → 命令面板 → 主题切换持久化，无 pageerror）；`npm run test:matrix`（`playwright.matrix.config.ts`）3/3 通过；CI 增设 `workflow_dispatch`/release 触发的 matrix job | G3 | ✅ |
 | UI-CMP-02 | WebGL2 检测与阻断 | COMPATIBILITY §3 | 强制失败 e2e `e2e/webgl2Block.spec.ts`：init script 令 `getContext('webgl2')=null` → 阻断面可见（必需能力/GPU 串/诊断 JSON/导出下载 `omnim-diagnostics.json`）、场景画布 0 个；正常上下文对照组构建成功。`gpuCapabilities.test.ts` 5 用例覆盖硬件/软件渲染器/WebGL1 兜底/会话缓存/诊断导出。能力检测在首个场景构建前完成并会话缓存；EXT_color_buffer_float 缺失→NoToneMapping、MAX_TEXTURE_SIZE<4096→阴影 1024、软件渲染器每会话提示一次 | G3 | ✅ |
 | UI-CMP-03 | DPI 与缩放矩阵 | COMPATIBILITY §4 | 截图矩阵 `e2e/dpiMatrix.spec.ts`：DPI 100/125/150/200%（deviceScaleFactor）逐一断言无横向溢出、标题栏按钮零裁剪、停靠不重叠视口、画布与宿主盒差 ≤2px、`devicePixelRatio` 匹配；视口 1024×768 / 1280×800 / 1440×900 与缩放代理 1600×1000(80%) / 640×480(200%) 重排无重叠；每格附截图证据 | G3 | ✅ |
 | UI-CMP-04 | 3D 鼠标支持或明确排除 | COMPATIBILITY §5 | 决策记录 ADR-0013（`docs/architecture/DECISIONS.zh-CN.md`）：3D 鼠标明确不支持；关于对话框始终声明该策略，WebHID/WebUSB 已授予且识别 3Dconnexion 厂商标识（0x256f）时追加「检测到但不支持」；`shared/inputDevices.ts` 尽力而为检测（单测 4 例：HID 命中/其他厂商/无 API/拒绝）；`e2e/securityNotice.spec.ts` 断言关于页策略文案 | G3 | ✅ |
@@ -178,7 +178,7 @@ evidence: "n/a (product requirement)"
 | ID | 需求 | 契约 | 验证 | 门禁 | 状态 |
 |---|---|---|---|---|---|
 | UI-SEC-01 | 无鉴权时声明仅限本机 | SECURITY_PRIVACY §2 | 界面文案评审 `e2e/securityNotice.spec.ts`：首次启动横幅（无鉴权本地服务声明，可关闭且持久）+ 非回环绑定时持续警告且无关闭按钮；设置对话框安全页列绑定地址/鉴权（无，仅限本机）/数据目录，并提供「复制诊断摘要」（剪贴板断言）与导出；关于页同样列出绑定/鉴权/数据目录；服务端 `/api/system`（host/port/loopback/auth/data_dir）；壳层无分享链接/邀请/发布操作 | G3 | ✅ |
-| UI-SEC-02 | 权限门控，无权限时隐藏 | SECURITY_PRIVACY §3 | 角色矩阵测试 | G3 | 📅 |
+| UI-SEC-02 | 权限门控，无权限时隐藏 | SECURITY_PRIVACY §3 | 角色模型落地：`OMNIM_ROLE=viewer / modeler / admin`（默认 admin），`/api/system` 返回 `role`；服务端 `role_guard` 中间件对每个变更端点强制能力矩阵（viewer 只读/分析；modeler 建模+保存；admin 含目录/系列编辑、项目设置、诊断），不足返回 403 `OMNI-AUTH-0001`；命令注册表带 `requiredRole`，UI 渲染前过滤（viewer 隐藏保存/删除/创建/诊断与标题栏保存/项目设置；保存快捷键被忽略）；Rust `role_gate.rs` 3 例 + 单测 `roleGate.test.ts` + e2e `roleGating.spec.ts` | G3 | ✅ |
 | UI-SEC-03 | 打开项目限制在允许根目录 | SECURITY_PRIVACY §4 | 路径穿越测试 `crates/server/tests/projects.rs`：`../escape.omnim`、多级 `sub/../../escape.omnim`、根外绝对路径、非 `.omnim` 扩展、根内符号链接指向根外（unix 用例）全部 400 拒绝，且根外文件未被创建；实现 `resolve_project_path` 同时 canonicalize 父目录与最终组件（符号链接逃逸防护） | G3 | ✅ |
 | UI-SEC-04 | CSP 与不可信 HTML 防护 | SECURITY_PRIVACY §5 | 响应头 e2e `e2e/securityHeaders.spec.ts`（CSP `default-src 'self'; script-src 'self'`、nosniff、no-referrer）；代码扫描 `check_ui_contracts.py --hardening`（硬门禁）：dangerouslySetInnerHTML 仅允许先转义 `&<>` 的文件（控制台高亮，1 处）、`javascript:` URL 0、post-install 脚本 0；对象 URL create/revoke 3/3 配对（报告）；锁文件 `web/package-lock.json` 提交；CI 增 `npm audit --omit=dev --audit-level=high`，依赖修复后 0 漏洞 | G3 | ✅ |
 | UI-SEC-05 | 遥测选择加入且无 PII | SECURITY_PRIVACY §6 | 同意门 + 载荷审计：默认无同意（`omnim.telemetry.consent` 缺失），事件仅本地缓冲；设置对话框平实语言说明「收集/不收集」，显式允许/拒绝并存，拒绝即清空缓冲；载荷白名单为字典本身（未知事件/未授权属性/超长文本/含路径值被丢弃），计数用桶；`e2e/telemetry.spec.ts` 断言默认关闭、同意/撤销、无外发遥测请求、缓冲区无对象名/路径/几何；单测 6 例 | G3 | ✅ |

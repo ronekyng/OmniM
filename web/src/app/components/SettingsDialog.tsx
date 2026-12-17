@@ -9,6 +9,7 @@ import { detect3dMouse } from '../../shared/inputDevices';
 import { getConsent, setConsent, type Consent } from '../../shared/telemetry';
 import type { Theme } from '../../shared/theme';
 import { notify } from '../../shared/toast';
+import { roleAllows, useRole } from '../../shared/role';
 
 /** SECURITY_PRIVACY §2 (UI-SEC-01) + TELEMETRY §7 (UI-TLM-06): one settings
  *  surface with General / Security / About tabs. The Security tab states the
@@ -36,6 +37,7 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const { t, locale, setLocale } = useI18n();
+  const role = useRole((s) => s.role);
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -169,9 +171,11 @@ export function SettingsDialog({
             </dl>
             <div className="settings-actions">
               <button type="button" onClick={copySummary}>{t('shell.settings.security.copy')}</button>
-              <button type="button" onClick={() => void downloadDiagnostics()}>
-                {t('shell.diagnostics.export.action')}
-              </button>
+              {roleAllows(role, 'admin') && (
+                <button type="button" onClick={() => void downloadDiagnostics()}>
+                  {t('shell.diagnostics.export.action')}
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -207,9 +211,11 @@ export function SettingsDialog({
               >
                 {t('shell.settings.about.release_notes')}
               </a>
-              <button type="button" onClick={() => void downloadDiagnostics()}>
-                {t('shell.diagnostics.export.action')}
-              </button>
+              {roleAllows(role, 'admin') && (
+                <button type="button" onClick={() => void downloadDiagnostics()}>
+                  {t('shell.diagnostics.export.action')}
+                </button>
+              )}
             </div>
           </div>
         )}

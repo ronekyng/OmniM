@@ -11,6 +11,7 @@ import { startConnectivity } from './shared/connectivity';
 import { recordEvent } from './shared/telemetry';
 import './globals.css';
 import './styles.css';
+import './ui.css';
 
 installLogCapture();
 startConnectivity();

@@ -60,6 +60,8 @@ Rules:
 3. Server-side enforcement is mandatory for every mutating endpoint; UI gating is usability, not security.
 4. Requirement: UI-SEC-02.
 
+**Delivered (2026-12-17, UI-SEC-02 ✅):** role model implemented — `OMNIM_ROLE=viewer|modeler|admin` (default `admin`, single-user local app), `/api/system` returns the current `role`; the server `role_guard` middleware enforces the capability matrix on every mutating endpoint (viewer: read/analysis/export; modeler: +create/edit/delete/save/restore snapshot; admin: +catalog/series editing, project settings, diagnostics) and returns `403 OMNI-AUTH-0001` otherwise; the command registry carries `requiredRole` and the UI filters before rendering (hide, never disable); title-bar save/project-settings and settings diagnostics export hide by role, and save/undo/delete/transform shortcuts are ignored for lower roles. Evidence: `crates/server/tests/role_gate.rs` (viewer/modeler/admin, 3 cases), `src/__tests__/roleGate.test.ts`, `e2e/roleGating.spec.ts`.
+
 ## 4. Path Boundaries
 
 | Rule | Value |

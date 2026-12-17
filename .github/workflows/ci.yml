@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main, develop]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -89,6 +90,30 @@ jobs:
       - run: cargo build --quiet --bin omnim
         working-directory: .
       - run: npm run test:e2e
+
+  matrix:
+    name: Browser matrix (CMP-01)
+    # COMPATIBILITY §2: primary Chromium runs every PR (e2e job); the full
+    # candidate matrix runs on release branches / manual dispatch.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: cargo build --quiet --bin omnim
+        working-directory: .
+      - run: npm run test:matrix
 
   docs:
     name: Docs + write-path guards

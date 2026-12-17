@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:a11y": "playwright test e2e/axe.spec.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:matrix": "playwright test --config playwright.matrix.config.ts",
+    "test:soak": "SOAK=1 playwright test e2e/soak.spec.ts"
   },
   "dependencies": {
     "@mlightcad/three-viewcube": "^0.0.10",

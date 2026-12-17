@@ -157,11 +157,15 @@ evidence: "n/a (design contract)"
 
 | 角色 | 默认 | 悬停 | 按下 | 选中 | 禁用 | 聚焦 |
 |---|---|---|---|---|---|---|
-| 表面 | `--surface-panel` | `--surface-elevated` | `--surface-sunken` | `--accent-subtle` | `--surface-panel` @60% | 环 |
-| 边框 | `--border-default` | `--border-strong` | `--accent-default` | `--accent-default` | `--border-default` @50% | 环 |
-| 文本 | `--text-primary` | `--text-primary` | `--text-primary` | `--accent-default` | `--text-disabled` | — |
-| 强调 | `--accent-default` | `--accent-hover` | `--accent-active` | `--accent-active` | `--accent-default` @40% | 环 |
-| 危险 | `--status-danger` | 提亮 8% | 压暗 8% | `--status-danger` | 40% | 环 |
+| 表面 | `--state-surface-default` | `--state-surface-hover` | `--state-surface-active` | `--state-surface-selected` | `--state-surface-disabled` | `--state-surface-focus`（焦点环） |
+| 边框 | `--state-border-default` | `--state-border-hover` | `--state-border-active` | `--state-border-selected` | `--state-border-disabled` | `--state-border-focus` |
+| 文本 | `--state-text-default` | `--state-text-hover` | `--state-text-active` | `--state-text-selected` | `--state-text-disabled` | `--state-text-focus` |
+| 强调 | `--state-accent-default` | `--state-accent-hover` | `--state-accent-active` | `--state-accent-selected` | `--state-accent-disabled` | `--state-accent-focus` |
+| 危险 | `--state-danger-default` | `--state-danger-hover` | `--state-danger-active` | `--state-danger-selected` | `--state-danger-disabled` | `--state-danger-focus` |
+
+30 个 `--state-<角色>-<状态>` 令牌在 `web/src/globals.css` 中别名到主题令牌，深色/浅色/高对比自动解析；文字/背景对比由 `e2e/theme.spec.ts` 与 `e2e/highContrast.spec.ts` 验证。
+
+**已交付（2026-12-17，UI-DS-05 ✅）：** surface/border/text/accent/danger × 默认/悬停/按下/选中/禁用/聚焦 共 30 个语义状态令牌定义于 `globals.css` 并逐项列入上表；`src/__tests__/designTokens.test.ts` 校验 30 个令牌存在且文档表格与实际令牌逐一对应，`e2e/theme.spec.ts` 校验双主题 AA 对比。
 
 禁用元素还必须设置 `aria-disabled="true"`，且不得接收会改变状态的指针事件。
 
@@ -240,6 +244,8 @@ evidence: "n/a (design contract)"
 G2 的最低组件清单：Button、IconButton、SplitButton、Select、Combobox、NumberField、TextField、Checkbox、Radio、Switch、Slider、Tabs、Tree、Table、Panel、Tooltip、Popover、ContextMenu、Dialog、ConfirmDialog、Toast、Skeleton、EmptyState、ProgressBar、Banner、StatusBar、Badge。
 
 需求：UI-DS-10。
+
+**已交付（2026-12-17，UI-DS-10 ✅）：** 27/27 最低组件清单评审完成，八态（默认/悬停/按下/选中/禁用/聚焦/加载/错误）无缺口；契约注册表 `web/src/shared/componentContract.ts`、可复用样式基元 `web/src/ui.css`、清单文档 `docs/guides/COMPONENT_INVENTORY(.zh-CN).md`；`src/__tests__/componentContract.test.ts` 校验注册表、样式类与文档三方一致。
 
 ## 10. 视口调色板
 

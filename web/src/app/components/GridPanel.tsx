@@ -3,6 +3,7 @@ import { api } from '../../shared/api';
 import { useAppStore } from '../store/appStore';
 import { useI18n } from '../../shared/i18n';
 import { recordEvent } from '../../shared/telemetry';
+import { announce } from '../../shared/announcer';
 import type { GridLine } from '../../shared/types';
 
 type Draft = {
@@ -90,6 +91,7 @@ export function GridPanel() {
           elevation: Number.isFinite(elevation) ? elevation : 0,
           ifc_class: 'IfcBuildingStorey',
         });
+        announce(t('a11y.announce.object_created', { name }), 'polite');
         recordEvent('omnim.object.create', { object_type: 'storey', method: 'ribbon' });
       }
       markDirty();

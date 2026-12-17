@@ -1,5 +1,6 @@
 import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../../shared/i18n';
+import { announce } from '../../shared/announcer';
 
 type Props = {
   children: ReactNode;
@@ -29,6 +30,11 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     this.setState({ info: info.componentStack ?? null });
     console.error(`[${this.props.scope ?? 'ui'}] uncaught render error`, error, info);
+    // A11Y §9 (UI-A11Y-08): error boundaries announce assertively.
+    announce(
+      t('a11y.announce.panel_failed', { recovery: t('a11y.announce.panel_recovery') }),
+      'assertive',
+    );
     // A11Y §4: the fallback heading announces and receives focus after commit.
     setTimeout(() => this.headingRef.current?.focus(), 0);
   }

@@ -162,6 +162,44 @@
   --button-fill: var(--border);
   --button-fill-hover: var(--border-light);
 
+  /* DESIGN_SYSTEM §4 (UI-DS-05): complete six-state semantic matrix
+   * (roles × default/hover/active/selected/disabled/focus). Values alias the
+   * theme tokens above, so dark/light/high-contrast resolve automatically. */
+  --state-surface-default: var(--bg-primary);
+  --state-surface-hover: var(--bg-hover);
+  --state-surface-active: var(--bg-selected);
+  --state-surface-selected: var(--bg-selected);
+  --state-surface-disabled: var(--bg-sunken);
+  --state-surface-focus: var(--bg-tertiary);
+
+  --state-border-default: var(--border);
+  --state-border-hover: var(--border-strong);
+  --state-border-active: var(--border-accent);
+  --state-border-selected: var(--accent);
+  --state-border-disabled: var(--border-muted);
+  --state-border-focus: var(--focus-ring);
+
+  --state-text-default: var(--text-primary);
+  --state-text-hover: var(--text-strong);
+  --state-text-active: var(--text-primary);
+  --state-text-selected: var(--accent-ink);
+  --state-text-disabled: var(--text-dim);
+  --state-text-focus: var(--text-strong);
+
+  --state-accent-default: var(--accent);
+  --state-accent-hover: var(--accent-hover);
+  --state-accent-active: var(--accent-active);
+  --state-accent-selected: var(--accent-deep);
+  --state-accent-disabled: var(--border-accent-muted);
+  --state-accent-focus: var(--focus-ring);
+
+  --state-danger-default: var(--danger);
+  --state-danger-hover: var(--danger-hover);
+  --state-danger-active: var(--danger-text-strong);
+  --state-danger-selected: var(--button-danger-bg);
+  --state-danger-disabled: var(--border-danger);
+  --state-danger-focus: var(--danger);
+
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Courier New', monospace;
 

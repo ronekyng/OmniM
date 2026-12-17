@@ -60,6 +60,8 @@ OmniM 运行本地 HTTP 服务与浏览器客户端。现实威胁是：
 3. 每个变更端点必须在服务端强制；界面门控只是可用性，不是安全边界。
 4. 需求：UI-SEC-02。
 
+**已交付（2026-12-17，UI-SEC-02 ✅）：** 角色模型落地——`OMNIM_ROLE=viewer|modeler|admin`（默认 `admin`，单用户本地应用），`/api/system` 返回当前 `role`；服务端 `role_guard` 中间件对所有变更端点强制能力矩阵（viewer：只读/分析/导出；modeler：+创建/编辑/删除/保存/恢复快照；admin：+目录/系列编辑、项目设置、诊断），越权返回 `403 OMNI-AUTH-0001`；命令注册表带 `requiredRole`，UI 在渲染前过滤（删除/隐藏而非置灰），标题栏保存/项目设置与设置页诊断导出按角色隐藏，保存/撤销/删除/变换快捷键对低角色忽略。证据：`crates/server/tests/role_gate.rs`（viewer/modeler/admin 3 例）、`src/__tests__/roleGate.test.ts`、`e2e/roleGating.spec.ts`。
+
 ## 4. 路径边界
 
 | 规则 | 取值 |
