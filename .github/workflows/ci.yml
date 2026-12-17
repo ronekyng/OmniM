@@ -10,6 +10,11 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # slvs 0.6.0 bundles mimalloc C sources using C11 ATOMIC_VAR_INIT, which is
+  # absent from newer GCC's default C23 mode; pin the C standard for builds.
+  CFLAGS: -std=gnu11
+
 jobs:
   rust:
     name: Rust (fmt / clippy / test)
