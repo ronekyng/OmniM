@@ -100,9 +100,12 @@ jobs:
           cargo build --quiet --bin omnim 2>/tmp/omnim-build.log
           code=$?
           if [ $code -ne 0 ]; then
-            tail -60 /tmp/omnim-build.log | while IFS= read -r line; do
-              printf '::error::%s\n' "$line"
-            done
+            msg=$(grep -nE 'error(\[|:)|panicked|failed to run|failed to compile|not found|No such file|fatal error|CMake Error|undefined reference' /tmp/omnim-build.log | tail -40 | tr '\n' ' ' | sed 's/%/%25/g')
+            if [ -z "$msg" ]; then
+              msg=$(tail -40 /tmp/omnim-build.log | tr '\n' ' ' | sed 's/%/%25/g')
+            fi
+            printf '::error title=cargo build failed::%s\n' "$msg"
+            printf '%s\n' "$msg" | head -c 60000
           fi
           exit $code
       - run: npm run test:e2e
