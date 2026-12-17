@@ -102,7 +102,7 @@ const [dirty, setDirty] = useState(false);
   const isError = phase === 'error';
   const isConfiguring = phase === 'configuring';
 
-  const buttonText = isCreating ? t('create.saving') : isError ? t('panel.domain.retry') : t('create.submit');
+  const buttonText = isCreating ? t('create.saving') : isError ? t('shell.panel.domain.retry') : t('create.submit');
 
   const paramLabels = (type: GeometryType): [string, string, string] => {
     if (type === 'cylinder') return [t('create.p.radius'), t('create.p.height'), t('create.p.segments')];
@@ -459,7 +459,7 @@ function DoorWindowFields({ form, errors, onChange }: {
         <input aria-label={t('create.field.vertical_offset')} placeholder={t('create.field.m')} value={form.posZ} onChange={(e) => onChange({ posZ: e.target.value })} />
 <span className="field-unit">m</span>
       </div>
-      <small className="hint">{t('create.hint_opening', { kind: form.objectType === 'door' ? t('panel.domain.type_door') : t('panel.domain.type_window') })}</small>
+      <small className="hint">{t('create.hint_opening', { kind: form.objectType === 'door' ? t('shell.panel.domain.type_door') : t('shell.panel.domain.type_window') })}</small>
     </>
   );
 }

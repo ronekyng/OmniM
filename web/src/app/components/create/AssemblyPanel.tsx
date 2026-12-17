@@ -121,13 +121,13 @@ export function AssemblyPanel({
   function addPart() {
     const name = draft.name.trim();
     if (!name) {
-      toast.error(t('assy.err_name_required'));
+      toast.error(t('create.assy.err_name_required'));
       return;
     }
     const position = { x: draft.x, y: draft.y, z: draft.z };
     if (draft.source === 'component') {
       if (!draft.componentDefId) {
-        toast.error(t('assy.err_def_required'));
+        toast.error(t('create.assy.err_def_required'));
         return;
       }
       setParts((prev) => [
@@ -151,7 +151,7 @@ export function AssemblyPanel({
               ? draft.p1 > 0
               : draft.p1 > 0 && draft.p3 > 0;
       if (!valid) {
-        toast.error(t('assy.err_dims_positive'));
+        toast.error(t('create.assy.err_dims_positive'));
         return;
       }
       setParts((prev) => [
@@ -182,14 +182,14 @@ export function AssemblyPanel({
         skip_series_gate: true,
         parts,
       });
-      toast.success(t('assy.created', { name, count: res.part_count }));
+      toast.success(t('create.assy.created', { name, count: res.part_count }));
       setParts([]);
       setAssyName('');
       setParentId('');
       setPanelOpen(false);
       onCreated();
     } catch (err) {
-      toast.error(`${t('assy.create_failed')}: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`${t('create.assy.create_failed')}: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }
@@ -200,7 +200,7 @@ export function AssemblyPanel({
   return (
     <div className="create-panel">
       <div className="panel-header">
-        <strong>{t('assy.title')}</strong>
+        <strong>{t('create.assy.title')}</strong>
         <button className="panel-close" onClick={() => setPanelOpen(false)} title={t('create.assembly.close')}>
           &times;
         </button>
@@ -208,20 +208,20 @@ export function AssemblyPanel({
       {/* F4 (UI/UX audit): the mm/m unit trap — catalog params are mm while
           positions are metres. */}
       <p className="field-label" style={{ color: 'var(--text-muted, #9aa3ad)' }}>
-        {t('assy.units_note')}
+        {t('create.assy.units_note')}
         
       </p>
 
       <div className="create-row">
         <input
-          placeholder={t('assy.name_ph')}
+          placeholder={t('create.assy.name_ph')}
           value={assyName}
           onChange={(e) => setAssyName(e.target.value)}
         />
       </div>
       <div className="create-row">
         <select value={parentId} onChange={(e) => setParentId(e.target.value)}>
-          <option value="">{t('assy.parent_root')}</option>
+          <option value="">{t('create.assy.parent_root')}</option>
           {parentOptions.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
@@ -232,18 +232,18 @@ export function AssemblyPanel({
 
       {parts.length > 0 && (
         <div className="assy-list">
-          <label className="field-label">{t('assy.parts_count', { count: parts.length })}</label>
+          <label className="field-label">{t('create.assy.parts_count', { count: parts.length })}</label>
           {parts.map((p, i) => (
             <div key={i} className="assy-item">
               <span>{p.name}</span>
-              <span className="assy-item-detail">{p.component_def_id ? t('assy.def_source') : p.shape}</span>
+              <span className="assy-item-detail">{p.component_def_id ? t('create.assy.def_source') : p.shape}</span>
               <span className="assy-item-detail">
                 pos: {p.position?.x ?? 0},{p.position?.y ?? 0},{p.position?.z ?? 0}
               </span>
               <button
                 className="assy-remove"
                 onClick={() => setParts(parts.filter((_, j) => j !== i))}
-                title={t('assy.remove')}
+                title={t('create.assy.remove')}
               >
                 <IcoClose />
               </button>
@@ -253,10 +253,10 @@ export function AssemblyPanel({
       )}
 
       <div className="assy-add-form">
-        <label className="field-label">{t('assy.add_part')}</label>
+        <label className="field-label">{t('create.assy.add_part')}</label>
         <div className="create-row">
           <input
-            placeholder={t('layer.name_ph')}
+            placeholder={t('create.layer.name_ph')}
             value={draft.name}
             onChange={(e) => updateDraft({ name: e.target.value })}
           />
@@ -264,8 +264,8 @@ export function AssemblyPanel({
             value={draft.source}
             onChange={(e) => updateDraft({ source: e.target.value as PartSource })}
           >
-            <option value="primitive">{t('assy.kind_primitive')}</option>
-            <option value="component">{t('assy.kind_component')}</option>
+            <option value="primitive">{t('create.assy.kind_primitive')}</option>
+            <option value="component">{t('create.assy.kind_component')}</option>
           </select>
         </div>
 
@@ -276,7 +276,7 @@ export function AssemblyPanel({
                 value={draft.componentDefId}
                 onChange={(e) => updateDraft({ componentDefId: e.target.value })}
               >
-                <option value="">{t('assy.pick_def')}</option>
+                <option value="">{t('create.assy.pick_def')}</option>
                 {catalog.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -302,10 +302,10 @@ export function AssemblyPanel({
                 value={draft.shape}
                 onChange={(e) => updateDraft({ shape: e.target.value })}
               >
-                <option value="box">{t('assy.prim.box')}</option>
-                <option value="cylinder">{t('assy.prim.cylinder')}</option>
-                <option value="sphere">{t('assy.prim.sphere')}</option>
-                <option value="cone">{t('assy.prim.cone')}</option>
+                <option value="box">{t('create.assy.prim.box')}</option>
+                <option value="cylinder">{t('create.assy.prim.cylinder')}</option>
+                <option value="sphere">{t('create.assy.prim.sphere')}</option>
+                <option value="cone">{t('create.assy.prim.cone')}</option>
               </select>
             </div>
             <div className="create-row">
@@ -337,29 +337,29 @@ export function AssemblyPanel({
 
         <div className="create-row">
           <input
-            placeholder={t('assy.ph.x')}
+            placeholder={t('create.assy.ph.x')}
             value={draft.x || ''}
             onChange={(e) => updateDraft({ x: parseFloat(e.target.value) || 0 })}
           />
           <input
-            placeholder={t('assy.ph.y')}
+            placeholder={t('create.assy.ph.y')}
             value={draft.y || ''}
             onChange={(e) => updateDraft({ y: parseFloat(e.target.value) || 0 })}
           />
           <input
-            placeholder={t('assy.ph.z')}
+            placeholder={t('create.assy.ph.z')}
             value={draft.z || ''}
             onChange={(e) => updateDraft({ z: parseFloat(e.target.value) || 0 })}
           />
           <input
-            placeholder={t('assy.ph.rot_z')}
+            placeholder={t('create.assy.ph.rot_z')}
             value={draft.rotationDeg || ''}
             onChange={(e) => updateDraft({ rotationDeg: parseFloat(e.target.value) || 0 })}
           />
         </div>
 
         <button className="primary" onClick={addPart}>
-          {t('assy.btn.add')}
+          {t('create.assy.btn.add')}
         </button>
       </div>
 
@@ -369,7 +369,7 @@ export function AssemblyPanel({
           disabled={busy}
           onClick={() => void createAssembly()}
         >
-          {busy ? t('create.saving') : t('assy.btn.submit', { count: parts.length })}
+          {busy ? t('create.saving') : t('create.assy.btn.submit', { count: parts.length })}
         </button>
       )}
     </div>

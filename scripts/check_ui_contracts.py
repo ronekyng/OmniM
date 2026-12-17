@@ -69,9 +69,9 @@ DEBT_BASELINE = {
     "dialogs": 0,
     "cjk": 272,
     "zindex": 0,
-    # DESIGN_SYSTEM §6 (UI-DS-07): measured 2026-11-27 — radius/shadow debt is
-    # zero; spacing keeps the 2 px subgrid until the 4 px migration batch.
-    "spacing_off_grid": 242,
+    # DESIGN_SYSTEM §6 (UI-DS-07): full 4 px migration landed 2026-12-17 —
+    # every raw spacing declaration sits on the documented scale.
+    "spacing_off_grid": 0,
     "radius_off_scale": 0,
     "shadow_raw": 0,
     # SECURITY_PRIVACY §5 (UI-SEC-04): measured 2026-11-27.

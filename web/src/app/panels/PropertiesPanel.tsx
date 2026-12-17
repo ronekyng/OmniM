@@ -49,7 +49,7 @@ export function PropertiesPanel() {
     if (!form) return;
     const result = validateForm(form);
     if (!result.valid) {
-      toast.error(t('toolbar.fix_errors'));
+      toast.error(t('shell.toolbar.fix_errors'));
       return;
     }
     creationDispatch({ type: 'submitCreation' });

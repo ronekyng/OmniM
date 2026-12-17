@@ -51,10 +51,10 @@ export function StoreyViewSelect() {
     <select
       value={activeStoreyId ?? ''}
       onChange={(e) => onChange(e.target.value)}
-      title={t('storey.view.title')}
+      title={t('shell.storey.view.title')}
       style={{ maxWidth: 132 }}
     >
-      <option value="">{t('storey.all')}</option>
+      <option value="">{t('shell.storey.all')}</option>
       {storeys.map((s) => (
         <option key={s.id} value={s.id}>
           {s.name}（{s.elevation.toFixed(2)} m）

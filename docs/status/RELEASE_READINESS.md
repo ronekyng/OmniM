@@ -102,7 +102,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 
 | Area | Required | Status |
 |---|---|---|
-| Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | 🔀 1/6 (A11Y-06 ✅) |
+| Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | 🔀 2/6 (A11Y-06, DS-07 ✅) |
 | Compatibility (6) | Browser/GPU/DPI matrix | 🔀 4/6 (CMP-02/03/04/06 ✅) |
 | Security (5) | Disclosure, path roots, CSP, consent | 🔀 4/5 (SEC-01/03/04/05 ✅; role gating awaits a product decision) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
@@ -111,7 +111,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |
 | Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | 📅 |
 
-**G3 verdict:** 🔀 **in progress.** Done: `UI-A11Y-06/07`, `UI-CMP-02/03/04/06`, `UI-DS-11`, `UI-FBK-04/10`, `UI-I18N-05/07`, `UI-SEC-01/03/04/05`, `UI-TLM-01..06`; remaining `DS-05/07/10`, `I18N-06`, `A11Y-08`, `PRF-05/07/08`, `DAT-08/09/10`, `CMP-01`, `SEC-02`.
+**G3 verdict:** 🔀 **in progress.** 27 of 34 complete (`UI-A11Y-06/07`, `UI-CMP-02/03/04/06`, `UI-DS-07/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-07`); remaining 🔀 `PRF-08` (reference-machine baseline), 📅 `DS-05/10` (reviews), `A11Y-08` (screen-reader results), `PRF-05` (8 h soak), `CMP-01` (browser matrix), `SEC-02` (role-gating product decision). All code-deliverable items are done; the rest are external/review dependencies.
 
 ## 7. Blocking Issues
 

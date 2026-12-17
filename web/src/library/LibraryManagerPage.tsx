@@ -246,7 +246,7 @@ export function LibraryManagerPage() {
 
   return (
     <div className="library-mgr-page">
-      <PageBreadcrumb trail={['crumb.projects', 'crumb.editors', 'Library Manager']} />
+      <PageBreadcrumb trail={['shell.crumb.projects', 'shell.crumb.editors', 'Library Manager']} />
       <div className="library-mgr-header">
         <h1>Library Manager</h1>
         <div className="library-mgr-header-actions">

@@ -24,6 +24,9 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **4px 间距全量迁移（UI-DS-07 ✅）**：`styles.css` 242 处 off-grid 间距（6/10/14/18/20/28px，205 条声明）全部落到 4px 刻度（向下取整），令牌收敛为 `--space-1..6`（4/8/12/16/24/32）并重映射 74 处 `var(--sp-*)`；扫描 spacing_off_grid 242→0 且 `--baseline` 设为 0，圆角/阴影保持 0 越界。
+- **i18n 键名校验收口（UI-I18N-06 ✅）**：247 个 legacy 前缀键（17 个前缀）全部机械重命名到契约 area 列表（panel/left/crumb/storey/grid/toolbar/viewer/nav/domain→shell.*，quick/layer/assy/pick→create.*，mat→lib.mat，avail→catalog.avail，feature→props.feature，catp→catalog.catp）；移除 3 个未使用键（未使用=0）；`check_i18n_keys.py` 将 area 外键名升级为硬门禁，缺失/配对/命名全 0 违规，CODE_DEVIATIONS §7.14 关闭。G3 27/34，剩余均外部/评审依赖。
+
 - **5000 节点树虚拟化（UI-PRF-07 ✅）**：对象树改为固定 48 px 行高虚拟滚动——`.object-tree-scroll` 滚动容器 + 总高度画布只挂载可视窗口 ±24 行 overscan 的绝对定位行；展开状态提升、折叠/搜索/键盘漫游（扁平 `aria-level`）/Shift 范围选择/拖拽按可见行索引；e2e `treePerf.spec.ts` 5000 节点夹具初屏仅 38 行、滚至末行、12,000 px/s 连续 2 s 实测 60.4 fps（≥50）；a11y 用例适配扁平行语义。G3 25/34。
 
 - **破坏性操作快照（UI-DAT-10 ✅）**：命名快照存于项目旁 `.omnim.snapshots/`（标签/时间/对象数/命令 ID）；替换式导入、>20 对象批量属性更新、特征重建失败自动快照；`GET /api/project/snapshots` 列表、`POST /api/project/snapshots/{id}/restore` 恢复并由 ReplaceProject 记录单条可撤销命令；项目设置列出快照，恢复始终先提供“另存为…”。数据完整性域 ✅ 3/3。

@@ -16,7 +16,7 @@ export function polygonPreviewError(points: Point3D[]): string | null {
   for (let i = 0; i < n; i++) {
     const a = points[i];
     const b = points[(i + 1) % n];
-    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) return t('pick.err.duplicate');
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) return t('create.pick.err.duplicate');
   }
   // Shoelace area (ignore z: footprint is plan-view)
   let area2 = 0;
@@ -25,13 +25,13 @@ export function polygonPreviewError(points: Point3D[]): string | null {
     const b = points[(i + 1) % n];
     area2 += a.x * b.y - b.x * a.y;
   }
-  if (Math.abs(area2) / 2 < 1e-3) return t('pick.err.zero_area');
+  if (Math.abs(area2) / 2 < 1e-3) return t('create.pick.err.zero_area');
   // Self-intersection (proper crossings only, adjacent edges share endpoints)
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       if (Math.abs(i - j) <= 0 || (i === 0 && j === n - 1)) continue;
       if (segmentsProperlyIntersect(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n])) {
-        return t('pick.err.self_intersect');
+        return t('create.pick.err.self_intersect');
       }
     }
   }

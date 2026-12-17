@@ -58,21 +58,21 @@ export function MaterialBrowser({ selectedId, onSelect, onClose, filterCategory 
 
   const catLabel = (c: number): string => {
     const k = MATERIAL_CATEGORY_KEYS[c];
-    return k ? t(k as never) : t('mat.uncategorized', { cat: c });
+    return k ? t(k as never) : t('lib.mat.uncategorized', { cat: c });
   };
 
   return (
     <div className="material-browser">
       <div className="material-browser-header">
-        <h3>{t('mat.title')}</h3>
-        {onClose && <button className="material-browser-close" onClick={onClose} title={t('mat.close')}>×</button>}
+        <h3>{t('lib.mat.title')}</h3>
+        {onClose && <button className="material-browser-close" onClick={onClose} title={t('lib.mat.close')}>×</button>}
       </div>
 
       <div className="material-browser-toolbar">
         <input
           className="material-browser-search"
           type="text"
-          placeholder={t('mat.search_ph')}
+          placeholder={t('lib.mat.search_ph')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -81,19 +81,19 @@ export function MaterialBrowser({ selectedId, onSelect, onClose, filterCategory 
           value={category}
           onChange={(e) => setCategory(parseInt(e.target.value, 10))}
         >
-          <option value={-1}>{t('mat.all')}</option>
+          <option value={-1}>{t('lib.mat.all')}</option>
           {categories.map((c) => (
             <option key={c} value={c}>{catLabel(c)}</option>
           ))}
         </select>
       </div>
 
-      {loading && <div className="material-browser-loading">{t('mat.loading')}</div>}
+      {loading && <div className="material-browser-loading">{t('lib.mat.loading')}</div>}
       {error && <div className="material-browser-error">{error}</div>}
 
       {!loading && !error && (
         <div className="material-browser-list">
-          {filtered.length === 0 && <div className="material-browser-empty">{t('mat.none')}</div>}
+          {filtered.length === 0 && <div className="material-browser-empty">{t('lib.mat.none')}</div>}
           {filtered.map((m) => {
             const isSel = m.id === selectedId;
             const isFav = favorites.has(m.id);
@@ -111,7 +111,7 @@ export function MaterialBrowser({ selectedId, onSelect, onClose, filterCategory 
                   <button
                     className={`material-fav-btn ${isFav ? 'active' : ''}`}
                     onClick={(e) => { e.stopPropagation(); toggleFavorite(m.id); }}
-                    title={isFav ? t('mat.fav_remove') : t('mat.fav_add')}
+                    title={isFav ? t('lib.mat.fav_remove') : t('lib.mat.fav_add')}
                   >
                     <IcoStar filled={isFav} />
                   </button>

@@ -184,15 +184,15 @@ export function GridPanel() {
   return (
     <div className="grid-panel">
       <div className="grid-panel-section">
-        <div className="grid-form-title">{t('grid.levels.title')}</div>
+        <div className="grid-form-title">{t('shell.grid.levels.title')}</div>
         <div className="grid-panel-list">
-          {storeys.length === 0 && <div className="grid-empty">{t('grid.no_storeys')}</div>}
+          {storeys.length === 0 && <div className="grid-empty">{t('shell.grid.no_storeys')}</div>}
           {storeys.map((storey) => (
             <div key={storey.id} className="grid-line-row">
               <span className="grid-label">{storey.name}</span>
               <span className="grid-line-meta">{storey.elevation.toFixed(2)} m</span>
-              <button type="button" className="grid-icon-btn" onClick={() => editStorey(storey)} disabled={storeyBusy}>{t('grid.btn.edit')}</button>
-              <button type="button" className="grid-icon-btn danger" onClick={() => void removeStorey(storey.id)} disabled={storeyBusy} title={t('grid.btn.delete')}>×</button>
+              <button type="button" className="grid-icon-btn" onClick={() => editStorey(storey)} disabled={storeyBusy}>{t('shell.grid.btn.edit')}</button>
+              <button type="button" className="grid-icon-btn danger" onClick={() => void removeStorey(storey.id)} disabled={storeyBusy} title={t('shell.grid.btn.delete')}>×</button>
             </div>
           ))}
         </div>
@@ -204,17 +204,17 @@ export function GridPanel() {
             void submitStorey();
           }}
         >
-          <div className="grid-form-title">{storeyDraft.id ? t('grid.edit_storey') : t('grid.add_storey')}</div>
+          <div className="grid-form-title">{storeyDraft.id ? t('shell.grid.edit_storey') : t('shell.grid.add_storey')}</div>
           <label>
-            <span>{t('grid.f.name')}</span>
+            <span>{t('shell.grid.f.name')}</span>
             <input
-              placeholder={t('grid.ph.f1')}
+              placeholder={t('shell.grid.ph.f1')}
               value={storeyDraft.name}
               onChange={(e) => setStoreyDraft({ ...storeyDraft, name: e.target.value })}
             />
           </label>
           <label>
-            <span>{t('grid.f.elevation')}</span>
+            <span>{t('shell.grid.f.elevation')}</span>
             <input
               placeholder="0.00"
               value={storeyDraft.elevation}
@@ -223,22 +223,22 @@ export function GridPanel() {
           </label>
           <div className="grid-form-actions">
             {storeyDraft.id && (
-              <button type="button" onClick={() => setStoreyDraft(EMPTY_STOREY)} disabled={storeyBusy}>{t('grid.dlg.cancel')}</button>
+              <button type="button" onClick={() => setStoreyDraft(EMPTY_STOREY)} disabled={storeyBusy}>{t('shell.grid.dlg.cancel')}</button>
             )}
             <button type="submit" className="primary" disabled={storeyBusy || !storeyDraft.name.trim()}>
-              {storeyDraft.id ? t('grid.save_changes') : t('grid.add_storey')}
+              {storeyDraft.id ? t('shell.grid.save_changes') : t('shell.grid.add_storey')}
             </button>
           </div>
-          <p className="grid-hint">{t('grid.levels.hint')}</p>
+          <p className="grid-hint">{t('shell.grid.levels.hint')}</p>
           {storeyError && <div className="grid-error">{storeyError}</div>}
         </form>
       </div>
 
       <div className="grid-divider" />
-      <div className="grid-form-title">{t('grid.grids.title')}</div>
+      <div className="grid-form-title">{t('shell.grid.grids.title')}</div>
 
       <div className="grid-panel-list">
-        {lines.length === 0 && <div className="grid-empty">{t('grid.no_grids')}</div>}
+        {lines.length === 0 && <div className="grid-empty">{t('shell.grid.no_grids')}</div>}
         {lines.map((line) => (
           <div key={line.id} className="grid-line-row">
             <span className={`grid-label ${line.axis === 'AlongX' ? 'axis-x' : 'axis-y'}`}>
@@ -247,8 +247,8 @@ export function GridPanel() {
             <span className="grid-line-meta">
               {line.axis === 'AlongX' ? 'X' : 'Y'} · {line.coordinate.toFixed(2)} m
             </span>
-            <button type="button" className="grid-icon-btn" onClick={() => edit(line)} disabled={busy}>{t('grid.btn.edit')}</button>
-            <button type="button" className="grid-icon-btn danger" onClick={() => void remove(line.id)} disabled={busy} title={t('grid.btn.delete')}>×</button>
+            <button type="button" className="grid-icon-btn" onClick={() => edit(line)} disabled={busy}>{t('shell.grid.btn.edit')}</button>
+            <button type="button" className="grid-icon-btn danger" onClick={() => void remove(line.id)} disabled={busy} title={t('shell.grid.btn.delete')}>×</button>
           </div>
         ))}
       </div>
@@ -260,9 +260,9 @@ export function GridPanel() {
           void submit();
         }}
       >
-        <div className="grid-form-title">{draft.id ? t('grid.edit_grid') : t('grid.add_grid')}</div>
+        <div className="grid-form-title">{draft.id ? t('shell.grid.edit_grid') : t('shell.grid.add_grid')}</div>
         <label>
-          <span>{t('grid.f.label')}</span>
+          <span>{t('shell.grid.f.label')}</span>
           <input
             placeholder={t('create.grid.a_1')}
             value={draft.label}
@@ -270,14 +270,14 @@ export function GridPanel() {
           />
         </label>
         <label>
-          <span>{t('grid.f.direction')}</span>
+          <span>{t('shell.grid.f.direction')}</span>
           <select value={draft.axis} onChange={(e) => setDraft({ ...draft, axis: e.target.value as Draft['axis'] })}>
-            <option value="AlongY">{t('grid.axis.y')}</option>
-            <option value="AlongX">{t('grid.axis.x')}</option>
+            <option value="AlongY">{t('shell.grid.axis.y')}</option>
+            <option value="AlongX">{t('shell.grid.axis.x')}</option>
           </select>
         </label>
         <label>
-          <span>{t('grid.f.coordinate')}</span>
+          <span>{t('shell.grid.f.coordinate')}</span>
           <input
             placeholder="0.00"
             value={draft.coordinate}
@@ -296,10 +296,10 @@ export function GridPanel() {
                 if (on) setDraft({ ...draft, extent_min: '0', extent_max: '0' });
               }}
             />
-            <span>{t('grid.span_full')}</span>
+            <span>{t('shell.grid.span_full')}</span>
           </label>
           <label>
-            <span>{t('grid.f.from')}</span>
+            <span>{t('shell.grid.f.from')}</span>
             <input
               placeholder="0"
               disabled={fullSpan}
@@ -308,7 +308,7 @@ export function GridPanel() {
             />
           </label>
           <label>
-            <span>{t('grid.f.to')}</span>
+            <span>{t('shell.grid.f.to')}</span>
             <input
               placeholder="0"
               disabled={fullSpan}
@@ -319,15 +319,15 @@ export function GridPanel() {
         </div>
         <div className="grid-form-actions">
           {draft.id && (
-            <button type="button" onClick={() => setDraft(EMPTY)} disabled={busy}>{t('grid.dlg.cancel')}</button>
+            <button type="button" onClick={() => setDraft(EMPTY)} disabled={busy}>{t('shell.grid.dlg.cancel')}</button>
           )}
           <button type="submit" className="primary" disabled={busy || !draft.label.trim()}>
-            {draft.id ? t('grid.save_changes') : t('grid.add_grid')}
+            {draft.id ? t('shell.grid.save_changes') : t('shell.grid.add_grid')}
           </button>
         </div>
         {/* B2 (UI/UX audit): implementation detail → semantic copy. */}
         <p className="grid-hint">
-          {t('grid.span_hint')}
+          {t('shell.grid.span_hint')}
         </p>
         {error && <div className="grid-error">{error}</div>}
       </form>

@@ -28,20 +28,20 @@ export function pickingHint(objectType: ObjectType, points: Point3D[], mode?: Pi
     // Polygon: closing the loop is the last click; polyline can keep going.
     switch (pm.mode) {
       case 'polygon':
-        return t('pick.state.poly_close', { count, min });
+        return t('create.pick.state.poly_close', { count, min });
       case 'polyline':
-        return t('pick.state.poly_done', { count, min });
+        return t('create.pick.state.poly_done', { count, min });
       case 'segment':
-        return t('pick.state.seg_done');
+        return t('create.pick.state.seg_done');
       case 'place':
-        return t('pick.state.place');
+        return t('create.pick.state.place');
     }
   }
   if (count > 0) {
     switch (pm.mode) {
-      case 'polyline': return t('pick.state.polyline', { count, min });
-      case 'polygon': return t('pick.state.polygon', { count, min });
-      case 'segment': return t('pick.state.segment', { count, min });
+      case 'polyline': return t('create.pick.state.polyline', { count, min });
+      case 'polygon': return t('create.pick.state.polygon', { count, min });
+      case 'segment': return t('create.pick.state.segment', { count, min });
     }
   }
   const steps = PICK_TEXT[pm.mode] ?? [];

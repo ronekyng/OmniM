@@ -1110,7 +1110,7 @@ export function ComponentEditorPage() {
   if (!currentComponentId) {
     return (
       <div className="component-editor-shell">
-        <PageBreadcrumb trail={['crumb.projects', 'crumb.editors', 'Component Editor']} />
+        <PageBreadcrumb trail={['shell.crumb.projects', 'shell.crumb.editors', 'Component Editor']} />
         <div className="component-topbar">
           <button onClick={handleBack} className="component-back-btn">&larr; Back</button>
           <span className="component-title">Component Editor</span>
@@ -1127,7 +1127,7 @@ export function ComponentEditorPage() {
   return (
     <div className="component-editor-shell">
       {/* Top bar */}
-      <PageBreadcrumb trail={['crumb.projects', 'crumb.editors', 'Component Editor']} />
+      <PageBreadcrumb trail={['shell.crumb.projects', 'shell.crumb.editors', 'Component Editor']} />
       <div className="component-topbar">
         <button onClick={handleBack} className="component-back-btn">&larr; Back</button>
         {editingName ? (

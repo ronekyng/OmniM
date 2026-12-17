@@ -70,7 +70,7 @@ evidence: "n/a (product requirement)"
 | UI-DS-04 | 用户界面样式零硬编码颜色 | DESIGN_SYSTEM §2.4 | `check_ui_contracts.py --only tokens`（0）+ `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-05 | 完整语义状态矩阵 | DESIGN_SYSTEM §4 | 令牌矩阵评审 | G3 | 📅 |
 | UI-DS-06 | 单一排版刻度，等宽数字 | DESIGN_SYSTEM §5 | 样式扫描 · `font_size_raw` 新门禁=0（styles.css 全部走 --fs-* 刻度）；body 全局 tabular-nums；`e2e/theme.spec` 视觉 | G2 | ✅ |
-| UI-DS-07 | 4 px 间距基准，固定圆角与阴影 | DESIGN_SYSTEM §6 | 样式扫描（`check_ui_contracts.py --spacing`，2026-11-27）：**圆角越界 0**（3/5/10/12px 全部收敛到 {2,4,6,8}）、**原生阴影 0**（全部走 `--shadow-*` 令牌）；间距越界 242 处（值域仍含 2px 子网格 6/10/14/18/20/28px，散布于 589 条 spacing 声明；4px 全量迁移需视觉批次）→ 🔀 | G3 | 🔀 |
+| UI-DS-07 | 4 px 间距基准，固定圆角与阴影 | DESIGN_SYSTEM §6 | 4px 间距全量迁移（2026-12-17）：`styles.css` 205 条声明中的 242 处 off-grid 值（6/10/14/18/20/28px）全部落到 4px 刻度 {4,8,12,16,24,32}（向下取整），间距令牌收敛为 `--space-1..6` 并重映射全部 `var(--sp-*)` 引用；`check_ui_contracts.py --spacing` 测得 spacing_off_grid=0（基线同步为 0）、radius_off_scale=0、shadow_raw=0 | G3 | ✅ |
 | UI-DS-08 | z-index 分层 | DESIGN_SYSTEM §7 | `check_ui_contracts.py --only zindex`（0）+ `designTokens.test.ts` | G2 | ✅ |
 | UI-DS-09 | 图标尺寸与描边，无 emoji 图标 | DESIGN_SYSTEM §8 | `check_ui_contracts.py --only emoji`（0）+ `Icons.tsx` 单一图标集 | G2 | ✅ |
 | UI-DS-10 | 组件状态矩阵完整 | DESIGN_SYSTEM §9 | 组件清单评审 | G3 | 📅 |
@@ -146,7 +146,7 @@ evidence: "n/a (product requirement)"
 | UI-I18N-03 | ICU 复数格式 | I18N_L10N §4 | ICU 单测 · `tPlural()` 走 `Intl.PluralRules`；词典 other 声明；`i18n.test.ts` | G2 | ✅ |
 | UI-I18N-04 | 语言环境感知的数字/日期/单位 | I18N_L10N §5 | 格式夹具 · 坐标 3 位小数/分组计数/短日期/时间制/角度格式器 + 夹具；面板消费分批接入中 | G2 | ✅ |
 | UI-I18N-05 | 伪本地化通过 | I18N_L10N §6 | 伪语言截图 `e2e/pseudoLocale.spec.ts`：`omnim.locale="pseudo"` → `<html lang="en-XA">`、词典 ⟦⟧+重音、`{placeholder}` 保留；设置对话框/命令面板全部伪化，标题栏/工具栏/状态栏/停靠区**无残留英文单词**（断言不含 Save/Create/Delete/Object/Properties/Settings/Viewport/Grid），无横向溢出并附截图。清扫结果：可访问名/占位符字面量 112→0、JSX 可见文案仅余语言自命名（I18N §3 豁免）、命令注册表 23 标题+5 作用域键化（`titleKey`/`scopeKey`）、toast/confirm 文案键化；内核单测 3 例 | G3 | ✅ |
-| UI-I18N-06 | 键名规范与未使用键检测 | I18N_L10N §7 | 键校验 `scripts/check_i18n_keys.py`（接入 `test-all.sh`）：缺失键与 zh/en 配对硬门禁 0 违规（复数类别按语言豁免）；未使用键逐版本报告（当前 3 个，一个次要版本后移除）；重复值报告 51 组（跨面板同义标签属键结构规则要求的分域键）；键名 legacy 前缀（panel/assy/layer/quick/domain/left/nav/library/mat/grid/feature/avail/catp/toolbar/viewer/pick/crumb/storey）为遗留偏差，登记 CODE_DEVIATIONS §7.14，完整重命名待专门批次 → 🔀 | G3 | 🔀 |
+| UI-I18N-06 | 键名规范与未使用键检测 | I18N_L10N §7 | 键校验 `scripts/check_i18n_keys.py`（接入 `test-all.sh`）：缺失键、zh/en 配对、键名必须在契约 area 列表内均为硬门禁（当前 0 违规）；247 个 legacy 前缀键（17 个前缀）全部重命名到契约 area（panel→shell.panel、left/crumb/storey/grid/toolbar/viewer→shell.*、nav/domain→shell.*、quick/layer/assy/pick→create.*、mat→lib.mat、avail→catalog.avail、feature→props.feature、catp→catalog.catp）；3 个未使用键已移除（未使用=0）；重复值 72 组仅报告（语义不同的分域标签） | G3 | ✅ |
 | UI-I18N-07 | RTL 结构就绪 | I18N_L10N §8 | 逻辑属性扫描 `check_ui_contracts.py --rtl`：物理布局属性 **0**（此前 64 项已逻辑化），并强制 RTL 钩子存在；方向性图标（撤销/重做/导入/导出/左右箭头）经 `data-dir="ltr"` 钩子镜像（`[dir='rtl'] [data-dir='ltr'] { transform: scaleX(-1) }`）；数字读数（状态栏坐标/帧率）用 `.num` 保持 `direction: ltr; unicode-bidi: isolate`；`e2e/rtlReadiness.spec.ts` 在 `dir=rtl` 下断言图标翻转与数字 LTR。RTL 本身仍非交付语言 | G3 | ✅ |
 
 ## 10. 登记：PRF — 性能

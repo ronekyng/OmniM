@@ -174,20 +174,20 @@ export function toggleFavorite(defId: string): string[] {
 
 export const DOMAIN_GROUPS: Record<string, { labelKey: string; types: ObjectType[]; labelKeys: Record<string, string> }> = {
   building: {
-    labelKey: 'nav.group.label.building', types: ['wall', 'slab', 'column', 'beam', 'door', 'window', 'opening', 'stair', 'roof', 'building', 'storey', 'space', 'site'],
-    labelKeys: { wall: 'nav.type.wall', slab: 'nav.type.slab', column: 'nav.type.column', beam: 'nav.type.beam', door: 'nav.type.door', window: 'nav.type.window', opening: 'nav.type.opening', stair: 'nav.type.stair', roof: 'nav.type.roof', building: 'nav.type.building', storey: 'nav.type.storey', space: 'nav.type.space', site: 'nav.type.site' },
+    labelKey: 'shell.nav.group.label.building', types: ['wall', 'slab', 'column', 'beam', 'door', 'window', 'opening', 'stair', 'roof', 'building', 'storey', 'space', 'site'],
+    labelKeys: { wall: 'shell.nav.type.wall', slab: 'shell.nav.type.slab', column: 'shell.nav.type.column', beam: 'shell.nav.type.beam', door: 'shell.nav.type.door', window: 'shell.nav.type.window', opening: 'shell.nav.type.opening', stair: 'shell.nav.type.stair', roof: 'shell.nav.type.roof', building: 'shell.nav.type.building', storey: 'shell.nav.type.storey', space: 'shell.nav.type.space', site: 'shell.nav.type.site' },
   },
   civil: {
-    labelKey: 'nav.group.label.civil', types: ['road', 'bridge', 'tunnel', 'pipe', 'duct', 'feature_line', 'contour_line'],
-    labelKeys: { road: 'nav.type.road', bridge: 'nav.type.bridge', tunnel: 'nav.type.tunnel', pipe: 'nav.type.pipe', duct: 'nav.type.duct', feature_line: 'nav.type.feature_line', contour_line: 'nav.type.contour_line' },
+    labelKey: 'shell.nav.group.label.civil', types: ['road', 'bridge', 'tunnel', 'pipe', 'duct', 'feature_line', 'contour_line'],
+    labelKeys: { road: 'shell.nav.type.road', bridge: 'shell.nav.type.bridge', tunnel: 'shell.nav.type.tunnel', pipe: 'shell.nav.type.pipe', duct: 'shell.nav.type.duct', feature_line: 'shell.nav.type.feature_line', contour_line: 'shell.nav.type.contour_line' },
   },
   plant: {
-    labelKey: 'nav.group.label.plant', types: ['tank', 'pump', 'valve', 'pipe'],
-    labelKeys: { tank: 'nav.type.tank', pump: 'nav.type.pump', valve: 'nav.type.valve', pipe: 'nav.type.pipe' },
+    labelKey: 'shell.nav.group.label.plant', types: ['tank', 'pump', 'valve', 'pipe'],
+    labelKeys: { tank: 'shell.nav.type.tank', pump: 'shell.nav.type.pump', valve: 'shell.nav.type.valve', pipe: 'shell.nav.type.pipe' },
   },
   mechanical: {
-    labelKey: 'nav.group.label.mechanical', types: ['beam', 'column', 'part', 'motor', 'assembly'],
-    labelKeys: { beam: 'nav.type.beam', column: 'nav.type.column', part: 'nav.type.part', motor: 'nav.type.motor', assembly: 'nav.type.assembly' },
+    labelKey: 'shell.nav.group.label.mechanical', types: ['beam', 'column', 'part', 'motor', 'assembly'],
+    labelKeys: { beam: 'shell.nav.type.beam', column: 'shell.nav.type.column', part: 'shell.nav.type.part', motor: 'shell.nav.type.motor', assembly: 'shell.nav.type.assembly' },
   },
 };
 

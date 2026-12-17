@@ -115,8 +115,8 @@ const [materials, setMaterials] = useState<Material[]>([]);
   return (
     <div className="layer-editor">
       <div className="layer-editor-header" onClick={() => setExpanded((v) => !v)}>
-        <span className="layer-editor-title">{t('layer.title')}</span>
-        <span className="layer-editor-meta">{t('layer.count', { count: value.length })} · {totalThickness} mm</span>
+        <span className="layer-editor-title">{t('create.layer.title')}</span>
+        <span className="layer-editor-meta">{t('create.layer.count', { count: value.length })} · {totalThickness} mm</span>
         <span className="layer-editor-toggle">{expanded ? <IcoChevronDown /> : <IcoChevronRight />}</span>
       </div>
 
@@ -129,7 +129,7 @@ const [materials, setMaterials] = useState<Material[]>([]);
                 className="layer-template-btn"
                 type="button"
                 onClick={() => applyTemplate(tpl.layers())}
-                title={t('layer.template.apply', { name: tpl.name })}
+                title={t('create.layer.template.apply', { name: tpl.name })}
               >
                 {tpl.name}
               </button>
@@ -137,7 +137,7 @@ const [materials, setMaterials] = useState<Material[]>([]);
           </div>
 
           <div className="layer-section-preview">
-            {value.length === 0 && <div className="layer-preview-empty">{t('layer.none')}</div>}
+            {value.length === 0 && <div className="layer-preview-empty">{t('create.layer.none')}</div>}
             {value.map((l, i) => (
               <div
                 key={i}
@@ -157,16 +157,16 @@ const [materials, setMaterials] = useState<Material[]>([]);
               <div key={i} className="layer-card">
                 <div className="layer-card-head">
                   <span className="layer-swatch" style={{ background: l.color || '#999' }} />
-                  <span className="layer-card-title">{l.name || t('layer.nth', { n: i + 1 })}</span>
+                  <span className="layer-card-title">{l.name || t('create.layer.nth', { n: i + 1 })}</span>
                   <div className="layer-card-actions">
-                    <button type="button" className="layer-move-btn" disabled={i === 0} onClick={() => moveLayer(i, -1)} title={t('layer.up')}><IcoChevronUp /></button>
-                    <button type="button" className="layer-move-btn" disabled={i === value.length - 1} onClick={() => moveLayer(i, 1)} title={t('layer.down')}><IcoChevronDown /></button>
-                    <button type="button" className="layer-del-btn" onClick={() => removeLayer(i)} title={t('layer.delete')}>×</button>
+                    <button type="button" className="layer-move-btn" disabled={i === 0} onClick={() => moveLayer(i, -1)} title={t('create.layer.up')}><IcoChevronUp /></button>
+                    <button type="button" className="layer-move-btn" disabled={i === value.length - 1} onClick={() => moveLayer(i, 1)} title={t('create.layer.down')}><IcoChevronDown /></button>
+                    <button type="button" className="layer-del-btn" onClick={() => removeLayer(i)} title={t('create.layer.delete')}>×</button>
                   </div>
                 </div>
 
                 <div className="layer-card-field">
-                  <span className="layer-field-label">{t('layer.material')}</span>
+                  <span className="layer-field-label">{t('create.layer.material')}</span>
                   <select
                     className="layer-material-select"
                     aria-label={`Layer ${i + 1} material`}
@@ -176,18 +176,18 @@ const [materials, setMaterials] = useState<Material[]>([]);
                       updateLayer(i, { material_id: e.target.value, material_name: mat?.name || e.target.value, color: mat?.color ? `rgb(${Math.round(mat.color.r * 255)},${Math.round(mat.color.g * 255)},${Math.round(mat.color.b * 255)})` : l.color });
                     }}
                   >
-                    <option value="">{t('layer.opt_none')}</option>
+                    <option value="">{t('create.layer.opt_none')}</option>
                     {materials.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.name}（{catLabel(m.category)}）
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="layer-browse-btn" onClick={() => setPickerIndex(i)} title={t('layer.browse_material')}>⋯</button>
+                  <button type="button" className="layer-browse-btn" onClick={() => setPickerIndex(i)} title={t('create.layer.browse_material')}>⋯</button>
                 </div>
 
                 <div className="layer-card-field">
-                  <span className="layer-field-label">{t('layer.thickness')}</span>
+                  <span className="layer-field-label">{t('create.layer.thickness')}</span>
                   <input
                     type="range"
                     className="layer-thickness-slider"
@@ -211,25 +211,25 @@ const [materials, setMaterials] = useState<Material[]>([]);
                 </div>
 
                 <div className="layer-card-field">
-                  <span className="layer-field-label">{t('layer.function')}</span>
+                  <span className="layer-field-label">{t('create.layer.function')}</span>
                   <select
                     className="layer-function-select"
                     aria-label={`Layer ${i + 1} function`}
                     value={l.function}
                     onChange={(e) => updateLayer(i, { function: e.target.value })}
                   >
-                    <option value="structural">{t('layer.fn_structural')}</option>
-                    <option value="insulation">{t('layer.fn_insulation')}</option>
-                    <option value="finish">{t('layer.fn_finish')}</option>
-                    <option value="membrane">{t('layer.fn_membrane')}</option>
-                    <option value="vapor">{t('layer.fn_vapor')}</option>
-                    <option value="cladding">{t('layer.fn_cladding')}</option>
+                    <option value="structural">{t('create.layer.fn_structural')}</option>
+                    <option value="insulation">{t('create.layer.fn_insulation')}</option>
+                    <option value="finish">{t('create.layer.fn_finish')}</option>
+                    <option value="membrane">{t('create.layer.fn_membrane')}</option>
+                    <option value="vapor">{t('create.layer.fn_vapor')}</option>
+                    <option value="cladding">{t('create.layer.fn_cladding')}</option>
                   </select>
                   <input
                     type="text"
                     className="layer-name-input"
                     aria-label={`Layer ${i + 1} name`}
-                    placeholder={t('layer.name_ph')}
+                    placeholder={t('create.layer.name_ph')}
                     value={l.name}
                     onChange={(e) => updateLayer(i, { name: e.target.value })}
                   />
@@ -238,7 +238,7 @@ const [materials, setMaterials] = useState<Material[]>([]);
             ))}
           </div>
 
-          <button type="button" className="layer-add-btn" onClick={addLayer}>+ {t('layer.add')}</button>
+          <button type="button" className="layer-add-btn" onClick={addLayer}>+ {t('create.layer.add')}</button>
         </>
       )}
 

@@ -41,7 +41,7 @@ test('tree exposes tree/treeitem semantics and roving keyboard focus', async ({ 
   await assembly.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(assembly).toHaveAttribute('aria-expanded', 'false');
-  const firstChild = tree.getByRole('treeitem', { name: /P1/ });
+  const firstChild = tree.getByRole('treeitem', { name: /P[12]/ }).first();
   await expect(firstChild).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
   await expect(assembly).toHaveAttribute('aria-expanded', 'true');

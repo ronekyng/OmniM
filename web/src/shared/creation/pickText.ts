@@ -5,22 +5,22 @@ type HintFn = (o: { clicks: number }) => string;
 
 export const PICK_TEXT: Record<PickMode['mode'], HintFn[]> = {
   polyline: [
-    () => t('pick.path.first'),
-    () => t('pick.path.next'),
-    () => t('pick.path.next'),
+    () => t('create.pick.path.first'),
+    () => t('create.pick.path.next'),
+    () => t('create.pick.path.next'),
   ],
   polygon: [
-    () => t('pick.poly.first'),
-    () => t('pick.poly.second'),
-    () => t('pick.poly.third'),
-    (o) => t('pick.poly.close', { n: o.clicks + 1 }),
+    () => t('create.pick.poly.first'),
+    () => t('create.pick.poly.second'),
+    () => t('create.pick.poly.third'),
+    (o) => t('create.pick.poly.close', { n: o.clicks + 1 }),
   ],
   segment: [
-    () => t('pick.seg.start'),
-    () => t('pick.seg.end'),
+    () => t('create.pick.seg.start'),
+    () => t('create.pick.seg.end'),
   ],
   place: [
-    () => t('pick.place'),
+    () => t('create.pick.place'),
   ],
 };
 

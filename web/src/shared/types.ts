@@ -620,18 +620,18 @@ export type Material = {
 };
 
 export const MATERIAL_CATEGORY_KEYS: Record<number, string> = {
-  0: 'mat.cat.0',
-  1: 'mat.cat.1',
-  2: 'mat.cat.2',
-  3: 'mat.cat.3',
-  4: 'mat.cat.4',
-  5: 'mat.cat.5',
-  6: 'mat.cat.6',
-  7: 'mat.cat.7',
-  8: 'mat.cat.8',
-  9: 'mat.cat.9',
-  10: 'mat.cat.10',
-  99: 'mat.cat.99',
+  0: 'lib.mat.cat.0',
+  1: 'lib.mat.cat.1',
+  2: 'lib.mat.cat.2',
+  3: 'lib.mat.cat.3',
+  4: 'lib.mat.cat.4',
+  5: 'lib.mat.cat.5',
+  6: 'lib.mat.cat.6',
+  7: 'lib.mat.cat.7',
+  8: 'lib.mat.cat.8',
+  9: 'lib.mat.cat.9',
+  10: 'lib.mat.cat.10',
+  99: 'lib.mat.cat.99',
 };
 
 // ── Layer structure (LayerEditor) types ──

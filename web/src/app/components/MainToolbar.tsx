@@ -115,7 +115,7 @@ export function MainToolbar({
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         creationDispatch({ type: 'failCreation', error: msg });
-        toast.error(t('toolbar.create_failed', { msg }));
+        toast.error(t('shell.toolbar.create_failed', { msg }));
       }
     };
     void doCreate();
@@ -149,7 +149,7 @@ export function MainToolbar({
     // in `.catch(() => {})`, which ate HTTP 500s and read as "saved
     // successfully" — surface them.
     const warnField = (err: unknown) =>
-      toast.error(`${t('toolbar.extra_save_failed')}: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`${t('shell.toolbar.extra_save_failed')}: ${err instanceof Error ? err.message : String(err)}`);
 
     // Ensure the catalog is loaded so we can resolve the selected ComponentDef.
     await ensureCatalogLoaded().catch(warnField);
@@ -404,7 +404,7 @@ export function MainToolbar({
     const result = validateForm(creationForm);
     setFormErrors(result.errors);
     if (!result.valid) {
-      toast.error(t('toolbar.fix_errors'));
+      toast.error(t('shell.toolbar.fix_errors'));
       return;
     }
     creationDispatch({ type: 'submitCreation' });
@@ -472,7 +472,7 @@ export function MainToolbar({
       onImported();
     } catch (err) {
       if (controller.signal.aborted) {
-        toast.success(t('panel.import.cancel'));
+        toast.success(t('shell.panel.import.cancel'));
       } else {
         throw err;
       }
@@ -490,15 +490,15 @@ export function MainToolbar({
   const importProgressOverlay = importProgress ? (
     <div className="progress-overlay" role="alertdialog" aria-label={t('shell.toolbar.importing_model')}>
       <div className="progress-dialog">
-        <p className="progress-title">{t('panel.import.title')} <b>{importProgress.file}</b>…</p>
+        <p className="progress-title">{t('shell.panel.import.title')} <b>{importProgress.file}</b>…</p>
         <div
           className="progress-indeterminate"
           role="progressbar"
           aria-label={t('shell.toolbar.import_progress')}
           aria-live="polite"
         />
-        <p className="progress-elapsed">{t('panel.import.elapsed_s', { count: importProgress.elapsed })}</p>
-        <button type="button" onClick={cancelImport}>{t('panel.import.cancel')}</button>
+        <p className="progress-elapsed">{t('shell.panel.import.elapsed_s', { count: importProgress.elapsed })}</p>
+        <button type="button" onClick={cancelImport}>{t('shell.panel.import.cancel')}</button>
       </div>
     </div>
   ) : null;
@@ -543,23 +543,23 @@ export function MainToolbar({
             const comp = await api.createComponent({ name: nextAutoName('Component', names) });
             onEditComponent?.(comp.id);
           } catch (e) {
-            toast.error(`${t('toolbar.comp_create_failed')}: ${e instanceof Error ? e.message : String(e)}`);
+            toast.error(`${t('shell.toolbar.comp_create_failed')}: ${e instanceof Error ? e.message : String(e)}`);
           }
-        }} title={t('toolbar.comp_create_title')}><IcoSketch /><span className="btn-label">Component</span></button>
+        }} title={t('shell.toolbar.comp_create_title')}><IcoSketch /><span className="btn-label">Component</span></button>
         <span className="separator" />
         <button onClick={() => setCatalogOpen((v) => !v)} title="Catalog browser"><IcoCatalog /><span className="btn-label">{t('shell.toolbar.label_catalog')}</span></button>
         <button onClick={() => navigate('/series-manager')} title="Series Manager"><IcoSeries /><span className="btn-label">{t('shell.toolbar.label_series')}</span></button>
         <button onClick={() => navigate('/library-manager')} title="Library Manager"><IcoCatalog /><span className="btn-label">{t('shell.toolbar.label_library')}</span></button>
         <span className="separator" />
-        <button className={`domain-switch ${activeDomain === 'building' ? 'active' : ''}`} onClick={() => handleDomainSwitch('building')} title={t('nav.group.label.building')} aria-pressed={activeDomain === 'building'}><IcoGrid /><span className="btn-label">{t('nav.group.label.building')}</span></button>
-        <button className={`domain-switch ${activeDomain === 'civil' ? 'active' : ''}`} onClick={() => handleDomainSwitch('civil')} title={t('nav.group.label.civil')} aria-pressed={activeDomain === 'civil'}><IcoGrid /><span className="btn-label">{t('nav.group.label.civil')}</span></button>
-        <button className={`domain-switch ${activeDomain === 'plant' ? 'active' : ''}`} onClick={() => handleDomainSwitch('plant')} title={t('nav.group.label.plant')} aria-pressed={activeDomain === 'plant'}><IcoGrid /><span className="btn-label">{t('nav.group.label.plant')}</span></button>
-        <button className={`domain-switch ${activeDomain === 'mechanical' ? 'active' : ''}`} onClick={() => handleDomainSwitch('mechanical')} title={t('nav.group.label.mechanical')} aria-pressed={activeDomain === 'mechanical'}><IcoGrid /><span className="btn-label">{t('nav.group.label.mechanical')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'building' ? 'active' : ''}`} onClick={() => handleDomainSwitch('building')} title={t('shell.nav.group.label.building')} aria-pressed={activeDomain === 'building'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.building')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'civil' ? 'active' : ''}`} onClick={() => handleDomainSwitch('civil')} title={t('shell.nav.group.label.civil')} aria-pressed={activeDomain === 'civil'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.civil')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'plant' ? 'active' : ''}`} onClick={() => handleDomainSwitch('plant')} title={t('shell.nav.group.label.plant')} aria-pressed={activeDomain === 'plant'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.plant')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'mechanical' ? 'active' : ''}`} onClick={() => handleDomainSwitch('mechanical')} title={t('shell.nav.group.label.mechanical')} aria-pressed={activeDomain === 'mechanical'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.mechanical')}</span></button>
       </div>
 
       {activeDomain && (
-        <div className="domain-toolbar" role="toolbar" aria-label={`${t(`nav.group.label.${activeDomain}` as never)} ${t('nav.group.create')}`}>
-          <span className="ribbon-group-label">{t('nav.group.create')}</span>
+        <div className="domain-toolbar" role="toolbar" aria-label={`${t(`nav.group.label.${activeDomain}` as never)} ${t('shell.nav.group.create')}`}>
+          <span className="ribbon-group-label">{t('shell.nav.group.create')}</span>
           {DOMAIN_GROUPS[activeDomain ?? 'building']?.types.map((type) => (
             <button
               key={type}
@@ -571,7 +571,7 @@ export function MainToolbar({
             </button>
           ))}
           {creationObjectType && (
-            <span className="domain-tool-indicator">{t('toolbar.current_indicator', { label: creationObjectType ? typeLabel(creationObjectType) : '' })}</span>
+            <span className="domain-tool-indicator">{t('shell.toolbar.current_indicator', { label: creationObjectType ? typeLabel(creationObjectType) : '' })}</span>
           )}
         </div>
       )}

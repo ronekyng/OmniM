@@ -3,15 +3,15 @@
 
 Hard gates (exit 1):
   * a referenced key that is not in the dictionary (missing keys fail the build),
-  * zh-CN / en-US key-set mismatch (zh-CN.ts is the single truth).
+  * zh-CN / en-US key-set mismatch (zh-CN.ts is the single truth),
+  * keys that do not follow the documented `<area>.<component>.<element>`
+    naming rule (must start with a documented area).
 
 Reports only (per contract: "每个版本报告"):
   * dictionary keys never referenced in `web/src` (candidates for removal one
     minor version later),
   * duplicate zh values under different keys (allowed only when the semantics
-    differ — a human call, so it stays a report),
-  * keys that do not follow the documented `<area>.<component>.<element>`
-    naming rule (the legacy prefixes are a recorded deviation).
+    differ — a human call, so it stays a report).
 """
 from __future__ import annotations
 
@@ -33,14 +33,6 @@ LITERAL_RE = re.compile(r"['\"]([a-z0-9_]+(?:\.[a-z0-9_]+)+)['\"]")
 NON_KEY_LITERALS = {
     "omnim.nav",  # localStorage key
 }
-
-# Documented legacy prefixes that predate the naming rule; they stay report
-# lines, not failures, until a deliberate rename lands.
-LEGACY_PREFIXES = (
-    "panel.", "assay.", "assy.", "layer.", "quick.", "domain.", "left.", "nav.",
-    "library.", "mat.", "grid.", "feature.", "avail.", "catp.", "toolbar.",
-    "viewer.", "pick.", "i18n.", "crumb.", "storey.",
-)
 
 ALLOWED_AREAS = ("common", "shell", "tree", "props", "create", "catalog",
                  "series", "lib", "sketch", "console", "ai", "error", "a11y")
@@ -152,11 +144,10 @@ def main() -> int:
         by_value.setdefault(value, []).append(key)
     dups = {v: ks for v, ks in by_value.items() if len(ks) > 1}
 
-    # 5. Naming rule (report).
-    off_names = sorted(
-        k for k in zh_set
-        if not k.startswith(ALLOWED_AREAS) and not k.startswith(LEGACY_PREFIXES)
-    )
+    # 5. Naming rule (hard gate): every key lives under a documented area.
+    off_names = sorted(k for k in zh_set if not k.startswith(ALLOWED_AREAS))
+    for key in off_names:
+        failures.append(f"key outside the documented area list: {key}")
 
     reports.append(f"dictionary: {len(zh_set)} keys (zh), {len(en_set)} (en), {len(explicit)} static refs")
     reports.append(f"unused keys ({len(unused)}; remove one minor version after first reported):")

@@ -51,17 +51,17 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
     api.listSeries()
       .then((list) => setSeriesList(list))
       .catch((err: unknown) =>
-        notify.error(`${t('avail.series.load_failed')}: ${err instanceof Error ? err.message : String(err)}`),
+        notify.error(`${t('catalog.avail.series.load_failed')}: ${err instanceof Error ? err.message : String(err)}`),
       );
   }, [catalogReload]);
 
   const DOMAIN_KEYS: Record<string, string> = {
-    structural: 'domain.structural',
-    building: 'domain.building',
-    civil: 'domain.civil',
-    plant: 'domain.plant',
-    mechanical: 'domain.mechanical',
-    piping: 'domain.piping',
+    structural: 'shell.domain.structural',
+    building: 'shell.domain.building',
+    civil: 'shell.domain.civil',
+    plant: 'shell.domain.plant',
+    mechanical: 'shell.domain.mechanical',
+    piping: 'shell.domain.piping',
   };
   const domainLabel = (d: string): string => (DOMAIN_KEYS[d] ? t(DOMAIN_KEYS[d] as never) : d);
 
@@ -129,7 +129,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
       reloadScene();
       setCatalogPanelOpen(false);
     } catch (e) {
-      notify.error(`${t('avail.instantiate_failed')}: ${e instanceof Error ? e.message : String(e)}`);
+      notify.error(`${t('catalog.avail.instantiate_failed')}: ${e instanceof Error ? e.message : String(e)}`);
     }
     setInstantiating(false);
   };
@@ -142,14 +142,14 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
   return (
     <div className={`avail-comp-panel ${modeClass}`}>
       <div className="avail-comp-header">
-        <h2>{t('panel.domain.available')}</h2>
+        <h2>{t('shell.panel.domain.available')}</h2>
         <div className="avail-comp-header-actions">
           <button
             className={showMaterials ? 'active' : ''}
             onClick={() => setShowMaterials((v) => !v)}
-            title={t('mat.title')}
+            title={t('lib.mat.title')}
           >
-            {t('mat.title')}
+            {t('lib.mat.title')}
           </button>
           {!embedded && (
             <button onClick={() => setCatalogPanelOpen(false)}><IcoClose /></button>
@@ -186,7 +186,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                         checked={favoritesOnly}
                         onChange={(e) => { setFavoritesOnly(e.target.checked); setFavVersion((v) => v + 1); }}
                       />
-                      {t('avail.favorites_only')}
+                      {t('catalog.avail.favorites_only')}
                     </label>
                   </div>
                   <select
@@ -194,7 +194,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                     value={domainFilter}
                     onChange={(e) => { setDomainFilter(e.target.value); setMaterialFilter(''); }}
                   >
-                    <option value="">{t('avail.all_domains')}</option>
+                    <option value="">{t('catalog.avail.all_domains')}</option>
                     {domains.map((d) => (
                       <option key={d} value={d}>{domainLabel(d)}</option>
                     ))}
@@ -205,7 +205,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                     value={selectedSeries}
                     onChange={(e) => setSelectedSeries(e.target.value)}
                   >
-                    <option value="">{t('avail.all_series')}</option>
+                    <option value="">{t('catalog.avail.all_series')}</option>
                     {seriesList.map((s) => (
                       <option key={s.id} value={s.id}>{s.name} ({s.domain})</option>
                     ))}
@@ -225,7 +225,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                       value={materialFilter}
                       onChange={(e) => setMaterialFilter(e.target.value)}
                     >
-                      <option value="">{t('avail.all_materials')}</option>
+                      <option value="">{t('catalog.avail.all_materials')}</option>
                       {[...allMaterials].map((m) => (
                         <option key={m} value={m}>{m}</option>
                       ))}
@@ -235,7 +235,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
 
                 <div className="avail-comp-list">
                   {filtered.length === 0 && (
-                    <div className="avail-comp-empty">{t('avail.none')}</div>
+                    <div className="avail-comp-empty">{t('catalog.avail.none')}</div>
                   )}
                   {filtered.map((c) => {
                     const fav = isFavorite(c.id);
@@ -252,7 +252,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                           <button
                             className={`avail-comp-fav ${fav ? 'active' : ''}`}
                             onClick={(e) => { e.stopPropagation(); toggleFavorite(c.id); setFavVersion((v) => v + 1); }}
-                            title={fav ? t('mat.fav_remove') : t('mat.fav_add')}
+                            title={fav ? t('lib.mat.fav_remove') : t('lib.mat.fav_add')}
                           >
                             <IcoStar filled={fav} />
                           </button>
@@ -260,7 +260,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                         <div className="avail-comp-card-meta">{c.category} &middot; {c.ifc_class}</div>
                         <div className="avail-comp-card-desc">{c.description}</div>
                         <div className="avail-comp-card-tags">{c.tags.join(', ')}</div>
-                        <div className="avail-comp-card-params">{t('avail.param_count', { count: c.params.length })}</div>
+                        <div className="avail-comp-card-params">{t('catalog.avail.param_count', { count: c.params.length })}</div>
                       </div>
                     );
                   })}
@@ -272,15 +272,15 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                   <>
                     <h3 className="avail-comp-detail-title">{selectedComp.name}</h3>
                     <div className="avail-comp-detail-meta">
-                      <span>{t('avail.category', { value: selectedComp.category })}</span>
+                      <span>{t('catalog.avail.category', { value: selectedComp.category })}</span>
                       <span>IFC: {selectedComp.ifc_class}</span>
-                      <span>{t('avail.standard', { value: selectedComp.standard_reference })}</span>
+                      <span>{t('catalog.avail.standard', { value: selectedComp.standard_reference })}</span>
                     </div>
                     <p className="avail-comp-detail-desc">{selectedComp.description}</p>
 
                     {selectedComp.allowed_materials.length > 0 && (
                       <div className="avail-comp-detail-section">
-                        <label>{t('avail.field.material')}</label>
+                        <label>{t('catalog.avail.field.material')}</label>
                         <select
                           className="avail-comp-select"
                           value={selectedComp.default_material}
@@ -295,7 +295,7 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
 
                     {selectedComp.params.length > 0 && (
                       <div className="avail-comp-detail-section">
-                        <label>{t('avail.field.params')}</label>
+                        <label>{t('catalog.avail.field.params')}</label>
                         <ComponentParamPanel
                           params={selectedComp.params}
                           values={paramValues}
@@ -309,12 +309,12 @@ const [seriesList, setSeriesList] = useState<Series[]>([]);
                       onClick={handleInstantiate}
                       disabled={instantiating}
                     >
-                      {instantiating ? t('create.saving') : t('avail.add_to_model')}
+                      {instantiating ? t('create.saving') : t('catalog.avail.add_to_model')}
                     </button>
                   </>
                 ) : (
                   <div className="avail-comp-detail-empty">
-                    {t('avail.empty')}
+                    {t('catalog.avail.empty')}
                   </div>
                 )}
               </div>

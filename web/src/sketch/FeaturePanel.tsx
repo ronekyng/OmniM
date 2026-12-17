@@ -29,7 +29,7 @@ export function FeaturePanel({ componentId, features, sketches, onRefresh, onEdi
       await api.removeFeature(componentId, featureId);
       onRefresh();
     } catch (e) {
-      notify.error(`${t('feature.delete_failed')}: ${e instanceof Error ? e.message : String(e)}`);
+      notify.error(`${t('props.feature.delete_failed')}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -98,7 +98,7 @@ export function FeaturePanel({ componentId, features, sketches, onRefresh, onEdi
       await api.rebuildComponent(componentId);
       onRefresh();
     } catch (e) {
-      notify.error(`${t('feature.rebuild_failed')}: ${e instanceof Error ? e.message : String(e)}`);
+      notify.error(`${t('props.feature.rebuild_failed')}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -116,8 +116,8 @@ export function FeaturePanel({ componentId, features, sketches, onRefresh, onEdi
       <div className="feature-list">
         {features.length === 0 ? (
           <div className="feature-empty">
-            {t('feature.empty')}<br />
-            <span style={{ fontSize: 11, color: '#666' }}>{t('feature.empty_hint')}</span>
+            {t('props.feature.empty')}<br />
+            <span style={{ fontSize: 11, color: '#666' }}>{t('props.feature.empty_hint')}</span>
           </div>
         ) : (
           features.map((feature) => (
@@ -142,25 +142,25 @@ export function FeaturePanel({ componentId, features, sketches, onRefresh, onEdi
                   <button
                     className="feature-action-btn"
                     onClick={() => handleToggleSuppress(feature)}
-                    title={feature.suppressed ? t('feature.unsuppress') : t('feature.suppress')}
+                    title={feature.suppressed ? t('props.feature.unsuppress') : t('props.feature.suppress')}
                   >{feature.suppressed ? <IcoVolumeOff /> : <IcoVolumeOn />}</button>
                   <button
                     className="feature-action-btn"
                     onClick={() => onEditFeature(feature)}
-                    title={t('feature.btn.edit')}
-                    aria-label={t('feature.btn.edit')}
+                    title={t('props.feature.btn.edit')}
+                    aria-label={t('props.feature.btn.edit')}
                   ><IcoEdit /></button>
                   <button
                     className="feature-action-btn danger"
                     onClick={() => handleDeleteFeature(feature.id)}
-                    title={t('feature.btn.delete')}
-                    aria-label={t('feature.btn.delete')}
+                    title={t('props.feature.btn.delete')}
+                    aria-label={t('props.feature.btn.delete')}
                   ><IcoDelete /></button>
                 </div>
               </div>
               <div className="feature-card-body">
                 <div className="feature-param">
-                  <span className="feature-param-label">{t('feature.type')}</span>
+                  <span className="feature-param-label">{t('props.feature.type')}</span>
                   <span className="feature-param-value">{feature.feature_type}</span>
                 </div>
                 {feature.sketch_id && (
@@ -185,10 +185,10 @@ export function FeaturePanel({ componentId, features, sketches, onRefresh, onEdi
                   </div>
                 )}
                 {feature.suppressed && (
-                  <div className="feature-param feature-suppressed-tag">{t('feature.suppressed_tag')}</div>
+                  <div className="feature-param feature-suppressed-tag">{t('props.feature.suppressed_tag')}</div>
                 )}
                 {feature.dirty && (
-                  <div className="feature-param feature-dirty-tag">{t('feature.dirty_tag')}</div>
+                  <div className="feature-param feature-dirty-tag">{t('props.feature.dirty_tag')}</div>
                 )}
               </div>
             </div>

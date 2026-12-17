@@ -50,7 +50,7 @@ export function LeftDock() {
           className={tab === 'objects' ? 'active' : ''}
           onClick={() => setTab('objects')}
         >
-          {t('left.tab.objects')} <span className="dock-count">{objectCount}</span>
+          {t('shell.left.tab.objects')} <span className="dock-count">{objectCount}</span>
         </button>
         <button
           id="left-tab-grids"
@@ -62,7 +62,7 @@ export function LeftDock() {
           className={tab === 'grids' ? 'active' : ''}
           onClick={() => setTab('grids')}
         >
-          {t('left.tab.grids')}
+          {t('shell.left.tab.grids')}
         </button>
         <button
           id="left-tab-catalog"
@@ -74,7 +74,7 @@ export function LeftDock() {
           className={tab === 'catalog' ? 'active' : ''}
           onClick={() => setTab('catalog')}
         >
-          {t('left.tab.catalog')}
+          {t('shell.left.tab.catalog')}
         </button>
       </div>
       <div

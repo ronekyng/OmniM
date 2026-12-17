@@ -415,7 +415,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       try {
         if (!sessionStorage.getItem('omnim.gpu.warned')) {
           sessionStorage.setItem('omnim.gpu.warned', '1');
-          notify.info(t('viewer.gpu.software_warning'));
+          notify.info(t('shell.viewer.gpu.software_warning'));
         }
       } catch { /* private mode */ }
     }
@@ -1261,10 +1261,10 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
     // the detected GPU and offer diagnostics export.
     return (
       <div className="three-viewer three-viewer-blocked" role="alert" data-testid="webgl2-blocked">
-        <h2>{t('viewer.gpu.blocked.title')}</h2>
-        <p>{t('viewer.gpu.blocked.body')}</p>
-        <p><strong>{t('viewer.gpu.blocked.required')}</strong></p>
-        <p>{t('viewer.gpu.blocked.gpu', { gpu: gpuCaps.renderer })}</p>
+        <h2>{t('shell.viewer.gpu.blocked.title')}</h2>
+        <p>{t('shell.viewer.gpu.blocked.body')}</p>
+        <p><strong>{t('shell.viewer.gpu.blocked.required')}</strong></p>
+        <p>{t('shell.viewer.gpu.blocked.gpu', { gpu: gpuCaps.renderer })}</p>
         <pre className="gpu-diagnostics">{gpuDiagnostics(gpuCaps)}</pre>
         <button
           type="button"
@@ -1278,7 +1278,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
             URL.revokeObjectURL(url);
           }}
         >
-          {t('viewer.gpu.export')}
+          {t('shell.viewer.gpu.export')}
         </button>
       </div>
     );
@@ -1302,7 +1302,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       </span>
       {creationPhase === 'picking' && creationObjectType && (
         <div className="picking-hint">
-          <span><IcoTarget /> {pickingHint(creationObjectType, creationPoints, creationForm ? pickModeForForm(creationForm) : undefined)}{t('pick.hint.cancel')}</span>
+          <span><IcoTarget /> {pickingHint(creationObjectType, creationPoints, creationForm ? pickModeForForm(creationForm) : undefined)}{t('create.pick.hint.cancel')}</span>
         </div>
       )}
     </div>
@@ -1418,7 +1418,7 @@ function drawDistanceMeasurement(viewer: ViewerState, p1: THREE.Vector3, p2: THR
     points: [{ x: p1.x, y: p1.y, z: p1.z }, { x: p2.x, y: p2.y, z: p2.z }],
     value: dist,
     color: '#44ff88',
-  }).catch((err: unknown) => notify.error(`${t('viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
+  }).catch((err: unknown) => notify.error(`${t('shell.viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 function drawAngleMeasurement(viewer: ViewerState, vertex: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3) {
@@ -1462,7 +1462,7 @@ function drawAngleMeasurement(viewer: ViewerState, vertex: THREE.Vector3, p1: TH
     points: [{ x: vertex.x, y: vertex.y, z: vertex.z }, { x: p1.x, y: p1.y, z: p1.z }, { x: p2.x, y: p2.y, z: p2.z }],
     value: deg,
     color: '#ffaa44',
-  }).catch((err: unknown) => notify.error(`${t('viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
+  }).catch((err: unknown) => notify.error(`${t('shell.viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 function drawAreaMeasurement(viewer: ViewerState, points: THREE.Vector3[]) {
@@ -1522,7 +1522,7 @@ function drawAreaMeasurement(viewer: ViewerState, points: THREE.Vector3[]) {
     points: pts,
     value: area,
     color: '#44aaff',
-  }).catch((err: unknown) => notify.error(`${t('viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
+  }).catch((err: unknown) => notify.error(`${t('shell.viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 /** Render a persisted Measurement object into the scene's measureGroup. */

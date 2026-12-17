@@ -15,7 +15,7 @@ export function PageBreadcrumb({ trail }: { trail: string[] }) {
     <nav className="breadcrumb page-breadcrumb" aria-label={translate('shell.crumb.breadcrumb')}>
       {trail.map((raw, index) => {
         const segment =
-          raw === 'crumb.projects' || raw === 'crumb.editors' ? translate(raw) : raw;
+          raw === 'shell.crumb.projects' || raw === 'shell.crumb.editors' ? translate(raw) : raw;
         return (
           <Fragment key={`${raw}-${index}`}>
             {index > 0 && <span className="breadcrumb-sep">/</span>}

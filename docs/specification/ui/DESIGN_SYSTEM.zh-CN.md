@@ -195,7 +195,7 @@ evidence: "n/a (design contract)"
 
 阴影只用于抬高表面（浮层、弹窗、浮动面板）。停靠面板用边框，不用阴影。需求：UI-DS-07。
 
-**已交付（2026-11-27，UI-DS-07 🔀）：** `check_ui_contracts.py --spacing` 样式扫描落地并量化偏差——圆角越界已清零（3/5/10/12px 收敛到 {2,4,6,8}），阴影全部来自 `--shadow-*` 令牌（原生 0），间距仍有 242 处处于 2px 子网格（6/10/14/18/20/28px，散布于 589 条 spacing 声明）；4px 全量迁移列入设计系统视觉批次。
+**已交付（2026-12-17，UI-DS-07 ✅）：** 4px 间距全量迁移完成——`styles.css` 205 条声明中的 242 处 off-grid 值（6/10/14/18/20/28px）全部落到 4px 刻度 {4,8,12,16,24,32}（向下取整），间距令牌收敛为 `--space-1..6` 并重映射全部 `var(--sp-*)` 引用；`check_ui_contracts.py --spacing` 报告 spacing_off_grid=0（`--baseline` 设为 0）、radius_off_scale=0（{2,4,6,8}）、shadow_raw=0（全走 `--shadow-*`）。
 
 ## 7. Z-Index 分层
 
