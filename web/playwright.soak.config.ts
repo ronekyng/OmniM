@@ -32,7 +32,7 @@ export default defineConfig({
       },
     },
     {
-      command: 'npm run dev -- --host 127.0.0.1 --port 5184',
+      command: 'npm run dev -- --host 127.0.0.1 --port 5184 --bypass-lock',
       url: 'http://127.0.0.1:5184',
       reuseExistingServer: false,
       timeout: 90_000,

@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **读屏预检全覆盖（UI-A11Y-05 推进）**：`e2e/a11ySnapshot.spec.ts` 扩展为 10/10 手工场景的 ARIA 快照采集（首页/进入工作区/树键盘/视口描述/Describe scene 通知/属性面板/创建表单/离场守卫/保存成功失败播报/zh-CN 语言切换），输出 `/tmp/opencode/a11y-snapshots.json` 供评审对照；人工读屏签收仍待评审人执行并签字；playwright 开发服务器加 `--bypass-lock` 支持与 8h 浸泡并行。
+
 - **G3 收口冲刺（DS-05/10、A11Y-08、CMP-01、SEC-02、PRF-08 ✅；G3 33/34）**：
   - **DS-05**：30 个 `--state-<role>-<state>` 六态令牌 + 文档矩阵 + 单测；**DS-10**：27 组件八态清单、`ui.css` 基元、契约注册表与单测。
   - **A11Y-08**：独立 polite/assertive 实时区域、事件合并与 2s 进度节流，接线创建/选择/保存成功失败；单测 + e2e。

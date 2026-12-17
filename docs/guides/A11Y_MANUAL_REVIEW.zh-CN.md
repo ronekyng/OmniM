@@ -1,7 +1,7 @@
 ---
 title: "无障碍人工评审套件（UI-A11Y-05）"
 status: current
-last_updated: 2026-11-27
+last_updated: 2026-12-17
 applies_to: "web/"
 evidence: "checklist + captured aria snapshots for the reviewer sign-off"
 ---
@@ -34,7 +34,7 @@ evidence: "checklist + captured aria snapshots for the reviewer sign-off"
 ## 3. 记录与签收
 1. 失败项记录：场景编号、读屏/浏览器版本、实际朗读文本、期望文本、截图或录音。
 2. 修复后回归对应编号；全表勾选后在 [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.zh-CN.md) `UI-A11Y-05` 证据列填入评审人/日期/构建版本。
-3. 机器快照：`web/e2e/a11ySnapshot.spec.ts` 会把关键表面的 aria 树摘要写入 `/tmp/opencode/a11y-snapshots.json`，供评审前对照。
+3. 机器快照：`web/e2e/a11ySnapshot.spec.ts` 已扩展为覆盖本表 10 个场景（项目首页、工作区进入、对象树键盘、视口描述、场景描述通知、属性面板、创建表单字段与单位、离场守卫、保存成功/失败播报、切到 zh-CN 后的名称/描述），输出 `/tmp/opencode/a11y-snapshots.json` 供评审前对照。自动化预检通过（2026-12-17）；**读屏体验仍由评审人按本表逐项判定并签字**。
 
 ## 4. 通过标准
 - 10/10 场景通过，或剩余项记录为带日期的已知问题且不影响关键路径。
