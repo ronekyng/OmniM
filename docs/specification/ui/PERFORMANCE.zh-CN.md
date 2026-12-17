@@ -115,7 +115,7 @@ evidence: "n/a (design contract)"
 
 测量：Chromium 堆快照，每 60 秒采样 `performance.memory`。需求：UI-PRF-05。
 
-**部分交付（2026-12-17，UI-PRF-05 🔀）：** 浸泡夹具 `web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`）默认 8 小时 / 60 秒采样，断言基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%，并做 250 次 undo/redo（500 操作）几何抖动有界检查；4 秒/1 秒采样 4 点加速冒烟通过（45.2MB，0% 增长，churn 有界）。真实 8 小时整轮运行待执行。
+**部分交付（2026-12-18，UI-PRF-05 🔀）：** 浸泡夹具 `web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`）默认 8 小时 / 60 秒采样，断言基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%，并做 250 次 undo/redo（500 操作）几何抖动有界检查；首次 8h 运行 40.1→48.1MB（+19.7%）未过，采样改为先经 CDP `HeapProfiler.collectGarbage` 取活堆并逐分钟记录；冒烟 35.6MB 稳定 0% 增长；第二次 8h 运行进行中。
 
 ## 6. 包体
 

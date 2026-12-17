@@ -15,7 +15,8 @@ export default defineConfig({
   reporter: [['line']],
   use: {
     baseURL: 'http://127.0.0.1:5184',
-    trace: 'retain-on-failure',
+    trace: 'off',
+    video: 'off',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

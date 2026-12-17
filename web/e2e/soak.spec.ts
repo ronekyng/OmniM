@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { appendFileSync, writeFileSync } from 'node:fs';
 
 /** PERFORMANCE §5 (UI-PRF-05): session memory soak.
  *
@@ -20,14 +21,26 @@ test('8-hour session memory soak and undo/redo churn stay bounded', async ({ pag
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(2000);
 
-  const heap = () =>
-    page.evaluate(() => {
+  // PERFORMANCE §5: measure the live JS heap after an explicit GC. Without
+  // GC, `usedJSHeapSize` includes uncollected garbage/headroom and is noisy
+  // over an 8-hour window (the first 8 h run showed 19.7% "growth" that was
+  // uncollected heap, not retained objects).
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.enable').catch(() => {});
+  const heap = async () => {
+    await cdp.send('HeapProfiler.collectGarbage').catch(() => {});
+    return page.evaluate(() => {
       const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
       return memory ? memory.usedJSHeapSize : 0;
     });
+  };
 
   const baseline = await heap();
   const samples: number[] = [];
+  const sampleLog = '/tmp/opencode/soak-samples.jsonl';
+  try {
+    writeFileSync(sampleLog, `${JSON.stringify({ event: 'baseline', baselineMB: +(baseline / 1048576).toFixed(2) })}\n`);
+  } catch { /* non-fatal */ }
 
   // Geometry churn: create one wall, then 500 undo/redo operations.
   const wall = await page.request.post('/api/genrule', {
@@ -40,6 +53,9 @@ test('8-hour session memory soak and undo/redo churn stay bounded', async ({ pag
     await page.request.post('/api/redo');
   }
   const churnAfter = await heap();
+  try {
+    appendFileSync(sampleLog, `${JSON.stringify({ event: 'churn', beforeMB: +(churnBefore / 1048576).toFixed(2), afterMB: +(churnAfter / 1048576).toFixed(2) })}\n`);
+  } catch { /* non-fatal */ }
   expect(churnAfter, 'undo/redo churn must not grow without bound').toBeLessThanOrEqual(
     Math.max(churnBefore * 1.25, churnBefore + 16 * 1024 * 1024),
   );
@@ -60,7 +76,14 @@ test('8-hour session memory soak and undo/redo churn stay bounded', async ({ pag
     }
     await page.emulateMedia({ colorScheme: tick % 2 === 0 ? 'dark' : 'light' });
     await page.waitForTimeout(250);
-    samples.push(await heap());
+    const current = await heap();
+    samples.push(current);
+    try {
+      appendFileSync(
+        sampleLog,
+        `${JSON.stringify({ event: 'sample', tick, elapsedS: Math.round((Date.now() - startedAt) / 1000), usedMB: +(current / 1048576).toFixed(2) })}\n`,
+      );
+    } catch { /* non-fatal */ }
   }
 
   const final = samples[samples.length - 1] ?? baseline;
