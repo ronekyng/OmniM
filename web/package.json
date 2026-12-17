@@ -13,7 +13,8 @@
     "test:a11y": "playwright test e2e/axe.spec.ts",
     "typecheck": "tsc --noEmit",
     "test:matrix": "playwright test --config playwright.matrix.config.ts",
-    "test:soak": "SOAK=1 playwright test e2e/soak.spec.ts"
+    "test:soak": "SOAK=1 playwright test --config playwright.soak.config.ts",
+    "test:soak:smoke": "SOAK=1 SOAK_MS=4000 SOAK_INTERVAL_MS=1000 playwright test --config playwright.soak.config.ts"
   },
   "dependencies": {
     "@mlightcad/three-viewcube": "^0.0.10",
