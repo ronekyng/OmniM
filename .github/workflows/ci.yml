@@ -93,8 +93,18 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: cargo build --quiet --bin omnim
+      - name: Build server binary
         working-directory: .
+        run: |
+          set +e
+          cargo build --quiet --bin omnim 2>/tmp/omnim-build.log
+          code=$?
+          if [ $code -ne 0 ]; then
+            tail -60 /tmp/omnim-build.log | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit $code
       - run: npm run test:e2e
 
   matrix:
