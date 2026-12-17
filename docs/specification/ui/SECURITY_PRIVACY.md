@@ -35,6 +35,8 @@ OmniM runs a local HTTP server and a browser client. The realistic threats are:
 | Settings → Security | Same information with a "copy diagnostics" action |
 | Requirement | UI-SEC-01 |
 
+**Delivered (2026-11-27, UI-SEC-01 ✅):** the first-launch banner declares the unauthenticated local service (persisted after dismissal via `localStorage['omnim.security.ack']`); the server exposes `/api/system` with host/port/loopback/auth/data_dir, and a non-loopback binding (`OMNIM_HOST=0.0.0.0`) keeps the banner permanent with no dismiss button; both the Settings Security tab and the About tab list the bind address, authentication status and data directory and offer Copy diagnostics summary plus bundle export. The shell has no share/invite/publish actions. Evidence: `e2e/securityNotice.spec.ts`.
+
 Rules:
 
 1. If the server detects a non-loopback bind, the UI must show a persistent warning banner.
@@ -57,6 +59,8 @@ Rules:
 2. The command registry carries a `requiredRole` field; the UI filters before rendering.
 3. Server-side enforcement is mandatory for every mutating endpoint; UI gating is usability, not security.
 4. Requirement: UI-SEC-02.
+
+**Delivered (2026-12-17, UI-SEC-02 ✅):** role model implemented — `OMNIM_ROLE=viewer|modeler|admin` (default `admin`, single-user local app), `/api/system` returns the current `role`; the server `role_guard` middleware enforces the capability matrix on every mutating endpoint (viewer: read/analysis/export; modeler: +create/edit/delete/save/restore snapshot; admin: +catalog/series editing, project settings, diagnostics) and returns `403 OMNI-AUTH-0001` otherwise; the command registry carries `requiredRole` and the UI filters before rendering (hide, never disable); title-bar save/project-settings and settings diagnostics export hide by role, and save/undo/delete/transform shortcuts are ignored for lower roles. Evidence: `crates/server/tests/role_gate.rs` (viewer/modeler/admin, 3 cases), `src/__tests__/roleGate.test.ts`, `e2e/roleGating.spec.ts`.
 
 ## 4. Path Boundaries
 
@@ -82,6 +86,8 @@ Rules:
 | Secrets | No API keys in the client bundle; AMIR keys stay server-side |
 | Requirement | UI-SEC-04 |
 
+**Delivered (2026-11-27, UI-SEC-04 ✅):** axum adds security headers to every response — `Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the client-hardening scan (`check_ui_contracts.py --hardening`) hard-gates `dangerouslySetInnerHTML` (the console highlighter is the only allowed use and escapes `&<>` first), `javascript:` URLs and post-install scripts, and reports object-URL create/revoke pairing 3/3; the lockfile is committed and CI runs `npm audit --omit=dev --audit-level=high` (0 vulnerabilities after fixing six high advisories). Evidence: `e2e/securityHeaders.spec.ts`.
+
 ## 6. Telemetry Consent and PII
 
 | Rule | Value |
@@ -92,6 +98,8 @@ Rules:
 | Not collected | Geometry, object names, file paths, user names, project content |
 | Storage | Local buffer until consent; discarded if declined |
 | Requirement | UI-SEC-05 |
+
+**Delivered (2026-11-27, UI-SEC-05 ✅):** off by default (`omnim.telemetry.consent` absent); the settings General tab explains the collected items (event names/durations/error codes/versions/GPU tier) and the excluded ones (geometry/object names/paths/usernames/content) in plain language, with explicit revocable Allow/Deny and buffer clearing on Deny; the payload allowlist is the event dictionary (unknown events/unauthorised props/long free text/path-like values dropped, counts bucketed); this release has no collector, so events stay local and can only leave via the diagnostics bundle; `e2e/telemetry.spec.ts` asserts zero outbound telemetry requests.
 
 Rules:
 

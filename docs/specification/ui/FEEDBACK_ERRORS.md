@@ -126,6 +126,8 @@ Example:
 
 `docs/reference/ERROR_CODES.md` is the authored catalogue. `scripts/check_ui_contracts.py --only errors` fails if source code uses an `OMNI-*` code that is absent from the catalogue.
 
+**Delivered (2026-11-27, UI-FBK-04 ✅):** four-part user-visible errors — title (`notify.error` first argument) + reason + recovery hint + expandable details (catalogue code `OMNI-<AREA>-NNNN`, technical text, Copy details); wired to save (IO-0004), open (IO-0001), create (API-0001) and IFC import (IO-0007) failures; the catalogue comparison is enforced continuously by `check_ui_contracts.py --only errors` (full src+crates scan, anything outside the catalogue fails). Evidence: `e2e/errorDetails.spec.ts`.
+
 Requirement: UI-FBK-04, UI-TLM-03.
 
 ## 6. Native Dialog Ban
@@ -199,6 +201,8 @@ Identical messages within 2 s collapse into one with a count. Errors are never c
 | Screenshot | Optional, user-confirmed | Automatic capture |
 
 Format: a single `.zip` with `manifest.json`, `logs.txt`, `commands.json`, `environment.json`. Requirement: UI-FBK-10, UI-TLM-05.
+
+**Delivered (2026-11-27, UI-FBK-10 / UI-TLM-05 ✅):** the export entry lives in the command palette (Help group) and the F1 help dialog; a single `.zip` (dependency-free STORE writer) contains `manifest.json` (app version/build hash/server version/route-table hash/project name+units), `logs.txt` (500-line ring buffer, paths reduced to `<root>/…`), `commands.json` (100 registry executions: id/time/result) and `environment.json` (UA/GPU capabilities/locale/theme). No geometry, object names or file contents; nothing uploads. The server gains `/api/diagnostics`, and a unit test keeps `ROUTE_TABLE` in lockstep with `build_router`. Evidence: `e2e/diagnostics.spec.ts`, `src/__tests__/diagnostics.test.ts`, `cargo test -p omnim-server --lib diagnostics`.
 
 ## 10. Non-Goals
 

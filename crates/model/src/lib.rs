@@ -2,12 +2,14 @@ pub mod administrative;
 pub mod breakdown;
 pub mod brep;
 pub mod catalog;
+pub mod civil;
 pub mod component_store;
 pub mod feature;
 pub mod feature_template;
 pub mod gen_rule;
 pub mod geometry;
 pub mod grid;
+pub mod joint;
 pub mod library;
 pub mod lifecycle;
 pub mod material;
@@ -39,6 +41,7 @@ pub use measurement::{Measurement, MeasurementStore, Point3D};
 pub use object::{InstanceConnector, OmniObject};
 pub use omnim_sketch;
 pub use profile::ProfileType;
+pub use project::UnitSystem;
 pub use project::{DeleteCascade, LevelExtentChange, Project, ProjectStats, SeriesRef, LIBRARY};
 pub use property_def::{
     merge_defs, params_to_property_defs, property_defs_for_type, ObjectPropertyDef, PropertyKind,

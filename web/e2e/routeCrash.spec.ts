@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
  */
 test('workspace route crash recovers; console and AI expose empty/error states', async ({ page }) => {
   await page.goto('/projects');
-  await page.getByRole('button', { name: /Open sample project/ }).click();
+  await page.locator('.sample-button').click();
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   // Route-level crash: only the workspace boundary reacts, nothing blanks.

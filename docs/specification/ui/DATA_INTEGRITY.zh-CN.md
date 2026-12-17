@@ -1,7 +1,7 @@
 ---
 title: "OmniM 界面数据完整性与项目生命周期"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-11-03
 applies_to: "web/, crates/server"
 evidence: "n/a (design contract)"
 ---
@@ -11,7 +11,7 @@ evidence: "n/a (design contract)"
 >
 > **双轨维护义务**：`DATA_INTEGRITY.zh-CN.md` 是持续维护的译文。在同一次变更中保持章节编号、端点名与需求 ID 一致。
 >
-> **状态。** 设计契约。项目首页（`/projects`）、新建/打开、最近、示例、显式保存/另存为与允许根目录已实现；元数据编辑（`UI-DAT-07`）、依赖报告（`UI-DAT-09`）、自动保存与恢复仍未实现。见 [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.zh-CN.md)。
+> **状态。** 设计契约。项目首页（`/projects`）、新建/打开、最近、示例、显式保存/另存为与允许根目录已实现；元数据编辑（`UI-DAT-07`）与依赖报告（`UI-DAT-09`）已实现；自动保存与恢复仍未实现。见 [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.zh-CN.md)。
 
 ## 1. 目的
 
@@ -59,6 +59,14 @@ evidence: "n/a (design contract)"
 | 作者 / 组织 | 字符串 | 空 | 是 |
 | 创建 / 修改时间 | 时间戳 | 当前 | 是（只读） |
 
+**已交付（2026-11-03，G2 · UI-DAT-04/05/07）**：
+
+- **端点**：`GET /api/project/meta`（含文件 mtime/created 只读时间）、`PUT /api/project/meta`（`name/description/author/unit_system`）。重命名 = “写新文件 → 删旧文件”事务（任一步失败旧文件幸存；重名 409）。
+- **界面**：标题栏「项目设置」对话框（`shell.meta.*` 词典键）。
+- **自动保存（UI-DAT-04）**：每次 mutation 命令路径完成后即持久化（`mutation::persist`），失败仅记日志不阻塞请求；持久化周期 ≤ 一次 mutation。
+- **崩溃恢复（UI-DAT-05）**：戊无显式保存的丢失上限为 0 —— 上一次 mutation 即为快照；`Project::load` 重开语义即 main.rs `load_or_new`。
+- 证据：`crates/server/tests/project_meta.rs`（元信息往返/重命名 409/失败盘仍成功/零丢失重开）与 `web/e2e/meta.spec.ts`（对话框编辑 → 服务端真值断言 → 重开回读）。
+
 需求：UI-DAT-07。
 
 ### 2.4 依赖报告
@@ -72,6 +80,8 @@ evidence: "n/a (design contract)"
 | 缺失目录定义 | 横幅："2 个构件定义未解析"，附受影响对象数 |
 | 外部文件缺失 | 横幅，提供"定位…"与"以只读继续" |
 | 需求 | UI-DAT-09 |
+
+**已交付（2026-11-27，UI-DAT-09 ✅）：** 打开时调用 `GET /api/project/dependencies` 比对每个对象的 `catalog_ref`：系列是否在项目系列库中可解析、构件定义是否在会话库中可解析，并检查 standalone 外部系列文件是否存在；界面按「缺失系列 / 缺失构件定义 / 缺失外部文件」分组列出数量与影响对象数，提供「定位…」（重新加载 `.omnimseries` 并重定向外部引用）与「以只读继续」（仅隐藏报告，不阻断编辑）；全部可解析时静默。证据：`crates/server/tests/dependencies.rs`、`e2e/dependencies.spec.ts`。
 
 **规则：** 报告在编辑前是信息性的；只有需要该缺失定义的操作才会被阻断。
 
@@ -120,6 +130,8 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 3. 键盘：`Esc` = 取消，`Enter` = 保存（安全默认）。
 4. 需求：UI-DAT-06。
 
+**已交付（2026-11-27，UI-DAT-06 ✅）：** `LeaveGuardDialog` 三选一（保存并离开 / 丢弃 / 取消），列出项目名与上次保存时间，`Esc`=取消、`Enter`=保存；标题栏返回与命令面板导航共用同一守卫；`beforeunload` 仅在 `dirty` 时注册。证据：`web/e2e/data.spec.ts`。
+
 ### 3.4 保存失败
 
 | 原因 | 界面 |
@@ -166,6 +178,8 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 | 文件被删除 | stat 不存在 | 只读横幅，提供"另存为" |
 | 需求 | UI-DAT-08 |
 
+**已交付（2026-11-27，UI-DAT-08 ✅）：** 服务端在打开/保存时记录路径、mtime 与内容哈希（`FileState`），`GET /api/project/file-check` 返回 changed/missing/hash_changed；判定以「磁盘字节 vs 内存序列化」为准（服务端每次变更自动落盘，mtime 变化本身不算冲突），保存前不一致即 409 `OMNI-IO-0008`，save-as 正常并重新跟踪；客户端聚焦与每 30 s 检测，触发只读横幅（重新加载 / 另存为…），保存与命令面板 Save 禁用；文件删除时报 missing（仅另存为）。证据：`crates/server/tests/projects.rs`（mtime 冲突）、`e2e/externalChange.spec.ts`。
+
 规则：
 
 1. 绝不自动覆盖被外部修改的文件。
@@ -188,6 +202,8 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 3. 恢复快照本身在会话内可撤销，并且总是先提供"另存为"。
 4. 需求：UI-DAT-10。
 
+**已交付（2026-12-14，UI-DAT-10 ✅）：** 命名快照写入项目旁 `.omnim.snapshots/`，记录标签、时间、对象数与命令 ID。替换式导入前自动快照；批量属性更新（`POST /api/objects/properties/batch`，对象 > 20）自动快照并以单步撤销提交；特征重建失败保留重建前快照；删除对象仍由既有撤销隐式覆盖。项目设置对话框列出快照，恢复始终先提供「先另存为…」，恢复本身作为单条撤销记录（`GET /api/project/snapshots`、`POST /api/project/snapshots/{id}/restore`）。证据：`crates/server/tests/snapshots.rs`、`e2e/snapshots.spec.ts`。
+
 ## 8. 服务端契约（最小集）
 
 这些端点是界面**必需**的。new/open/recent/current、save 与 save-as 已实现；自动保存与恢复仍为计划。
@@ -195,11 +211,14 @@ clean ──变更──▶ dirty ──保存──▶ saving ──成功─�
 | 方法 | 路径 | 用途 | 说明 |
 |---|---|---|---|
 | GET | `/api/project` | 项目状态 | 增加 `path`、`dirty`、`last_saved_at`、`schema_version` |
+| GET | `/api/project/dependencies` | 打开时依赖报告 | 只读；缺失系列/定义/外部文件 |
 | POST | `/api/project/new` | 创建并切换 | Body：名称、根目录、可选模板 |
 | POST | `/api/project/open` | 按路径打开 | 路径限制在允许根目录 |
 | POST | `/api/project/save` | 显式保存 | 已存在；返回路径与时间 |
 | POST | `/api/project/save-as` | 另存到新路径 | 返回新路径；更新会话 |
 | GET | `/api/project/recent` | 最近列表 | 允许根目录下的现有 `.omnim`（最多 20 个） |
+| GET | `/api/project/snapshots` | 命名快照列表 | 只读；项目旁 `.omnim.snapshots/` |
+| POST | `/api/project/snapshots/{id}/restore` | 恢复快照 | 单条撤销；界面先提供另存为 |
 | GET | `/api/project/autosaves` | 恢复快照 | 📅 计划；仅当前项目 |
 | POST | `/api/project/restore` | 恢复快照 | 📅 计划；Body：快照 ID |
 

@@ -35,6 +35,8 @@ Rules:
 
 Requirement: UI-CMP-01.
 
+**Delivered (2026-12-17, UI-CMP-01 ✅):** full three-engine matrix — `playwright.matrix.config.ts` + `npm run test:matrix` run the core journey on Chromium 156, Firefox 157 and WebKit 27.2 (project home → sample → 3D viewport or WebGL2 block screen → tree select → command palette → theme toggle persists, no pageerror), 3/3 with screenshot artifacts; CI adds a `matrix` job (`workflow_dispatch` and `release/*` triggers; the primary Chromium suite still runs on every PR).
+
 ## 3. WebGL Capability
 
 | Check | Action when missing |
@@ -53,7 +55,7 @@ Rules:
 
 Requirement: UI-CMP-02.
 
-## 4. Display and Input
+**Delivered (2026-11-27, UI-CMP-02 ✅):** `web/src/shared/gpuCapabilities.ts` detects before the first scene build and **caches per session** (`sessionStorage['omnim.gpu.caps']`, in-memory in private mode): a missing WebGL2 context makes `ThreeViewer` render a blocking surface (`role=alert`, never a white screen) — the requirement, the detected GPU string, the diagnostic JSON and an Export diagnostics download (`omnim-diagnostics.json`) — and it never silently degrades to a 2D mode; a missing `EXT_color_buffer_float` falls back to `NoToneMapping`; `MAX_TEXTURE_SIZE < 4096` lowers the shadow map to 1024; a software rasteriser warns once per session and continues. Evidence: `e2e/webgl2Block.spec.ts` (forced `getContext('webgl2')=null` failure test plus the normal-build control) and `src/__tests__/gpuCapabilities.test.ts` (5 cases).## 4. Display and Input
 
 ### 4.1 DPI and zoom
 
@@ -64,6 +66,8 @@ Requirement: UI-CMP-02.
 | Mixed-DPI multi-monitor | Moving the window between monitors preserves layout |
 | Color profile | sRGB assumed; no color management for model data |
 
+**Delivered (2026-11-27, UI-CMP-03 ✅):** the display-matrix fixture — four DPI levels (100/125/150/200%) and three viewports (1024×768, 1280×800, 1440×900) plus zoom proxies (1600×1000 = 80%, 640×480 = 200%) assert no horizontal overflow, zero clipped title-bar buttons, docks not overlapping the viewport, the canvas within 2 px of its host box and a matching DPR; every cell attaches a screenshot to the report. Mixed-DPI multi-monitor and colour configuration still need manual device verification (the contract assumes sRGB and does no colour management). Evidence: `e2e/dpiMatrix.spec.ts`.
+
 ### 4.2 Minimum size
 
 | Size | Behavior |
@@ -72,6 +76,8 @@ Requirement: UI-CMP-02.
 | 1440×900 | Full layout, reference screenshot size |
 | 1280×720 | **Minimum certified**; side docks collapse to icon rails |
 | 1024×720 – 1279×720 | Degraded: icon rails only, not certified for support |
+
+**Delivered (2026-11-04, G2 · CMP-05)**: a 1280×720 walkthrough is asserted — the full docked layout is usable (properties panel shows, right dock >260 px) with no folding classes and no blocking notice; the 1024–1279 band uses the folded form (see IA_SHELL §7). Evidence: `e2e/narrow.spec.ts` CMP-05 block.
 | <1024×720 | Blocking notice with the minimum requirement |
 
 Requirement: UI-CMP-03, UI-CMP-05.
@@ -87,6 +93,8 @@ Requirement: UI-CMP-03, UI-CMP-05.
 
 Declaring a non-feature is part of the compatibility contract: users must not discover it by trial.
 
+**Delivered (2026-11-27, UI-CMP-04 ✅):** decision record [ADR-0013](../../architecture/DECISIONS.md) (3D mice explicitly unsupported); the About dialog always shows "3D mouse: not supported in this version (3Dconnexion and similar devices)" and appends "device detected but unsupported" when the browser has granted WebHID/WebUSB and a 3Dconnexion vendor id (`0x256f`) is visible; detection is best-effort (`shared/inputDevices.ts`, unit-tested for HID/USB/absent/rejected).
+
 ## 6. Network Degradation
 
 | Condition | UI |
@@ -96,6 +104,8 @@ Declaring a non-feature is part of the compatibility contract: users must not di
 | Slow response (>5 s) | Progress indicator; no duplicate submissions |
 | Partial response failure | Operation-level error with retry; no silent partial model |
 | Requirement | UI-CMP-06 |
+
+**Delivered (2026-11-27, UI-CMP-06 ✅):** connectivity monitoring (`shared/connectivity.ts`, zustand): a startup `/api/health` probe failure shows the blocking screen (start-the-service copy + retry), and a successful retry enters the app; a session drop (navigator offline event or a failed probe) shows the persistent "Disconnected — changes may not be saved" banner, disables the title-bar Save/Save-as and the palette Save command, and retries with 1→2→4→8→15→30 s backoff; recovery clears the banner and announces "Connection restored". There is no offline edit queue — no fake saves. Evidence: `e2e/offline.spec.ts`.
 
 Rules: no offline editing queue in this release; the user is told the truth instead of being given a false "saved" state.
 

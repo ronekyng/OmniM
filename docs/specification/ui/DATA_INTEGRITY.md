@@ -1,7 +1,7 @@
 ---
 title: "OmniM UI Data Integrity and Project Lifecycle"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-11-03
 applies_to: "web/, crates/server"
 evidence: "n/a (design contract)"
 ---
@@ -11,7 +11,7 @@ evidence: "n/a (design contract)"
 >
 > **Dual-track maintenance obligation**: `DATA_INTEGRITY.zh-CN.md` is a maintained translation. Keep section numbering, endpoint names, and requirement IDs aligned in the same change.
 >
-> **Status.** Design contract. Project home (`/projects`), new/open, recent, sample, explicit save/save-as and allowed-root enforcement exist; metadata editing (`UI-DAT-07`), dependency report (`UI-DAT-09`), autosave and recovery remain unimplemented. See [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.md).
+> **Status.** Design contract. Project home (`/projects`), new/open, recent, sample, explicit save/save-as and allowed-root enforcement exist; metadata editing (`UI-DAT-07`) and the dependency report (`UI-DAT-09`) are implemented; autosave and recovery remain unimplemented. See [CODE_DEVIATIONS §7](../../status/CODE_DEVIATIONS.md).
 
 ## 1. Purpose
 
@@ -59,6 +59,14 @@ Editable before the first save and afterwards through Project settings.
 | Author / organization | string | empty | Yes |
 | Created / modified | timestamps | now | Yes (read-only) |
 
+**Delivered (2026-11-03, G2 · UI-DAT-04/05/07)**:
+
+- **Endpoints**: `GET /api/project/meta` (file mtime/creation times are the read-only stamps) and `PUT /api/project/meta` (`name/description/author/unit_system`). A rename is one write-new-file → delete-old-file transaction (any failure leaves the old file; a taken name is a 409).
+- **UI**: the title-bar "Project settings" dialog (`shell.meta.*` dictionary keys).
+- **Auto-save (UI-DAT-04)**: every mutation persists on completion of the command path (`mutation::persist`); a disk failure is logged and never blocks the response; the persist period is ≤ one mutation.
+- **Crash recovery (UI-DAT-05)**: the loss ceiling is **zero** — the last mutation *is* the snapshot; `Project::load` reopen semantics equals `main.rs load_or_new`.
+- Evidence: `crates/server/tests/project_meta.rs` (metadata round trip / rename 409 / success on a failing disk / zero-loss reopen) and `web/e2e/meta.spec.ts` (dialog edit → server truth → reopen read-back).
+
 Requirement: UI-DAT-07.
 
 ### 2.4 Dependency report
@@ -72,6 +80,8 @@ On open, the client compares required catalog and series references against what
 | Missing catalog definition | Banner: "2 component definitions unresolved" with affected object count |
 | External file missing | Banner with "locate…" and "continue read-only" |
 | Requirement | UI-DAT-09 |
+
+**Delivered (2026-11-27, UI-DAT-09 ✅):** on open the client calls `GET /api/project/dependencies`, which resolves each object's `catalog_ref`: whether the series is in the project series store, whether the component definition is in the session library, and whether standalone external series files exist; the UI groups the report into missing series / missing component definitions / missing external files with counts and affected objects, offering “Locate…” (reloads a `.omnimseries` and retargets the external ref) and “Continue read-only” (dismisses the report without blocking editing); a fully resolved project is silent. Evidence: `crates/server/tests/dependencies.rs`, `e2e/dependencies.spec.ts`.
 
 **Rule:** the report is informational before editing and becomes blocking only for operations that need the missing definition.
 
@@ -120,6 +130,10 @@ Rules:
 3. Keyboard: `Esc` = cancel, `Enter` = save (the safe default).
 4. Requirement: UI-DAT-06.
 
+**Delivered (2026-11-27, UI-DAT-06 ✅):** `LeaveGuardDialog` offers the three choices (Save and leave / Discard / Cancel), lists the project name and last-saved time, `Esc`=cancel and `Enter`=save; the title-bar back action and palette navigation share the same guard; `beforeunload` registers only while dirty. Evidence: `web/e2e/data.spec.ts`.
+
+
+
 ### 3.4 Save failure
 
 | Cause | UI |
@@ -166,6 +180,8 @@ Autosave never writes to the user's project path. That path is written only by e
 | File deleted | Stat missing | Read-only banner with "Save as" |
 | Requirement | UI-DAT-08 |
 
+**Delivered (2026-11-27, UI-DAT-08 ✅):** the server records path, mtime and content hash on open/save (`FileState`); `GET /api/project/file-check` reports changed/missing/hash_changed; detection compares on-disk bytes with the in-memory serialisation (the server auto-persists every mutation, so an mtime change alone is not a conflict); a mismatch before save yields 409 `OMNI-IO-0008`, while save-as proceeds and re-tracks the new file; the client checks on focus and every 30 s, shows the read-only banner (Reload from disk / Save as…) and disables Save plus the palette Save command; a deleted file reports missing (save-as only). Evidence: `crates/server/tests/projects.rs` (mtime conflict), `e2e/externalChange.spec.ts`.
+
 Rules:
 
 1. Never overwrite an externally modified file automatically.
@@ -188,6 +204,8 @@ Rules:
 3. Restoring a snapshot is itself undoable in-session and always offers "save as" first.
 4. Requirement: UI-DAT-10.
 
+**Delivered (2026-12-14, UI-DAT-10 ✅):** named snapshots are written next to the project in `.omnim.snapshots/`, recording label, time, object count and command ID. Replace imports snapshot first; a batch property update (`POST /api/objects/properties/batch`, more than 20 objects) snapshots and commits as one undo step; a failed feature rebuild keeps the pre-rebuild snapshot; object deletion remains covered by the existing implicit undo. Project settings lists snapshots, restore always offers “Save as first…”, and the restore itself is one undo entry (`GET /api/project/snapshots`, `POST /api/project/snapshots/{id}/restore`). Evidence: `crates/server/tests/snapshots.rs`, `e2e/snapshots.spec.ts`.
+
 ## 8. Server Contract (minimal)
 
 These endpoints are **required** by the UI. New/open/recent/current, save and save-as are implemented; autosave and recovery remain planned.
@@ -195,11 +213,14 @@ These endpoints are **required** by the UI. New/open/recent/current, save and sa
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
 | GET | `/api/project` | Project state | Adds `path`, `dirty`, `last_saved_at`, `schema_version` |
+| GET | `/api/project/dependencies` | Dependency report at open | Read-only; missing series/definitions/external files |
 | POST | `/api/project/new` | Create and switch | Body: name, root, optional template |
 | POST | `/api/project/open` | Open by path | Path restricted to allowed roots |
 | POST | `/api/project/save` | Explicit save | Existing; returns path and timestamp |
 | POST | `/api/project/save-as` | Save to a new path | Returns new path; updates session |
 | GET | `/api/project/recent` | Recent list | Existing `.omnim` files in the allowed root (max 20) |
+| GET | `/api/project/snapshots` | Named snapshot list | Read-only; `.omnim.snapshots/` next to the project |
+| POST | `/api/project/snapshots/{id}/restore` | Restore snapshot | One undo entry; UI offers save-as first |
 | GET | `/api/project/autosaves` | Recovery snapshots | 📅 planned; for the current project only |
 | POST | `/api/project/restore` | Restore a snapshot | 📅 planned; body: snapshot id |
 

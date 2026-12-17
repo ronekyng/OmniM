@@ -1,7 +1,7 @@
 ---
 title: "Changelog"
 status: history
-last_updated: 2026-10-30
+last_updated: 2026-11-27
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ All notable changes to the OmniM project are documented in this file. Substantiv
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project does not currently use semantic versioning; entries are organized by roadmap batch.
 
-**Last updated: 2026-10-30**
+**Last updated: 2026-11-27**
 
 ## Keep a Changelog legend
 
@@ -21,6 +21,150 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Not implemented (known gaps)** — planned but absent capabilities, stated explicitly for honesty
 
 ---
+
+## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
+
+- **G3 closure sprint (DS-05/10, A11Y-08, CMP-01, SEC-02, PRF-08 ✅; G3 33/34)**:
+  - **DS-05**: 30 `--state-<role>-<state>` six-state tokens + doc matrix + unit test; **DS-10**: 27-component eight-state inventory, `ui.css` primitives, contract registry and unit test.
+  - **A11Y-08**: dedicated polite/assertive live regions, event coalescing and 2 s progress throttle, wired for create/select/save success+failure; unit + e2e.
+  - **CMP-01**: `npm run test:matrix` passes on Chromium 156 / Firefox 157 / WebKit 27.2, 3/3; CI adds a matrix job.
+  - **SEC-02**: `OMNIM_ROLE=viewer|modeler|admin` server middleware enforces the capability matrix (403 `OMNI-AUTH-0001`) + command registry `requiredRole` hidden before render + shortcuts ignored; Rust/unit/e2e.
+  - **PRF-08**: baseline committed and ±10% regression gate active (p95 within budgets); fixed the ThreeViewer resize echo loop (idle busy=0) and immediate properties-panel frame + skeleton (p95 56.2 ms); PRF-05 soak harness delivered and smoke-tested (8 h run pending).
+
+- **Full 4 px spacing migration (UI-DS-07 ✅)**: all 242 off-grid spacing values (6/10/14/18/20/28 px across 205 declarations in `styles.css`) moved onto the 4 px scale (rounded down); tokens converged to `--space-1..6` (4/8/12/16/24/32) and 74 `var(--sp-*)` references were remapped; scan spacing_off_grid 242→0 with `--baseline` set to 0, while radius/shadow remain 0 off-scale.
+- **i18n key-naming cleanup (UI-I18N-06 ✅)**: all 247 legacy-prefixed keys (17 prefixes) mechanically renamed into contract areas (panel/left/crumb/storey/grid/toolbar/viewer/nav/domain→shell.*, quick/layer/assy/pick→create.*, mat→lib.mat, avail→catalog.avail, feature→props.feature, catp→catalog.catp); 3 unused keys removed (unused=0); `check_i18n_keys.py` now makes off-area names a hard gate, with 0 missing/parity/naming violations; CODE_DEVIATIONS §7.14 closed. G3 27/34, remaining items are external/review dependencies.
+
+- **5000-node tree virtualization (UI-PRF-07 ✅)**: the object tree is now a fixed 48 px virtual scroll list — `.object-tree-scroll` scrolls a total-height canvas that mounts only the visible window ±24 overscan rows absolutely positioned; expansion state lifted, and collapse/search/roving keyboard (flat `aria-level`)/Shift range selection/drag dispatch use visible row indices; e2e `treePerf.spec.ts` with a 5000-node fixture shows 38 rows initially, reaches the last row, and measures 60.4 fps over a 12,000 px/s 2 s sweep (≥50); the a11y case was adapted to flat-row semantics. G3 25/34.
+
+- **Destructive-operation snapshots (UI-DAT-10 ✅)**: named snapshots stored next to the project in `.omnim.snapshots/` (label/time/object count/command ID); replace imports, >20-object property batches and failed feature rebuilds snapshot automatically; `GET /api/project/snapshots` lists them and `POST /api/project/snapshots/{id}/restore` restores as one undoable ReplaceProject; project settings lists snapshots and restore always offers Save-as first. Data-integrity domain ✅ 3/3.
+
+- **Dependency report at open (UI-DAT-09 ✅)**: `GET /api/project/dependencies` resolves each object's `catalog_ref` series/component definition and checks standalone external series files; the UI groups missing series/definitions/files with counts and affected objects, “Locate…” reloads a `.omnimseries` and retargets the external ref, and “Continue read-only” only dismisses the report; a fully resolved project is silent; Rust fixture tests plus the full e2e flow. Data-integrity domain 🔀 2/3.
+
+- **External modification detection and read-only mode (UI-DAT-08 ✅)**: server `FileState` (path/mtime/hash) with `/api/project/file-check`; a pre-save conflict returns 409 + `OMNI-IO-0008`, and save-as re-tracks the new file; the client checks on focus/every 30 s → read-only banner (Reload / Save as…) with Save and the palette Save command disabled; a deleted file reports missing; a Rust mtime-conflict test plus the full e2e flow. Data-integrity domain 🔀 1/3.
+
+- **Coded four-part errors (UI-FBK-04 ✅)**: `notify.error(title, {code, reason, recovery, details})` renders title/reason/recovery/expandable details (catalogue code + technical text + copy details) in the toast; wired to save/open/create/IFC-import failures; the `--only errors` catalogue comparison stays enforced (0 violations); `e2e/errorDetails.spec.ts` forces a 500 and verifies the four parts plus copy.
+
+- **Perf regression-gate mechanism (UI-PRF-08 🔀)**: `perf_percentiles.py` reads `web/tests/perf/baseline.json` and fails when any p95 exceeds +10%; the baseline awaits the reference machine (B9) and a missing baseline prints gate-inactive explicitly; wired into the CI perf job.
+
+- **Funnel / error events / percentiles (UI-TLM-02/03/04 ✅, telemetry domain 6/6)**: all five funnel steps instrumented with a per-session random session_id (unit + e2e); `recordError()` validates catalogue codes, fixes a six-field payload, samples blocking 100%/recoverable 25%/validation 0% and mirrors the correlation id into the local log — wired to save/open/import failures and session drops; the perf fixture appends dimensioned samples, `perf_percentiles.py` aggregates p50/p95, and a CI perf job runs five repeats plus artifact upload.
+
+- **RTL readiness closed (UI-I18N-07 ✅)**: directional icons (undo/redo/import/export/chevrons) carry the `data-dir="ltr"` hook and mirror automatically under `[dir='rtl']`; numeric readouts such as status coordinates/fps use `.num` (`direction: ltr; unicode-bidi: isolate; tabular-nums`); the `--rtl` scan now enforces both hooks; `e2e/rtlReadiness.spec.ts` verifies under `dir=rtl`. Only 2 G3 items remain 🔀.
+
+- **Pseudo-locale pass + hardcoded strings cleared (UI-I18N-05 ✅)**: swept 112 accessible-name/placeholder literals (English defaults unchanged, full zh translations), shell JSX copy (only language self-names exempt), 23 command titles + 5 scopes (`titleKey`/`scopeKey`) and every toast/confirm string; the pseudo-locale e2e asserts no English leftovers and no overflow with a screenshot; dictionary at 899 keys with zero out-of-area keys.
+
+- **Telemetry consent + versioned event dictionary (UI-SEC-05 ✅ / UI-TLM-01 ✅)**: `shared/telemetry.ts` event allowlist (12 baseline events, schema_version=1, typed props), off by default with explicit revocable consent, buffer cleared on refusal, counts bucketed, path-like/long/unauthorised values dropped; local buffering only, no collector and zero outbound requests; plain-language copy in Settings; unit tests read the TELEMETRY §2 doc for the dictionary comparison plus 6 PII-audit cases; e2e covers the consent gate and payload audit; instrumented app.start/project.create/open/save/theme/locale/diagnostics.export. Security domain 🔀 4/5, telemetry & support 🔀 3/6.
+
+- **Pseudo-locale diagnostics (UI-I18N-05 🔀)**: `Locale` gains `pseudo` (storage-only, `<html lang="en-XA">`), `pseudoize()` adds ⟦⟧ + accents while keeping `{placeholder}`; `e2e/pseudoLocale.spec.ts` asserts a fully pseudoized settings dialog with no leaks or overflow plus a screenshot; it exposes the remaining hardcoded strings: 23 command titles and 61 accessible-name/placeholder literals (sweep batch pending).
+
+- **DPI and zoom screenshot matrix (UI-CMP-03 ✅)**: `e2e/dpiMatrix.spec.ts` covers four DPI levels, three viewports and two zoom proxies (80%/200%), asserting no horizontal overflow, zero clipped title-bar buttons, non-overlapping docks, canvas tracking its host and a matching DPR, with a screenshot per cell; compatibility domain 🔀 4/6.
+
+- **3D mice explicitly unsupported (UI-CMP-04 ✅)**: ADR-0013 decision record; the About dialog always states the policy and appends "detected but unsupported" when WebHID/WebUSB is granted and a 3Dconnexion vendor is visible; `inputDevices.ts` does best-effort detection (4 unit cases); compatibility domain 🔀 3/6.
+
+- **RTL logical properties (UI-I18N-07 🔀)**: the `--rtl` scan (metric in the baseline) reports 64→0 physical layout properties (margin/padding/border sides, left/right positioning, text-align all logicalised); the `data-dir` icon hook and numeric bidi isolation remain (RTL is not delivered this round).
+
+- **High-contrast semantic mapping (UI-DS-11 ✅)**: the §3.4 `data-theme="hc"` attribute is now honoured (the persisted value stays `high-contrast`, mapped by `themeAttribute()`); §3.4 gains the token mapping table (black surfaces/white text/#808080 borders/#4fc3f7 accent/no shadows/dual focus ring); the contrast audit reuses `highContrast.spec` plus the three-theme CRITICAL pairs in `theme.spec`.
+
+- **Offline/degraded network (UI-CMP-06 ✅) and path-traversal tests (UI-SEC-03 ✅)**: connectivity monitoring (startup probe failure → blocking screen + retry; session drop → persistent banner, Save/Save-as and palette Save disabled, 1→2→4→8→15→30 s backoff retry; recovery announced); no offline queue; `e2e/offline.spec.ts`. Path-traversal tests now cover multi-level `..` and an in-root symlink pointing outside (unix); the existing canonicalise guard rejects them all with 400.
+
+- **CSP and client hardening (UI-SEC-04 ✅)**: axum security headers on every response (contract CSP, nosniff, no-referrer); `--hardening` scan hard-gates (dangerouslySetInnerHTML only in the `&<>`-escaping console highlighter, `javascript:` URLs 0, post-install 0) and reports object-URL pairing 3/3; CI gains `npm audit --omit=dev --audit-level=high`, and `npm audit fix` clears six high advisories (vite/react-router patch-level) to 0; `e2e/securityHeaders.spec.ts` asserts the headers. Security domain 🔀 2/5.
+
+- **`?` context help (UI-TLM-06 ✅)**: the left/right docks, bottom panel, viewport and title bar carry `data-help` markers; pressing `?` while focused announces the region description via `role=status` (`help.context.*`); in the palette, `?` explains the focused command — disabled commands give the reason (undo/redo/delete/select-all), enabled ones announce "title (scope)"; `?` in text fields is not hijacked; `e2e/contextHelp.spec.ts` with 3 cases; TLM-06 closed ✅, telemetry & support 2/6.
+
+- **Local-only notice (UI-SEC-01 ✅) and help/about (UI-TLM-06 🔀)**: server `/api/system` (host/port/loopback/auth/data_dir) and `/api/changelog` (compile-time-embedded CHANGELOG); a first-launch security banner (dismissible, persisted) that becomes a permanent warning on non-loopback bindings; a new settings/about dialog (title-bar info button + palette) with a Security tab (bind/auth/data dir + copy diagnostics summary + export) and an About tab (version/build/server version/GPU/license/release notes), plus General (theme/language); `e2e/securityNotice.spec.ts` with 4 cases. SEC-01 ✅; TLM-06 🔀 (remaining `?` context help).
+
+- **Diagnostics bundle export (UI-FBK-10 + UI-TLM-05 ✅)**: triggered from the palette Help group and the F1 help dialog; a dependency-free STORE writer produces `omnim-diagnostics.zip` (manifest/logs/commands/environment); the manifest carries app version/build hash/server version/route-table hash/project name+units; logs keep a 500-line ring buffer with `<root>/…` path sanitization; commands record the last 100 registry executions (id/time/result); environment carries UA/GPU capabilities/locale/theme; no geometry or object names, nothing uploads. The server gains `/api/diagnostics` plus a `ROUTE_TABLE` sync unit test; `e2e/diagnostics.spec.ts` + `diagnostics.test.ts` cover the format and privacy boundary.
+
+- **High-contrast theme (UI-A11Y-07 ✅)**: the `data-theme="high-contrast"` token block (black surfaces/white text/saturated accent/≥3:1 borders/no shadows/1.5 px icons) with a 2 px white focus ring plus a 1 px black inner ring; the theme button cycles dark → light → high contrast; `prefers-contrast: more` auto-applies with no explicit choice; new `--button-fill*` tokens keep button text ≥4.5:1 in this theme; `e2e/highContrast.spec.ts` runs an in-page WCAG contrast audit and `theme.spec` checks the CRITICAL pairs across all three themes; register ✅, accessibility domain 🔀 6/8.
+
+- **DS-07 style scan (UI-DS-07 🔀)**: `check_ui_contracts.py --spacing` now measures the drift — radius literals off the {2,4,6,8} set are zero, raw shadows zero, and 242 spacing values sit off the 4 px scale (2 px subgrid; the full 4 px migration needs a visual batch); `styles.css` also collapsed the odd 3/5/7/9 px spacing values and 3/5/10/12 px radii; the new metrics are guarded by `--baseline`.
+
+- **WebGL2 detection and blocking (UI-CMP-02 ✅)**: `gpuCapabilities.ts` detects before the first scene build and caches per session; a missing WebGL2 context renders the blocking surface (requirement/GPU string/diagnostic JSON/export download, never a silent 2D fallback); missing EXT_color_buffer_float → NoToneMapping, MAX_TEXTURE_SIZE<4096 → 1024 shadow map, software rasteriser warns once per session; `e2e/webgl2Block.spec.ts` forced-failure + control, `gpuCapabilities.test.ts` 5 cases; register ✅, RELEASE_READINESS compatibility domain 🔀 1/6.
+
+- **i18n key lint (UI-I18N-06 progress)**: `scripts/check_i18n_keys.py` landed and wired into `test-all.sh` — missing-key/zh-en-parity hard gates (0 violations; plural categories and tPlural base refs exempted), unused keys reported per version (3), duplicate values reported (51 groups); the legacy key-prefix deviation is recorded as CODE_DEVIATIONS §7.14; I18N_L10N §7 notes in both languages.
+
+- **Reduced-motion support (UI-A11Y-06 ✅, first completed G3 item)**: a global reduce block in `styles.css` stops the pulse/skeleton-shimmer/aichat-bounce/progress-sweep animations and the toast slide-in while keeping static styling perceivable; the view cube has no easing and ≤100 ms opacity transitions stay; verified by `e2e/reducedMotion.spec.ts` (reduce + control groups under media emulation); register ✅, RELEASE_READINESS completeness tiers 🔀 1/6, accessibility domain 🔀 5/8.
+
+- **Right-button gesture fix (INT §2)**: the canvas suppresses `contextmenu` unconditionally and right `pointerdown` is prevented, so the browser menu/back gesture no longer hijacks the viewport; right-drag orbits under `current` and pans under `contract` end to end, with the area-measure finalize path preserved; `e2e/navScheme.spec.ts` gains a right-drag pixel-diff + `defaultPrevented` assertion across both schemes.
+
+- **Command-palette methodology fix + re-render path cleanup (PRF-02 progress)**: with `e2e/perf.spec.ts` reworked to long-task settle + in-page keydown→portal timing, palette open measures **7-8 ms** (≤120 ms ✓); the old 634-836 ms readings were a fixture artifact (the preceding interaction's mesh-build long-task tail and Playwright overhead were charged to the palette). Code side: `App` moved from a whole-store subscription to per-slice selectors (a `cursorWorld` write on pointer move no longer re-renders the workspace), the palette open flag moved to an isolated `paletteStore` (Ctrl/Cmd+K re-renders nothing outside the palette), the doubled perf-report JSON fix; PRF-01/02 register 📅→🔀.
+
+- **Screen-reader review kit (UI-A11Y-05 progress)**: the viewport text alternative now includes the storey and is dictionary-backed (`a11y.viewport.*` with count/camera/storey), plus a palette **Describe scene** action that announces the summary through `role=status`; `docs/guides/A11Y_MANUAL_REVIEW(.zh-CN).md` ships the 10-scenario manual checklist and sign-off criteria; `e2e/a11ySnapshot.spec.ts` writes `/tmp/opencode/a11y-snapshots.json` for reviewer comparison; `a11y.spec` gains a storey-description assertion. Machine side: axe 0 serious violations; A11Y-05 moves 📅→🔀 pending reviewer sign-off.
+
+### Added
+- **Seven selection gestures (UI-INT-01 ✅)**: tree Shift+click range select (new anchor so focus does not race it) + `Ctrl/Cmd+A` selects every currently listed tree object; viewport box select now matches the contract — plain empty-space drag replaces the selection (left is otherwise inert under the contract nav scheme), `Ctrl/Cmd+`drag adds the hits; empty click clears and Esc cancels; `e2e/gestures.spec.ts` adds tree/viewport groups with a two-wall fixture (`/api/genrule`).
+- **Three-way leave guard (UI-DAT-06 ✅)**: `LeaveGuardDialog` (Save and leave / Discard / Cancel) listing the project name and last-saved time; `Esc`=cancel and `Enter`=save (form submit = safe default); the title-bar back action and palette navigation share the same guard (`App.requestNavigate`); `beforeunload` still registers only while dirty; `e2e/data.spec.ts` gains the Save/Enter/Esc path.
+
+### Changed
+- Gate board: **G1 25/25 ✅ passed** (was 23✅/2🔀); delivery notes added to `INTERACTION §3` / `DATA_INTEGRITY §3.3` in both languages.
+
+## [2026-11-10] — I18N-01 full externalisation close-out (UI-I18N-01 ✅ · CJK 988→51)
+
+### Changed
+- **Two real perf fixes (UI-PRF-01..04)**: the ~3.5 s re-mount stall was attributed to SwiftShader first-frame rendering (PCFSoft shadow maps + PMREM environment rendered by an always-on rAF loop); `ThreeViewer` now detects software rasterisers (disables shadows/env) and renders on demand (camera delta / scene mutation / interactive tool, mutators call `invalidate()`); the fixture gained a re-open measurement, a workspace_mount time-origin fix and replaced the broken idle probe (wall-clock, always 1) with Long Tasks — measured open/re-open 0.5-0.64 s (budget 3 s ✓), command palette 0.63-0.84 s (budget 0.12 s ✗, p95 re-run pending), idle main thread 0; PERFORMANCE contract notes and register updated.
+- **UI-I18N-01 ✅**: every UI string now goes through `t()`/dictionary. This close-out batch clears the last high-frequency surfaces: `LibraryManagerPage` (full), `SeriesManagerPage` (full), `CreatePanel` remainder, `AddFeatureDialog` (14 parameter fields), `ComponentEditorPage` (role keys/failure toasts/constraint names), `EditorToolbar`, `AssemblyPanel` remainder, `AvailableComponentsPanel`, `FeaturePanel`, `GridPanel` (full), `MaterialBrowser` (full), `DomainPanels`/`CatalogParams`/`MainToolbar`/`ThreeViewer`, the creation pick-hint set (`pick.*`), `validateForm` strings (`create.err.*`), `catalog.ts` keyification (`DOMAIN_GROUPS` labelKey/labelKeys → `nav.group.*`/`nav.type.*`; `objectTypeLabelKey` + kernel `hasMessage`), `MATERIAL_CATEGORY_KEYS` (`mat.cat.*`), and panel-registry `titleKey`. Residual machine-scanned CJK: **51 runs** = layer templates / default material names 50 runs (model data per I18N §1) + language self-name 1 run (§3 "中文").
+- Dictionaries gained ~260 new keys (`create.*`, `layer.*`, `mat.*`, `library.*`, `series.*`, `assy.*`, `toolbar.*`, `catp.*`, `viewer.*`, `avail.*`, `feature.*`, `grid.*`, `pick.*`, `create.err.*`, …); zh/en share keys by unit test; multiple specs force zh-CN.
+- Gate board updated: **G2 32/37** (I18N-01 🔀→✅); the debt-ledger entry "UI strings not externalized (31 files)" is replaced by "hard-coded English JSX not yet scanned" (📅 follow-up).
+
+## [2026-11-04] — G2 closing batch II (SHL-09/11 · FBK-03 · DS-01/06/12 · INT-05/10/11 · CMP-05)
+
+### Added
+- **Single shortcut registry (UI-INT-03 ✅)**: `app/commands.ts` `buildWorkspaceCommands` is the single producer of the command array; the new `global_keydown` gate collapses window keyboard listeners to an allow-list; the component editor attaches its page keys to the shell container.
+- **Configurable viewport navigation (UI-INT-12 ✅)**: registry command `view.nav` toggles shipped/contract schemes (contract: left inert = selection-only, middle orbit, right pan), `omnim.nav` persistence + `applyNavScheme`; the SHIFT+middle mapping and contract-default stay in CODE_DEVIATIONS §7.
+- **Project metadata & auto-save semantics (UI-DAT-04/05/07 ✅)**: `GET/PUT /api/project/meta` (file rename transaction); title-bar Project settings; every mutation persists, disk failure logged non-blocking, zero-loss reopen (`project_meta.rs` / `e2e/meta.spec.ts`).
+- **i18n kernel & language switcher (I18N-02/03/04 ✅, I18N-01 🔀)**: `shared/i18n.ts` + dictionaries, title-bar switcher with instant switching/`<html lang>` sync; status bar & save-state copy externalised; `e2e/language.spec.ts`.
+- **Unit suffixes everywhere (UI-INT-10 ✅)**: all numeric CreatePanel inputs carry a `.field-unit` (m/mm layers: elevations/offsets/sections/primitives/linear coordinates) and catalog params echo `{value} {unit}`; `e2e/units.spec.ts`.
+- **1280×720 walkthrough (UI-CMP-05 ✅)**: the CMP-05 block in `e2e/narrow.spec` (full layout usable, no folding/blocking notice).
+- **Context-menu keyboard invocation confirmed (UI-INT-05 ✅)**: Shift+F10 menu with menu/menuitem roles, arrows and Esc (`e2e/a11y.spec`), contract §6 annotation added.
+- **Viewport token pair (UI-DS-12 ✅)**: `--viewport-label-*` fully defined in both themes; theme.spec covers live switching/AA contrast; contract §10 annotation.
+- **Token gate confirmation (UI-DS-01 ✅)**: `--tokens` runs colors/colors_func = 0 (the existing gate is the evidence).
+- **Single type scale & tabular numerals (UI-DS-06 ✅)**: every `font-size` in styles.css is on `--fs-*` (new subtitle/title/display steps); the new `font_size_raw` gate = 0; body-wide `tabular-nums`.
+- **Double-click semantics closed (UI-INT-11 ✅)**: divider double-click resets the width; INTERACTION §7.4's context table matches the code (tree row = in-place rename).
+- **Narrow-band folding (UI-SHL-11 ✅)**: 1024–1279 px folds both docks to 44 px icon strips (left icons re-open a drawer, right dock via per-panel strip icons, ≥1280 restores, <1024 blocking notice wins); `e2e/narrow.spec.ts`.
+- **Floating panel drag / resize / position persistence (UI-SHL-09 ✅)**: drag strip + corner resize; `clampFloating` (32 px margins / 260×180 min); `omnim.layout.v1.floating[]` per panel id, restored on reload; `e2e/floating.spec.ts`.
+- **Import progress past 1 s and cancellation (UI-FBK-03 ✅)**: indeterminate progress (role=progressbar) + elapsed time; cancellation via AbortController; a server-side cancel endpoint is backlog; `e2e/importProgress.spec.ts`.
+
+## [2026-11-03] — Phase 8-1/2/3/4 and the first 8-5 slice: domain delivery batch
+
+### Added
+- **i18n kernel & language switcher (G2 · I18N-02/03/04 ✅)**: `shared/i18n.ts` (`t()`/`tPlural()`/`useI18n()`; detection order stored choice → navigator intersection → zh-CN; missing keys fall back to en-US; `Intl.PluralRules` plurals; coordinate/grouped-count/short-date/clock/angle formatters), `i18n/{zh-CN,en-US}.ts` dictionaries, a title-bar switcher that applies instantly without reload, persists to `omnim.locale` and syncs `<html lang>`; 19 unit tests + `e2e/language.spec.ts`. Title bar / leave-confirm / save-as strings externalised (I18N-01 🔀).
+- **Domain panel content (first 8-5 slice)**: the ribbon domain switches also open the matching right-dock panel (mechanical = motion-joint list queried by selection via `?object_id`; building = grouped door/window schedule with refresh). Explicit empty states, retry on load failure; panels ride PanelRegistration/token styles with no new literals.
+- **Opening panel variants**: door/window requests accept `leaf_count` (doors 1–2 / windows 1–4 with mullions), `with_sill` (outward sill slab) and `with_lintel` (spanning beam); objects record the frame-variant properties.
+- **Door/window schedule**: `GET /api/schedules/openings?root_id=` groups Door/Window objects over the root's subtree (or the whole project) by (type, opening size [mm], frame variants).
+- **Terrain TIN fitting**: `genrule: terrain` fits a Bowyer–Watson triangulation from ≥3 survey points (`ObjectType::TerrainModel` surface mesh + survey/stats properties); duplicate XY keeps the first elevation, collinear surveys are refused.
+- **Elevation query & earthwork**: `GET /api/terrain/{id}/elevation?x=&y=` barycentric lookup (404 outside the hull); `POST /api/earthwork` (inline points or a terrain object + design_z/cell) integrates grid cut/fill/net; outside-hull cells are counted, not extrapolated.
+- **Bridges/tunnels follow the full alignment**: new `genrule: bridge` (layered deck, bridge × linear) and `genrule: tunnel` (circular lining tube swept along the full polyline via the pipe kernel) — replacing the first→last-point-only construction.
+- **Branched piping**: pipe requests support `branch_of`/`branch_point`/`target` — the branch point snaps onto the host route (tolerance 0.1 m), creating a tee fitting + a routed branch pipe (Pipe-Path instantiation) in one undo step.
+- **Motion joints**: `/api/joints` (revolute/prismatic/fixed/spherical) — axis normalization, paired-limit validation (radians/metres), unordered-pair same-kind dedup; deleting an endpoint object cascades the touching joints and one undo step restores the object and the joint.
+- **BOM/quantity endpoint**: `GET /api/objects/{id}/bom` returns **all descendants** of a container (kind=component/part/proxy, catalog source, bbox volume in m³) with `totals`; a leaf returns itself; unknown id 404. The properties panel renders the table for selected Assembly containers (with a "bbox estimate" total).
+- **Tree row grid layout fix**: nested subtrees used to be flex siblings that squeezed the row label to zero width (clicking an assembly row selected a child); rows are now grid.
+
+### Added
+- **Terrain TIN fitting**: `genrule: terrain` fits a Bowyer–Watson triangulation from ≥3 survey points (`ObjectType::TerrainModel` surface mesh + survey/stats properties); duplicate XY keeps the first elevation, collinear surveys are refused.
+- **Elevation query & earthwork**: `GET /api/terrain/{id}/elevation?x=&y=` barycentric lookup (404 outside the hull); `POST /api/earthwork` (inline points or a terrain object + design_z/cell) integrates grid cut/fill/net; outside-hull cells are counted, not extrapolated.
+- **Bridges/tunnels follow the full alignment**: new `genrule: bridge` (layered deck, bridge × linear) and `genrule: tunnel` (circular lining tube swept along the full polyline via the pipe kernel) — replacing the first→last-point-only construction.
+- **Branched piping**: pipe requests support `branch_of`/`branch_point`/`target` — the branch point snaps onto the host route (tolerance 0.1 m), creating a tee fitting + a routed branch pipe (Pipe-Path instantiation) in one undo step.
+- **Motion joints**: `/api/joints` (revolute/prismatic/fixed/spherical) — axis normalization, paired-limit validation (radians/metres), unordered-pair same-kind dedup; deleting an endpoint object cascades the touching joints and one undo step restores the object and the joint.
+- **BOM/quantity endpoint**: `GET /api/objects/{id}/bom` returns **all descendants** of a container (kind=component/part/proxy, catalog source, bbox volume in m³) with `totals`; a leaf returns itself; unknown id 404. The properties panel renders the table for selected Assembly containers (with a "bbox estimate" total).
+- **Tree row grid layout fix**: nested subtrees used to be flex siblings that squeezed the row label to zero width (clicking an assembly row selected a child); rows are now grid.
+
+## [2026-11-02] — G2 design-system / accessibility slice
+
+### Added
+- **Semantic tokens and dual themes**: `globals.css` is the single token source with surface/border/text/accent/status/button/syntax/viewport layers; the light theme overrides every colour token and `theme.spec.ts` covers reload-free switching, persistence and AA contrast in both themes.
+- **Z-index scale**: §7 `--z-*` tokens replace every magic number; a `zindex` contract check prevents regressions.
+- **Single icon set**: title bar, tree, tabs, library/series managers, sketch features and domain quick actions now use 16×16 monochrome SVGs; emoji/pictographic icons are at zero.
+- **Dialog and focus contract**: `useDialogFocus` centralizes the focus trap, inert background, Esc and focus restore; destructive confirms default to Cancel.
+- **Destructive impact**: deletes state container descendants by type, promoted children for non-containers, and undo; the tree context-menu path now uses the same confirmation.
+- **ARIA and keyboard**: object tree `tree/treeitem` with roving Tab/arrows/Enter/Home/End; `tablist/tab/tabpanel`; toolbar, menu, property table, toast and viewport semantics; `F6` region cycling plus route-heading and error-fallback focus.
+- **axe audit**: launch, open, create, select, failed save and error fallback are covered by `axe.spec.ts` with 0 violations; run it with `npm run test:a11y`.
+- **Undo/redo regression**: 60-step depth, 200-command cap, redo replay and grid-update endpoint now have explicit assertions.
+- **Command surface**: `Ctrl/Cmd+K` palette (filter, arrows, Enter), `F1` shortcut help and global undo/redo shortcuts; a keyboard-only J1 (create storey + save) walkthrough is now covered.
+- **Inline rename**: tree rows enter an input on F2/double-click, commit on Enter/blur, cancel on Esc; property rows navigate with ↑↓/Home/End.
+
+### Fixed
+- **Duplicate tokens and build failure**: removed the duplicated `:root` block in `styles.css`; repaired the dangling toast `max-width` that broke `vite build`.
+- **Sample-project 409**: the project home could race an empty list or an orphaned slug; it now waits for the list, dedupes by display name and file slug, and retries a 409 with a suffix.
+- **Tree keyboard double-move**: nested `treeitem` keydown bubbling moved focus twice; only the event-source row acts now.
 
 ## [2026-10-30] — Creation display & orientation fixes
 

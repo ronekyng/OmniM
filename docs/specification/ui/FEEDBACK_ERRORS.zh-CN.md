@@ -126,6 +126,8 @@ OMNI-<AREA>-<NNNN>
 
 `docs/reference/ERROR_CODES.md` 是人工维护的目录。`scripts/check_ui_contracts.py --only errors` 在源码使用目录之外的 `OMNI-*` 码时失败。
 
+**已交付（2026-11-27，UI-FBK-04 ✅）：** 四段式用户可见错误——标题（`notify.error` 首参）+ 原因 + 恢复提示 + 可展开详情（目录码 `OMNI-<AREA>-NNNN`、技术文本、「复制详情」）；已接线保存（IO-0004）、打开（IO-0001）、新建（API-0001）、IFC 导入（IO-0007）失败；目录比对由 `check_ui_contracts.py --only errors` 持续强制（src+crates 全量扫描，目录外失败）。证据：`e2e/errorDetails.spec.ts`。
+
 需求：UI-FBK-04, UI-TLM-03。
 
 ## 6. 原生弹窗禁令
@@ -199,6 +201,8 @@ OMNI-<AREA>-<NNNN>
 | 截图 | 可选，需用户确认 | 自动捕获 |
 
 格式：单个 `.zip`，含 `manifest.json`、`logs.txt`、`commands.json`、`environment.json`。需求：UI-FBK-10, UI-TLM-05。
+
+**已交付（2026-11-27，UI-FBK-10 / UI-TLM-05 ✅）：** 导出入口在命令面板（Help 组）与 F1 帮助对话框；单 `.zip`（零依赖 STORE 写入器）含 `manifest.json`（应用版本/构建哈希/服务版本/路由表哈希/项目名与单位制）、`logs.txt`（500 行环形缓冲，路径脱敏为 `<root>/…`）、`commands.json`（注册表执行 100 条，id/时间/结果）、`environment.json`（UA/GPU 能力/语言/主题）。不含几何、对象名或文件内容；不上传。服务端新增 `/api/diagnostics`，`ROUTE_TABLE` 与 `build_router` 由单测强制同步。证据：`e2e/diagnostics.spec.ts`、`src/__tests__/diagnostics.test.ts`、`cargo test -p omnim-server --lib diagnostics`。
 
 ## 10. 非目标
 

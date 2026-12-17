@@ -1,7 +1,7 @@
 ---
 title: "OmniM UI Interaction Contract"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-11-04
 applies_to: "web/"
 evidence: "n/a (design contract)"
 ---
@@ -50,6 +50,8 @@ Rules:
 2. Multi-selection with mixed types shows a multi-object summary in the properties panel.
 3. Hidden objects cannot be selected by viewport picking but remain selectable from the tree.
 4. Selection changes are announced to assistive technology (see [A11Y](A11Y.md) §9).
+
+**Delivered (2026-11-27, UI-INT-01 ✅):** all seven gestures ship. Viewport box select: plain empty-space drag replaces the selection under the contract nav scheme (left is otherwise inert); Ctrl/Cmd+drag adds the box hits in either scheme. Tree Shift+click range-selects the visible rows, and Ctrl/Cmd+A selects every row currently listed (search/expansion respected). Evidence: `web/e2e/gestures.spec.ts` (tree + viewport groups).
 
 ## 4. Picking Session State Machine
 
@@ -127,6 +129,8 @@ One module exports the full array; nothing else registers global listeners.
 
 [KEYBOARD_MAP](../../reference/KEYBOARD_MAP.md) mirrors the registry. Until the registry lands, `scripts/gen_keymap.py --check` validates internal consistency and en/zh parity; generation from the registry replaces the manual table once the registry exists.
 
+**Delivered (2026-11-04, G2 · INT-03)**: the single registry lives in `web/src/app/commands.ts` (`buildWorkspaceCommands` is the only producer of the command array); `CommandPalette`/`ShortcutHelp` consume it verbatim and the `PaletteCommand` type is owned by the registry module. Window-level keyboard listeners are collapsed to an allow-list (`check_ui_contracts global_keydown` gate: the workspace dispatch in App.tsx reading the registry + the dialog focus trap); the component editor attaches its page keys to the shell container instead of `window`. `scripts/gen_keymap.py --check` keeps the en/zh KEYBOARD_MAP aligned.
+
 Requirement: UI-INT-03.
 
 ### 5.3 Focus rules
@@ -184,6 +188,8 @@ Rules:
 
 Requirement: UI-INT-05.
 
+**Delivered (2026-11-04, G2 · INT-05)**: the object-tree context menu opens from the keyboard via Shift+F10; `menu/menuitem` semantics, arrow/focus cycling and an Esc close; right-click and keyboard share one entry. Evidence: `web/e2e/a11y.spec.ts` (context-menu keyboard invocation).
+
 ## 7. Dialogs and Direct Manipulation
 
 ### 7.1 Dialog family
@@ -230,6 +236,8 @@ Requirement: UI-INT-07.
 | Tab | No action (avoid accidental close) |
 | Property value | Enter edit mode |
 
+**Delivered (2026-11-04, G2 · INT-11)**: a tree row's double-click is an in-place rename (`beginRename`, bubbles intercepted so the meaning stays unique); a dock-divier double-click resets the width (`AppLayout` wired). The remaining rows match the table (a viewport-object double-click lands on the "select and open properties" path, an empty double-click is inert, tabs have none). Evidence: `web/e2e/a11y.spec.ts` (F2 / double-click rename) and the gestures spec.
+
 Requirement: UI-INT-11.
 
 ## 8. Undo and Redo
@@ -272,6 +280,8 @@ Requirement: UI-INT-11.
 
 Rules: every numeric input shows its unit as a suffix; changing the unit system converts displayed values but does not silently rewrite stored geometry. Requirement: UI-INT-10.
 
+**Delivered (2026-11-04, G2 · INT-10)**: every numeric input in the creation panel carries a `.field-unit` suffix — world-space lengths are `m`, section thickness `mm`, elevations/offsets `m`; catalog parameters echo `{value} {unit}` (mm); the layer editor keeps its existing `mm` labels. Unit-system switching only converts the display (`unit_system` in the project settings is display-only). Evidence: `web/e2e/units.spec.ts`.
+
 ## 10. Viewport Navigation
 
 | Input | Orbit | Pan | Zoom |
@@ -289,6 +299,10 @@ Rules:
 2. `F` fits all visible objects; `H` restores the home view.
 3. Selection must not be cleared by navigation.
 4. Requirement: UI-INT-12.
+
+**Delivered (2026-11-04, G2 · INT-12)**: navigation binding is a real setting — the registry command `view.nav` is discoverable in the palette and toggles `current`/`contract`, persisted to `omnim.nav` (in-memory fallback in private mode) and applied to OrbitControls via `applyNavScheme` on workspace mount and on change (contract: inert left = selection-only, middle orbit, right pan, wheel zoom-to-cursor). Still outstanding: the SHIFT+middle pan modifier mapping and making the contract scheme the default — recorded honestly in CODE_DEVIATIONS §7. Evidence: `e2e/navScheme.spec.ts`.
+
+**Delivered (2026-11-27, right-button gesture fix)**: the canvas `contextmenu` is now prevented unconditionally (and the right `pointerdown` too), so the browser menu/back gesture no longer hijacks the viewport — right-drag orbits under `current` and pans under `contract`, completing the gesture end to end; the app's own context menus live in the object tree/panels, the canvas needs none. The area-measure right-button finalize path is preserved. Evidence: `e2e/navScheme.spec.ts` (canvas pixel diff around a right-drag + `defaultPrevented` assertion, both schemes).
 
 ## 11. Non-Goals
 

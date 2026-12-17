@@ -35,6 +35,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-CMP-01。
 
+**已交付（2026-12-17，UI-CMP-01 ✅）：** 完整三引擎矩阵——`playwright.matrix.config.ts` + `npm run test:matrix` 在 Chromium 156、Firefox 157、WebKit 27.2 上各自完成核心旅程（项目首页 → 打开示例 → 3D 视口或 WebGL2 阻断屏 → 树选择 → 命令面板 → 主题切换持久化，无 pageerror），3/3 通过并附截图制品；CI 增设 `matrix` job（`workflow_dispatch` 与 `release/*` 触发，主浏览器仍由默认 e2e job 在每 PR 运行）。
+
 ## 3. WebGL 能力
 
 | 检查 | 缺失时的动作 |
@@ -53,7 +55,7 @@ evidence: "n/a (design contract)"
 
 需求：UI-CMP-02。
 
-## 4. 显示与输入
+**已交付（2026-11-27，UI-CMP-02 ✅）：** `web/src/shared/gpuCapabilities.ts` 在首次场景构建前检测并**按会话缓存**（`sessionStorage['omnim.gpu.caps']`，Private 模式降内存内）：WebGL2 缺失 → `ThreeViewer` 渲染阻断面（`role=alert`，非白屏）——写明必需能力、检测到的 GPU 字符串、可展开的诊断 JSON 与「导出诊断」下载（`omnim-diagnostics.json`），绝不静默降级为 2D；`EXT_color_buffer_float` 缺失 → `NoToneMapping` 回退；`MAX_TEXTURE_SIZE < 4096` → 阴影贴图降至 1024；软件渲染器 → 每会话一次提示并继续。证据：`e2e/webgl2Block.spec.ts`（强制 `getContext('webgl2')=null` 的失败测试 + 正常构建对照）、`src/__tests__/gpuCapabilities.test.ts`（5 用例）。## 4. 显示与输入
 
 ### 4.1 DPI 与缩放
 
@@ -64,6 +66,8 @@ evidence: "n/a (design contract)"
 | 混合 DPI 多显示器 | 窗口跨屏移动后布局保持 |
 | 色彩配置 | 假定 sRGB；模型数据不做色彩管理 |
 
+**已交付（2026-11-27，UI-CMP-03 ✅）：** 显示矩阵夹具——四档 DPI（100/125/150/200%）与三档视口（1024×768、1280×800、1440×900）加缩放代理（1600×1000=80%、640×480=200%）逐一断言：无横向溢出、标题栏按钮零裁剪、停靠不重叠视口、画布与宿主盒差 ≤2px、DPR 匹配；每格截图随测试报告归档。混合 DPI 多显示器与色彩配置仍需人工设备验证（规则声明 sRGB、不做色彩管理）。证据：`e2e/dpiMatrix.spec.ts`。
+
 ### 4.2 最小尺寸
 
 | 尺寸 | 行为 |
@@ -72,6 +76,8 @@ evidence: "n/a (design contract)"
 | 1440×900 | 完整布局，参考截图尺寸 |
 | 1280×720 | **最低认证尺寸**；两侧停靠折叠为图标条 |
 | 1024×720 – 1279×720 | 降级：仅图标条，不纳入支持认证 |
+
+**已交付（2026-11-04，G2 · CMP-05）**：1280×720 走查断言——全停靠布局可用（properties 出现、右栏 >260 px），无折叠类与阻断提示；1024–1279 为折叠形态（见 IA_SHELL §7）。证据：`e2e/narrow.spec.ts` CMP-05 段。
 | <1024×720 | 阻断提示并给出最低要求 |
 
 需求：UI-CMP-03, UI-CMP-05。
@@ -87,6 +93,8 @@ evidence: "n/a (design contract)"
 
 声明"不支持"也是兼容契约的一部分：用户不应通过试错才发现。
 
+**已交付（2026-11-27，UI-CMP-04 ✅）：** 决策记录 [ADR-0013](../../architecture/DECISIONS.zh-CN.md)（3D 鼠标明确不支持）；关于对话框始终显示「3D 鼠标：本版本不支持（3Dconnexion 等设备）」，若浏览器已授予 WebHID/WebUSB 且识别到 3Dconnexion 厂商标识（`0x256f`）则追加「检测到设备但不支持」；检测为尽力而为（`shared/inputDevices.ts`，单测覆盖 HID/USB/缺失/拒绝）。
+
 ## 6. 网络降级
 
 | 条件 | 界面 |
@@ -96,6 +104,8 @@ evidence: "n/a (design contract)"
 | 响应缓慢（>5 s） | 进度指示；禁止重复提交 |
 | 响应部分失败 | 操作级错误并可重试；不得出现静默的部分模型 |
 | 需求 | UI-CMP-06 |
+
+**已交付（2026-11-27，UI-CMP-06 ✅）：** 连通性监视（`shared/connectivity.ts`，zustand）：启动探测 `/api/health` 失败 → 阻断面（说明启动本地服务 + 重试按钮，恢复后重试进入）；运行中掉线（`navigator` 离线事件或探测失败）→ 常驻横幅「已断开——修改可能无法保存」、标题栏保存/另存为与命令面板 Save 禁用、按 1→2→4→8→15→30 s 退避重试；恢复后横幅消失并播报「连接已恢复」。无离线编辑队列——不造假保存。证据：`e2e/offline.spec.ts`。
 
 规则：本版本没有离线编辑队列；宁可如实告知，也不给虚假的"已保存"状态。
 

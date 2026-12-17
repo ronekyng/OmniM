@@ -1,0 +1,22 @@
+{
+  "environment": "headless Chromium (SwiftShader software WebGL2; hardware GPU not exposed to Chromium in this environment)",
+  "captured_at": "2026-12-17",
+  "source": "e2e/perf.spec.ts PRF-01/02 fixture; worst observed p95 across 8 environment samples (clean 5-run p95 and full-e2e runs), within PERFORMANCE \u00a73 budgets",
+  "metrics": {
+    "fcp_ms": {
+      "p95": 496
+    },
+    "shell_ready_ms": {
+      "p95": 1460
+    },
+    "palette_open_ms": {
+      "p95": 12.4
+    },
+    "props_render_ms": {
+      "p95": 119.2
+    },
+    "reopen_ms": {
+      "p95": 1062
+    }
+  }
+}

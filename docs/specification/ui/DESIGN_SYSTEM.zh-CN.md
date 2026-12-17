@@ -1,7 +1,7 @@
 ---
 title: "OmniM 界面设计系统"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-11-02
 applies_to: "web/"
 evidence: "n/a (design contract)"
 ---
@@ -49,7 +49,7 @@ evidence: "n/a (design contract)"
 主题应用在 `<html data-theme="dark|light|hc">` 上。所有语义令牌在一个地方按主题重定义：
 
 ```css
-:root, [data-theme="dark"] { color-scheme: dark;  --surface-app: #16181d; }
+:root, [data-theme="dark"] { color-scheme: dark;  --surface-app: #1a1d23; }
 [data-theme="light"]      { color-scheme: light; --surface-app: #f4f6f9; }
 [data-theme="hc"]         { color-scheme: dark;  --surface-app: #000000; }
 ```
@@ -73,20 +73,20 @@ evidence: "n/a (design contract)"
 
 | 角色 | 取值 |
 |---|---|
-| 应用背景 | `#16181d` |
-| 面板表面 | `#1b1e24` |
-| 抬高表面 | `#22262e` |
+| 应用背景 | `#1a1d23` |
+| 面板表面 | `#14161c` |
+| 抬高表面 | `#1e2128` |
 | 下沉表面 | `#121418` |
-| 边框默认 | `#2e333c` |
-| 边框强调 | `#3d444f` |
-| 主文本 | `#e6e8eb` |
-| 次文本 | `#b3b9c4` |
-| 弱化文本 | `#8b93a1` |
-| 禁用文本 | `#5a616e` |
+| 边框默认 | `#2a2d35` |
+| 边框强调 | `#3a3d4a` |
+| 主文本 | `#e0e0e0` |
+| 次文本 | `#ccc` |
+| 弱化文本 | `#888` |
+| 禁用文本 | `#555` |
 | 强调色 | `#4a90d9` |
 | 强调悬停 | `#5ba0e9` |
-| 强调按下 | `#3d7fc4` |
-| 焦点环 | `#7fc4ff` |
+| 强调按下 | `#4fc3f7` |
+| 焦点环 | `#4fc3f7` |
 
 ### 3.2 浅色主题与系统偏好
 
@@ -95,19 +95,19 @@ evidence: "n/a (design contract)"
 | 角色 | 取值 |
 |---|---|
 | 应用背景 | `#f4f6f9` |
-| 面板表面 | `#ffffff` |
+| 面板表面 | `#e9edf2` |
 | 抬高表面 | `#ffffff` |
-| 下沉表面 | `#e9edf2` |
+| 下沉表面 | `#eef1f5` |
 | 边框默认 | `#d5dae2` |
 | 边框强调 | `#b8c0cb` |
-| 主文本 | `#1f2329` |
-| 次文本 | `#4a5260` |
-| 弱化文本 | `#6b7482` |
-| 禁用文本 | `#a2aab6` |
-| 强调色 | `#1a6fd4` |
-| 强调悬停 | `#1560b8` |
-| 强调按下 | `#11509b` |
-| 焦点环 | `#1a6fd4` |
+| 主文本 | `#1c222b` |
+| 次文本 | `#374151` |
+| 弱化文本 | `#5b6575` |
+| 禁用文本 | `#98a2b3` |
+| 强调色 | `#2f6fb3` |
+| 强调悬停 | `#3b7fc7` |
+| 强调按下 | `#1f5f9f` |
+| 焦点环 | `#1f5f9f` |
 
 规则：
 
@@ -120,18 +120,20 @@ evidence: "n/a (design contract)"
 
 | 语义令牌 | 深色 | 浅色 |
 |---|---|---|
-| `--surface-app` | `#16181d` | `#f4f6f9` |
-| `--surface-panel` | `#1b1e24` | `#ffffff` |
-| `--surface-elevated` | `#22262e` | `#ffffff` |
-| `--surface-sunken` | `#121418` | `#e9edf2` |
-| `--border-default` | `#2e333c` | `#d5dae2` |
-| `--text-primary` | `#e6e8eb` | `#1f2329` |
-| `--text-muted` | `#8b93a1` | `#6b7482` |
-| `--accent-default` | `#4a90d9` | `#1a6fd4` |
-| `--status-danger` | `#e05252` | `#c62828` |
-| `--status-warning` | `#e0a030` | `#a86400` |
-| `--status-success` | `#4caf72` | `#2e7d32` |
-| `--status-info` | `#4a90d9` | `#1565c0` |
+| `--surface-app` | `#1a1d23` | `#f4f6f9` |
+| `--surface-panel` | `#14161c` | `#e9edf2` |
+| `--surface-elevated` | `#1e2128` | `#ffffff` |
+| `--surface-sunken` | `#121418` | `#eef1f5` |
+| `--border-default` | `#2a2d35` | `#d5dae2` |
+| `--text-primary` | `#e0e0e0` | `#1c222b` |
+| `--text-muted` | `#888` | `#5b6575` |
+| `--accent-default` | `#4a90d9` | `#2f6fb3` |
+| `--status-danger` | `#f44336` | `#c62828` |
+| `--status-warning` | `#ff9800` | `#a15c00` |
+| `--status-success` | `#81c784` | `#2e7d32` |
+| `--status-info` | `#4a90d9` | `#2f6fb3` |
+
+取值权威来源是 `web/src/globals.css`：本表与令牌文件必须一致；组件样式不得再出现字面量颜色（`scripts/check_ui_contracts.py --only tokens` 为 0）。
 
 ### 3.4 高对比
 
@@ -139,17 +141,31 @@ evidence: "n/a (design contract)"
 
 需求：UI-DS-11, UI-A11Y-07。
 
+| 令牌 | 高对比取值 |
+|---|---|
+| `--bg-primary` / `--bg-secondary` | `#000000` |
+| `--text-primary` | `#ffffff` |
+| `--text-secondary` | `#e6e6e6` |
+| `--border` | `#808080`（≥3:1） |
+| `--accent` | `#4fc3f7`（≥4.5:1） |
+| `--focus-ring` / `--focus-ring-inner` | `#ffffff` / `#000000` |
+| `--shadow-*` | `none` |
+
 ## 4. 语义状态矩阵
 
 每个交互角色必须定义六态。缺态将阻止组件注册。
 
 | 角色 | 默认 | 悬停 | 按下 | 选中 | 禁用 | 聚焦 |
 |---|---|---|---|---|---|---|
-| 表面 | `--surface-panel` | `--surface-elevated` | `--surface-sunken` | `--accent-subtle` | `--surface-panel` @60% | 环 |
-| 边框 | `--border-default` | `--border-strong` | `--accent-default` | `--accent-default` | `--border-default` @50% | 环 |
-| 文本 | `--text-primary` | `--text-primary` | `--text-primary` | `--accent-default` | `--text-disabled` | — |
-| 强调 | `--accent-default` | `--accent-hover` | `--accent-active` | `--accent-active` | `--accent-default` @40% | 环 |
-| 危险 | `--status-danger` | 提亮 8% | 压暗 8% | `--status-danger` | 40% | 环 |
+| 表面 | `--state-surface-default` | `--state-surface-hover` | `--state-surface-active` | `--state-surface-selected` | `--state-surface-disabled` | `--state-surface-focus`（焦点环） |
+| 边框 | `--state-border-default` | `--state-border-hover` | `--state-border-active` | `--state-border-selected` | `--state-border-disabled` | `--state-border-focus` |
+| 文本 | `--state-text-default` | `--state-text-hover` | `--state-text-active` | `--state-text-selected` | `--state-text-disabled` | `--state-text-focus` |
+| 强调 | `--state-accent-default` | `--state-accent-hover` | `--state-accent-active` | `--state-accent-selected` | `--state-accent-disabled` | `--state-accent-focus` |
+| 危险 | `--state-danger-default` | `--state-danger-hover` | `--state-danger-active` | `--state-danger-selected` | `--state-danger-disabled` | `--state-danger-focus` |
+
+30 个 `--state-<角色>-<状态>` 令牌在 `web/src/globals.css` 中别名到主题令牌，深色/浅色/高对比自动解析；文字/背景对比由 `e2e/theme.spec.ts` 与 `e2e/highContrast.spec.ts` 验证。
+
+**已交付（2026-12-17，UI-DS-05 ✅）：** surface/border/text/accent/danger × 默认/悬停/按下/选中/禁用/聚焦 共 30 个语义状态令牌定义于 `globals.css` 并逐项列入上表；`src/__tests__/designTokens.test.ts` 校验 30 个令牌存在且文档表格与实际令牌逐一对应，`e2e/theme.spec.ts` 校验双主题 AA 对比。
 
 禁用元素还必须设置 `aria-disabled="true"`，且不得接收会改变状态的指针事件。
 
@@ -183,19 +199,21 @@ evidence: "n/a (design contract)"
 
 阴影只用于抬高表面（浮层、弹窗、浮动面板）。停靠面板用边框，不用阴影。需求：UI-DS-07。
 
+**已交付（2026-12-17，UI-DS-07 ✅）：** 4px 间距全量迁移完成——`styles.css` 205 条声明中的 242 处 off-grid 值（6/10/14/18/20/28px）全部落到 4px 刻度 {4,8,12,16,24,32}（向下取整），间距令牌收敛为 `--space-1..6` 并重映射全部 `var(--sp-*)` 引用；`check_ui_contracts.py --spacing` 报告 spacing_off_grid=0（`--baseline` 设为 0）、radius_off_scale=0（{2,4,6,8}）、shadow_raw=0（全走 `--shadow-*`）。
+
 ## 7. Z-Index 分层
 
-| 层 | 取值 | 用途 |
-|---|---|---|
-| 0 | 0 | 视口画布 |
-| 1 | 10–19 | 视口覆盖层（视图立方、工具条、提示） |
-| 2 | 20–29 | 停靠与分隔条 |
-| 3 | 30–39 | 附着在外壳上的浮层、菜单、提示 |
-| 4 | 40–49 | 弹窗遮罩与弹窗 |
-| 5 | 60–69 | 提示消息与实时播报 |
-| 6 | 90–99 | 调试覆盖层（绝不进生产） |
+| 层 | 取值 | 令牌 | 用途 |
+|---|---|---|---|
+| 0 | 0 | `--z-viewport` | 视口画布 |
+| 1 | 10–19 | `--z-overlay`、`--z-local`、`--z-local-raised` | 视口覆盖层（视图立方、工具条、提示）与局部堆叠 |
+| 2 | 20–29 | `--z-dock`、`--z-resize` | 停靠与分隔条 |
+| 3 | 30–39 | `--z-shell`、`--z-menu` | 附着在外壳上的浮层、菜单、提示 |
+| 4 | 40–49 | `--z-dialog` | 弹窗遮罩与弹窗 |
+| 5 | 60–69 | `--z-toast` | 提示消息与实时播报 |
+| 6 | 90–99 | `--z-debug` | 调试覆盖层（绝不进生产） |
 
-任何组件都不得使用这些区间之外的 z-index。需求：UI-DS-08。
+任何组件都不得使用这些区间之外的 z-index；组件样式只能通过 `var(--z-*)` 取值。需求：UI-DS-08。
 
 ## 8. 图标
 
@@ -227,6 +245,8 @@ G2 的最低组件清单：Button、IconButton、SplitButton、Select、Combobox
 
 需求：UI-DS-10。
 
+**已交付（2026-12-17，UI-DS-10 ✅）：** 27/27 最低组件清单评审完成，八态（默认/悬停/按下/选中/禁用/聚焦/加载/错误）无缺口；契约注册表 `web/src/shared/componentContract.ts`、可复用样式基元 `web/src/ui.css`、清单文档 `docs/guides/COMPONENT_INVENTORY(.zh-CN).md`；`src/__tests__/componentContract.test.ts` 校验注册表、样式类与文档三方一致。
+
 ## 10. 视口调色板
 
 3D 场景在两套主题下都必须清晰可读。场景颜色是令牌，不是渲染代码里的字面量。
@@ -248,6 +268,10 @@ G2 的最低组件清单：Button、IconButton、SplitButton、Select、Combobox
 1. 渲染器从当前主题派生的 `ViewerPalette` 对象取值；渲染代码中不得出现主题判断。
 2. 选中与悬停相对背景必须保持 3:1 可辨识度。
 3. 需求：UI-DS-12, UI-A11Y-01。
+
+**已交付（2026-11-04，G2 · DS-12）**：视口令牌层（`--viewport-label-*`）在深/浅双主题内完整定义；`theme.spec.ts` 保证无重载切换、持久化与双主题 AA 对比度；`e2e/a11y.spec` 断言视口区域可命名（文本替代）。
+
+**已交付（2026-11-04，G2 · DS-12）**：视口令牌层（`--viewport-label-*` 等）在深/浅双主题内完整定义；`theme.spec.ts` 保证无重载切换、持久化与双主题 AA 对比；`e2e/a11y.spec` 断言视口区域可命名（文本替代）。
 
 ## 11. 治理
 

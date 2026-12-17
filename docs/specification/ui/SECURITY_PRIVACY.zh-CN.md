@@ -35,6 +35,8 @@ OmniM 运行本地 HTTP 服务与浏览器客户端。现实威胁是：
 | 设置 → 安全 | 同样的信息，并提供"复制诊断"操作 |
 | 需求 | UI-SEC-01 |
 
+**已交付（2026-11-27，UI-SEC-01 ✅）：** 首次启动横幅声明无鉴权本地服务（`localStorage['omnim.security.ack']` 关闭后持久）；服务端 `/api/system` 暴露 host/port/loopback/auth/data_dir，非回环绑定（`OMNIM_HOST=0.0.0.0`）时横幅常驻、无关闭按钮；设置对话框安全页与关于页均列出绑定地址、鉴权状态与数据目录，并提供「复制诊断摘要」与诊断包导出。壳层无分享/邀请/发布操作。证据：`e2e/securityNotice.spec.ts`。
+
 规则：
 
 1. 若服务检测到非回环绑定，界面必须显示持续警告横幅。
@@ -57,6 +59,8 @@ OmniM 运行本地 HTTP 服务与浏览器客户端。现实威胁是：
 2. 命令注册表带 `requiredRole` 字段；界面在渲染前过滤。
 3. 每个变更端点必须在服务端强制；界面门控只是可用性，不是安全边界。
 4. 需求：UI-SEC-02。
+
+**已交付（2026-12-17，UI-SEC-02 ✅）：** 角色模型落地——`OMNIM_ROLE=viewer|modeler|admin`（默认 `admin`，单用户本地应用），`/api/system` 返回当前 `role`；服务端 `role_guard` 中间件对所有变更端点强制能力矩阵（viewer：只读/分析/导出；modeler：+创建/编辑/删除/保存/恢复快照；admin：+目录/系列编辑、项目设置、诊断），越权返回 `403 OMNI-AUTH-0001`；命令注册表带 `requiredRole`，UI 在渲染前过滤（删除/隐藏而非置灰），标题栏保存/项目设置与设置页诊断导出按角色隐藏，保存/撤销/删除/变换快捷键对低角色忽略。证据：`crates/server/tests/role_gate.rs`（viewer/modeler/admin 3 例）、`src/__tests__/roleGate.test.ts`、`e2e/roleGating.spec.ts`。
 
 ## 4. 路径边界
 
@@ -82,6 +86,8 @@ OmniM 运行本地 HTTP 服务与浏览器客户端。现实威胁是：
 | 密钥 | 客户端包中不得有 API key；AMIR 密钥留在服务端 |
 | 需求 | UI-SEC-04 |
 
+**已交付（2026-11-27，UI-SEC-04 ✅）：** axum 全响应加安全头——`Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`；客户端加固扫描（`check_ui_contracts.py --hardening`）将 `dangerouslySetInnerHTML`（唯一允许：控制台高亮，先转义 `&<>`）、`javascript:` URL、post-install 脚本列为硬门禁，对象 URL create/revoke 配对报告 3/3；锁文件提交，CI 增 `npm audit --omit=dev --audit-level=high`（修复 6 个 high 依赖后 0 漏洞）。证据：`e2e/securityHeaders.spec.ts`。
+
 ## 6. 遥测同意与 PII
 
 | 规则 | 取值 |
@@ -92,6 +98,8 @@ OmniM 运行本地 HTTP 服务与浏览器客户端。现实威胁是：
 | 不收集 | 几何、对象名、文件路径、用户名、项目内容 |
 | 存储 | 同意前仅本地缓冲；拒绝则丢弃 |
 | 需求 | UI-SEC-05 |
+
+**已交付（2026-11-27，UI-SEC-05 ✅）：** 默认关闭（`omnim.telemetry.consent` 缺失）；设置对话框常规页平实语言说明收集项（事件名/耗时/错误码/版本/GPU 等级）与禁收项（几何/对象名/路径/用户名/内容），显式 Allow/Deny 可撤销，拒绝清空本地缓冲；载荷白名单即事件字典（未知事件/未授权属性/超长文本/路径值丢弃，计数用桶）；本版本无收集端，事件仅本地缓冲、可随诊断包导出；`e2e/telemetry.spec.ts` 断言无外发遥测请求。
 
 规则：
 

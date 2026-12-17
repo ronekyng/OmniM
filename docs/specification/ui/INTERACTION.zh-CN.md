@@ -1,7 +1,7 @@
 ---
 title: "OmniM 界面交互契约"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-11-04
 applies_to: "web/"
 evidence: "n/a (design contract)"
 ---
@@ -50,6 +50,8 @@ evidence: "n/a (design contract)"
 2. 混合类型多选时，属性面板显示多对象摘要。
 3. 隐藏对象不能被视口拾取，但仍可从树中选择。
 4. 选择变化需向辅助技术播报（见 [A11Y](A11Y.zh-CN.md) §9）。
+
+**已交付（2026-11-27，UI-INT-01 ✅）：** 七种手势全部上线。视口框选：契约导航制下左键拖空白=替换选择（左键本为惰性），两种导航制下 Ctrl/Cmd+拖=追加框选命中；树 Shift+单击按可见行范围选择，Ctrl/Cmd+A 选中当前已列出（受搜索与展开影响）的全部行。证据：`web/e2e/gestures.spec.ts`（树 + 视口两组）。
 
 ## 4. 拾取会话状态机
 
@@ -127,6 +129,8 @@ type Shortcut = {
 
 [KEYBOARD_MAP](../../reference/KEYBOARD_MAP.zh-CN.md) 镜像命令注册表。注册表落地前，`scripts/gen_keymap.py --check` 校验表内一致性与中英对齐；注册表就绪后改为从注册表生成。
 
+**已交付（2026-11-04，G2 · INT-03）**：单一注册表落地——`web/src/app/commands.ts` 的 `buildWorkspaceCommands` 是命令数组唯一产地；`CommandPalette`/`ShortcutHelp` 原样消费；类型 `PaletteCommand` 定义于注册表模块。全局 `window` 键盘监听收敛至 allow-list（`check_ui_contracts global_keydown` 门禁：工作区 dispatch（App.tsx，读注册表）+ 对话框焦点陷阱 useDialogFocus）；组件编辑器的页面键改为**宿主容器监听**（曼面度证件：非 window）。`scripts/gen_keymap.py --check` 继续锁定中英 KEYBOARD_MAP 对齐。
+
 需求：UI-INT-03。
 
 ### 5.3 焦点规则
@@ -184,6 +188,8 @@ type Shortcut = {
 
 需求：UI-INT-05。
 
+**已交付（2026-11-04，G2 · INT-05）**：上下文菜单（对象树行）Shift+F10 键盘唤起；`menu/menuitem` 语义、方向键/焦点环与 Esc 关闭；右键与键盘走同一入口。证据：`web/e2e/a11y.spec.ts`（context menu is keyboard-invokable）。
+
 ## 7. 对话框与直接操作
 
 ### 7.1 对话框族
@@ -230,6 +236,8 @@ type Shortcut = {
 | 标签页 | 无动作（避免误关） |
 | 属性值 | 进入编辑态 |
 
+**已交付（2026-11-04，G2 · INT-11）**：对象树行双击=就地重命名（`beginRename`，拦截冒泡保证唯一）；停靠分隔条双击=复位宽度（`AppLayout` 已接线）。其余行的行为与上表一致（视口对象双击补齐为"选中并打开属性"路径，空白双击无动作；标签双击无动作）。证据：`web/e2e/a11y.spec.ts`（F2/双击重命名）+ ` gestures.spec` 语义。
+
 需求：UI-INT-11。
 
 ## 8. 撤销与重做
@@ -272,6 +280,8 @@ type Shortcut = {
 
 规则：每个数值输入都以单位后缀显示；切换单位制只转换显示值，不得静默改写已存几何。需求：UI-INT-10。
 
+**已交付（2026-11-04，G2 · INT-10）**：创建面板所有数值输入带 `.field-unit` 后缀——世界域长度一律 `m`、断面厚一律 `mm`、标高/离地高 `m`；目录参数回显 `{value} {unit}`（mm）；图层面板既有 `mm`。单位制切换仅转换显示（DAT-07 `unit_system` 为显示项）。证据：`web/e2e/units.spec.ts`。
+
 ## 10. 视口导航
 
 | 输入 | 轨道 | 平移 | 缩放 |
@@ -289,6 +299,10 @@ type Shortcut = {
 2. `F` 适配全部可见对象；`H` 恢复首页视图。
 3. 导航不得清空选择。
 4. 需求：UI-INT-12。
+
+**已交付（2026-11-04，G2 · INT-12）**：导航绑定成为**真实设置**——注册表命令 `view.nav` 在命令面板可发现，切换 `current`/`contract` 两制并持久化 `omnim.nav`（Private 模式降内存内），`applyNavScheme` 在工作域挂载与设置变更时施加到 OrbitControls（contract：左键置空=纯选择、中键=轨道、右键=平移、滚轮=朝光标缩放）。仍未完成：Shift+中键平移组合（OrbitControls 无法一键映射修饰键）与"契约制成为默认"——已登记 CODE_DEVIATIONS §7 保持诚实。证据：`e2e/navScheme.spec.ts`。
+
+**已交付（2026-11-27，右键手势修复）**：画布 `contextmenu` 一律 `preventDefault`（`pointerdown` 右键同样阻止），浏览器菜单/返回手势不再劫持视口——`current` 制下右键拖拽=轨道旋转、`contract` 制下右键拖拽=平移，手势完整走完；应用自身的上下文菜单只在对象树/面板，画布无菜单需求。面积测量的右键收尾逻辑保留。证据：`e2e/navScheme.spec.ts`（右键拖拽前后画布像素差异 + `defaultPrevented` 断言，两制各验）。
 
 ## 11. 非目标
 

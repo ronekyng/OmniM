@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -6,9 +6,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { ViewCubeGizmo, ObjectPosition } from '@mlightcad/three-viewcube';
 import { api } from '../../shared/api';
 import { notify } from '../../shared/toast';
+import { t } from '../../shared/i18n';
 import type { MeshObject, Measurement } from '../../shared/types';
 import type { TransformMode } from './MainToolbar';
 import { useAppStore } from '../store/appStore';
+import { detectGpuCapabilities, gpuDiagnostics, type GpuCapabilities } from '../../shared/gpuCapabilities';
 import type { ObjectType, Point3D, CreationForm } from '../../shared/types/creation';
 import { createInitialForm, applyPointsToForm, pickModeForForm, defaultPickModeForType } from '../../shared/types/creation';
 import { LAYERED_TYPES } from '../../shared/catalog';
@@ -18,6 +20,7 @@ import { renderDatumGrids, clearDatumGridGroup } from './viewer/three/DatumGrids
 import { meshVisibleOnStorey } from '../../shared/storeyView';
 import { polygonPreviewError } from '../../shared/creation/polyline';
 import { pickGroundPoint, pickingHint, requiredClicks } from './viewer/three/Picking';
+import { IcoTarget } from './Icons';
 import { SnapIndicator } from './viewer/three/SnapIndicator';
 import { snapPoint, snapToGrid, type SnapSettings } from './viewer/three/Snapping';
 import viewerStyles from './ThreeViewer.module.css';
@@ -53,11 +56,16 @@ export type ThreeViewerHandle = {
   getCameraDirection: () => THREE.Vector3 | undefined;
   rotateView: (dx: number, dy: number) => void;
   getMeshInfo: (id: string) => MeshInfo | undefined;
+  /** INT-01: object ids currently rendered (respects the storey filter). */
+  getVisibleIds: () => string[];
   getMeshMaterial: (id: string) => MeshMaterial | undefined;
   setMeshMaterial: (id: string, mat: MeshMaterial) => void;
   focusObject: (id: string) => void;
   toggleGrid: () => boolean;
   toggleOrtho: () => boolean;
+  /// INT-12: configurable navigation scheme (null left button = inert, so
+  /// plain clicks stay selection-only; middle orbit; right pan; wheel zoom).
+  applyNavScheme: (scheme: 'current' | 'contract') => void;
   setTransformSpace: (space: 'world' | 'local') => void;
   getTransformSpace: () => 'world' | 'local';
   clearMeasurements: () => void;
@@ -87,6 +95,8 @@ type ThreeViewerProps = {
   onPointerWorld?: (point: [number, number, number] | null) => void;
   /** Rolling frame-rate sample (once per second), for the status bar. */
   onStats?: (fps: number) => void;
+  /** A11Y §6: human name of the storey filter for the viewport description. */
+  storeyName?: string | null;
 };
 
 type ViewerState = {
@@ -106,9 +116,13 @@ type ViewerState = {
   isOrtho: boolean;
   sunLight: THREE.DirectionalLight;
   snapIndicator: SnapIndicator;
+  /** PRF-01/03 render-on-demand: schedule a frame. */
+  invalidate: () => void;
+  /** INT-01/INT-12: plain empty-space drag box-selects under the contract scheme. */
+  boxSelectOnDrag: boolean;
 };
 
-export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(function ThreeViewer({ selectedIds, reloadToken, transformMode, visualMode, section, measureMode, onSelectionChanged, onChanged, onPointerWorld, onStats }, ref) {
+export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(function ThreeViewer({ selectedIds, reloadToken, transformMode, visualMode, section, measureMode, onSelectionChanged, onChanged, onPointerWorld, onStats, storeyName }, ref) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<ViewerState | null>(null);
   const selectedIdsRef = useRef<readonly string[]>([]);
@@ -122,6 +136,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
   const cameraDirRef = useRef(new THREE.Vector3(0, 0, 1));
   const measurePointsRef = useRef<THREE.Vector3[]>([]);
   const measureModeRef = useRef<MeasureMode>('none');
+  const transformModeRef = useRef<TransformMode>(null);
   const pickingMarkerGroupRef = useRef<THREE.Group>(new THREE.Group());
   // Per-frame hover preview (dashed cursor line, whole-path layered preview,
   // polygon loop + fill incl. cursor). Cleared/rebuilt on every pointer move.
@@ -136,7 +151,11 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
   onSelectionChangedRef.current = onSelectionChanged;
   onChangedRef.current = onChanged;
   measureModeRef.current = measureMode;
+  transformModeRef.current = transformMode;
   creationDispatchRef.current = useAppStore.getState().creationDispatch;
+
+  // COMPATIBILITY §3 (UI-CMP-02): detect once before the first scene build.
+  const [gpuCaps] = useState<GpuCapabilities>(() => detectGpuCapabilities());
 
   const snapSettings = useAppStore((s) => s.snapSettings);
   const snapSettingsRef = useRef<SnapSettings>(snapSettings);
@@ -155,6 +174,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
   const creationPoints = useAppStore((s) => s.creationPoints);
   const creationForm = useAppStore((s) => s.creationForm);
   const activeStoreyId = useAppStore((s) => s.activeStoreyId);
+  const objectCount = useAppStore((s) => s.stats?.object_count ?? 0);
+  const isOrtho = useAppStore((s) => s.isOrtho);
   creationPhaseRef.current = creationPhase;
   creationObjectTypeRef.current = creationObjectType;
   creationPointsRef.current = creationPoints;
@@ -177,6 +198,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       if (hoverGroupRef.current) clearMarkerGroup(hoverGroupRef.current);
     }
     prevCreationPhaseRef.current = creationPhase;
+    stateRef.current?.invalidate();
   }, [creationPhase]);
 
   // Confirmed picking visuals in pickingMarkerGroup: point markers always;
@@ -204,7 +226,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
 
   // When enough points are collected during picking, the preview markers
   // are drawn by the click handler. The user stays in 'picking' until they
-  // press "创建" in the Properties panel.
+  // press Create in the Properties panel.
 
   useImperativeHandle(ref, () => ({
     fit: () => stateRef.current && fitCamera(stateRef.current),
@@ -220,7 +242,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       if (!mesh) return undefined;
       return mesh.userData as MeshInfo;
     },
-focusObject: (id) => {
+    getVisibleIds: () => [...(stateRef.current?.meshes.keys() ?? [])],
+    focusObject: (id) => {
       const s = stateRef.current;
       if (!s) return;
       const mesh = s.meshes.get(id);
@@ -263,6 +286,14 @@ focusObject: (id) => {
       s.grid.visible = !s.grid.visible;
       return s.grid.visible;
     },
+    applyNavScheme: (scheme) => {
+      const s = stateRef.current;
+      if (!s) return;
+      s.boxSelectOnDrag = scheme === 'contract';
+      s.controls.mouseButtons = scheme === 'contract'
+        ? { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN }
+        : { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    },
     toggleOrtho: () => {
       const s = stateRef.current;
       if (!s) return false;
@@ -283,19 +314,21 @@ focusObject: (id) => {
       measurePointsRef.current = [];
       clearMeasurePreviewObjects();
       const s = stateRef.current;
-      if (s) clearMeasureGroup(s);
+      if (s) { clearMeasureGroup(s); s.invalidate(); }
     },
     clearPickingMarkers: () => {
       clearMarkerGroup(pickingMarkerGroupRef.current);
       if (hoverGroupRef.current) clearMarkerGroup(hoverGroupRef.current);
       previewLineRef.current = null;
       layerPreviewRef.current = null;
+      stateRef.current?.invalidate();
     },
     finishMeasurement: () => {
       const s = stateRef.current;
       if (!s || measureModeRef.current === 'none') return;
       const points = measurePointsRef.current;
       if (points.length < 2) return;
+      s.invalidate();
       if (measureModeRef.current === 'distance' && points.length >= 2) {
         drawDistanceMeasurement(s, points[0], points[1]);
         measurePointsRef.current = [];
@@ -324,6 +357,7 @@ focusObject: (id) => {
   useEffect(() => {
     const hostEl = hostRef.current;
     if (!hostEl) return;
+    if (!gpuCaps.webgl2) return; // COMPATIBILITY §3: blocked, see the fallback UI
     if (stateRef.current) return;
     const host: HTMLDivElement = hostEl;
 
@@ -357,19 +391,42 @@ focusObject: (id) => {
     camera.position.set(15, 20, 12);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
+    // PRF-01/03: detect software rasterisers (SwiftShader/llvmpipe). Shadow
+    // maps and the PMREM environment are expensive there; the reference
+    // machine (hardware GPU) keeps the full quality path.
     renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
+    // COMPATIBILITY §3: capability-driven quality (detected once per session).
+    const glIsSoftware = gpuCaps.software;
+    if (glIsSoftware) {
+      renderer.shadowMap.enabled = false;
+      renderer.setPixelRatio(1);
+    } else {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+    }
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // EXT_color_buffer_float absent → HDR-like tone mapping is disabled.
+    renderer.toneMapping = gpuCaps.colorBufferFloat ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     renderer.toneMappingExposure = 1.2;
     host.appendChild(renderer.domElement);
 
+    // Software rasteriser: warn once per session, keep going (allowed).
+    if (glIsSoftware) {
+      try {
+        if (!sessionStorage.getItem('omnim.gpu.warned')) {
+          sessionStorage.setItem('omnim.gpu.warned', '1');
+          notify.info(t('shell.viewer.gpu.software_warning'));
+        }
+      } catch { /* private mode */ }
+    }
+
     // Environment map for realistic reflections
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTexture;
-    pmremGenerator.dispose();
+    if (!glIsSoftware) {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTexture;
+      pmremGenerator.dispose();
+    }
 
     // ── ViewCube Gizmo ──
     let _clickTimer: ReturnType<typeof setTimeout> | null = null;
@@ -488,7 +545,9 @@ focusObject: (id) => {
     const sun = new THREE.DirectionalLight(0xfff5e8, 3);
     sun.position.set(20, 30, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    // COMPATIBILITY §3: max texture < 4096 → lower the shadow map and continue.
+    const shadowSize = gpuCaps.maxTextureSize > 0 && gpuCaps.maxTextureSize < 4096 ? 1024 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.camera.near = 0.5;
     sun.shadow.camera.far = 200;
     sun.shadow.camera.left = -40;
@@ -525,7 +584,8 @@ focusObject: (id) => {
     scene.add(hoverGroup);
     hoverGroupRef.current = hoverGroup;
     const snapIndicator = new SnapIndicator(scene);
-    const viewer: ViewerState = { scene, camera, renderer, controls, transformControls, group, measureGroup, datumGridGroup, meshes, edgeHelpers: new Map(), currentView: 'iso', grid, isOrtho: false, sunLight: sun, snapIndicator };
+    let needsRenderGlobal = true;
+    const viewer: ViewerState = { scene, camera, renderer, controls, transformControls, group, measureGroup, datumGridGroup, meshes, edgeHelpers: new Map(), currentView: 'iso', grid, isOrtho: false, sunLight: sun, snapIndicator, invalidate: () => { needsRenderGlobal = true; }, boxSelectOnDrag: false };
     stateRef.current = viewer;
 
     transformControls.addEventListener('dragging-changed', (event) => {
@@ -545,9 +605,16 @@ focusObject: (id) => {
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
+    let lastResizeW = 0;
+    let lastResizeH = 0;
     function resize() {
       const w = host.clientWidth;
       const h = Math.max(host.clientHeight, 1);
+      // PRF-01/03: ignore ResizeObserver echoes with unchanged dimensions —
+      // setSize+invalidate in a resize feedback loop kept SwiftShader busy.
+      if (w === lastResizeW && h === lastResizeH) return;
+      lastResizeW = w;
+      lastResizeH = h;
       const aspect = w / h;
       camera.aspect = aspect;
       if (viewer.isOrtho) {
@@ -560,6 +627,7 @@ focusObject: (id) => {
         camera.updateProjectionMatrix();
       }
       renderer.setSize(w, h);
+      viewer.invalidate();
     }
 
     // ── Overlay-based box selection ──
@@ -602,7 +670,7 @@ focusObject: (id) => {
       return selectedIds;
     }
 
-    function startBoxSelection(event: PointerEvent) {
+    function startBoxSelection(event: PointerEvent, additive: boolean) {
       // Prevent OrbitControls from getting subsequent events by placing an overlay.
       // The overlay captures the pointer, so OrbitControls receives a pointercancel
       // and properly resets its internal state.
@@ -612,7 +680,7 @@ focusObject: (id) => {
       let selectionRect: HTMLDivElement | null = null;
 
       const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:absolute;inset:0;z-index:5;cursor:crosshair';
+      overlay.style.cssText = 'position:absolute;inset:0;z-index:var(--z-overlay);cursor:crosshair';
       host.appendChild(overlay);
 
       function onOverlayMove(e: PointerEvent) {
@@ -643,14 +711,13 @@ focusObject: (id) => {
         controls.enabled = true;
 
         if (isDragging) {
-          // Box selection: compute and apply
+          // INTERACTION §3: plain drag replaces the selection, Ctrl/Cmd+drag
+          // adds the hits to it.
           const hitIds = getObjectsInRect(viewer, startX, startY, e.clientX, e.clientY);
-          const current = new Set(selectedIdsRef.current);
-          for (const id of hitIds) {
-            if (current.has(id)) current.delete(id);
-            else current.add(id);
-          }
-          onSelectionChangedRef.current?.([...current]);
+          const next = additive
+            ? [...new Set([...selectedIdsRef.current, ...hitIds])]
+            : hitIds;
+          onSelectionChangedRef.current?.(next);
         } else {
           // No drag (click): dispatch synthetic click for normal processing
           renderer.domElement.dispatchEvent(new MouseEvent('click', {
@@ -666,13 +733,28 @@ focusObject: (id) => {
     }
 
     // ── Pointer handler for box selection ──
+    function hitsMeshAt(clientX: number, clientY: number): boolean {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, viewer.camera);
+      return raycaster.intersectObjects([...viewer.meshes.values()]).length > 0;
+    }
+
     function onPointerDown(event: PointerEvent) {
+      if (event.button === 2) { event.preventDefault(); return; }
       if (event.button !== 0) return;
       if (draggingTransformRef.current) return;
-      if (!(event.ctrlKey || event.metaKey)) return;
+      const additive = event.ctrlKey || event.metaKey;
+      // INTERACTION §3: plain drag on empty space box-selects; with the
+      // contract nav scheme the left button is otherwise inert, so the drag
+      // starts a replace-selection box. Ctrl/Cmd+drag is additive in both
+      // schemes. Dragging from an object stays with OrbitControls.
+      const plainEmptyDrag = !additive && viewer.boxSelectOnDrag && !hitsMeshAt(event.clientX, event.clientY);
+      if (!additive && !plainEmptyDrag) return;
       // Disable OrbitControls before overlay takes capture, preventing any camera movement
       controls.enabled = false;
-      startBoxSelection(event);
+      startBoxSelection(event, additive);
     }
 
     // ── Click handler ──
@@ -861,17 +943,30 @@ focusObject: (id) => {
     let frame: number;
     let fpsFrames = 0;
     let fpsLast = performance.now();
+    // PRF-01/03: render on demand. Continuous rendering burns the main thread
+    // (SwiftShader frames cost ~60 ms each); most workspace time is static,
+    // so a frame is only rendered when the scene/camera actually changed or
+    // while an interactive tool (transform/measures) is active.
+    // Track camera movement instead of self-feeding change events (the
+    // continuous OrbitControls update would otherwise render every frame).
+    const lastCamPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+    const lastCamQuat = new THREE.Quaternion();
     function animate() {
       frame = requestAnimationFrame(animate);
-      fpsFrames += 1;
-      const now = performance.now();
-      if (now - fpsLast >= 1000) {
-        onStatsRef.current?.(Math.round((fpsFrames * 1000) / (now - fpsLast)));
-        fpsFrames = 0;
-        fpsLast = now;
-      }
+      const isTool = transformModeRef.current || measureModeRef.current !== 'none';
       controls.update();
-      transformControls.update(0.016);
+      if (
+        !camera.position.equals(lastCamPos)
+        || !camera.quaternion.equals(lastCamQuat)
+        || isTool
+      ) {
+        lastCamPos.copy(camera.position);
+        lastCamQuat.copy(camera.quaternion);
+        needsRenderGlobal = true;
+      }
+      if (isTool || needsRenderGlobal) transformControls.update(0.016);
+      if (!needsRenderGlobal) return;
+      needsRenderGlobal = false;
       if (viewer.isOrtho) {
         const dist = Math.max(camera.position.distanceTo(controls.target), 0.01);
         const aspect = camera.aspect;
@@ -884,6 +979,13 @@ focusObject: (id) => {
       }
       renderer.render(scene, camera);
       viewCubeGizmo.update();
+      fpsFrames += 1;
+      if (performance.now() - fpsLast >= 1000) {
+        const t = performance.now();
+        onStatsRef.current?.(Math.round((fpsFrames * 1000) / (t - fpsLast)));
+        fpsFrames = 0;
+        fpsLast = t;
+      }
       const dir = camera.position.clone().sub(controls.target).normalize();
       cameraDirRef.current.copy(dir);
       viewer.currentView = getOrthoView(dir);
@@ -895,6 +997,9 @@ focusObject: (id) => {
 
     let lastCursorEmit = 0;
     function onPointerMove(event: MouseEvent) {
+      // PRF-03: pointer moves may draw hover highlights / snap previews /
+      // creation previews; schedule one frame for whatever this event changed.
+      viewer.invalidate();
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1016,11 +1121,17 @@ focusObject: (id) => {
       } else {
         renderer.domElement.style.cursor = 'default';
       }
+      viewer.invalidate();
     }
 
+    // INTERACTION §2: the right button belongs to the viewport (orbit under
+    // the current nav scheme, pan under contract). Suppress the browser
+    // context menu on the canvas unconditionally so right-drag completes as
+    // a navigation gesture; the app's own context menus live in the object
+    // tree and panels, never on the canvas.
     function onContextMenu(event: MouseEvent) {
+      event.preventDefault();
       if (measureModeRef.current === 'area' && measurePointsRef.current.length >= 3) {
-        event.preventDefault();
         const s = stateRef.current;
         if (s) {
           drawAreaMeasurement(s, measurePointsRef.current);
@@ -1152,11 +1263,53 @@ focusObject: (id) => {
     });
   }, [reloadToken, activeStoreyId]);
 
+  if (!gpuCaps.webgl2) {
+    // COMPATIBILITY §3 rule 2: never a white screen — state the requirement,
+    // the detected GPU and offer diagnostics export.
+    return (
+      <div className="three-viewer three-viewer-blocked" role="alert" data-testid="webgl2-blocked">
+        <h2>{t('shell.viewer.gpu.blocked.title')}</h2>
+        <p>{t('shell.viewer.gpu.blocked.body')}</p>
+        <p><strong>{t('shell.viewer.gpu.blocked.required')}</strong></p>
+        <p>{t('shell.viewer.gpu.blocked.gpu', { gpu: gpuCaps.renderer })}</p>
+        <pre className="gpu-diagnostics">{gpuDiagnostics(gpuCaps)}</pre>
+        <button
+          type="button"
+          onClick={() => {
+            const blob = new Blob([gpuDiagnostics(gpuCaps)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'omnim-diagnostics.json';
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          {t('shell.viewer.gpu.export')}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div ref={hostRef} className={`three-viewer ${viewerStyles.threeViewer}`}>
+    <div
+      ref={hostRef}
+      className={`three-viewer ${viewerStyles.threeViewer}`}
+      role="application"
+      aria-label={t('a11y.viewport.label')}
+      aria-describedby="viewport-description"
+      tabIndex={0}
+    >
+      <span id="viewport-description" className="sr-only">
+        {t('a11y.viewport.description', {
+          count: objectCount,
+          camera: isOrtho ? t('a11y.camera.ortho') : t('a11y.camera.perspective'),
+          storey: storeyName ?? t('a11y.viewport.storey_all'),
+        })}
+      </span>
       {creationPhase === 'picking' && creationObjectType && (
         <div className="picking-hint">
-          <span>📍 {pickingHint(creationObjectType, creationPoints, creationForm ? pickModeForForm(creationForm) : undefined)} ，按 Esc 取消</span>
+          <span><IcoTarget /> {pickingHint(creationObjectType, creationPoints, creationForm ? pickModeForForm(creationForm) : undefined)}{t('create.pick.hint.cancel')}</span>
         </div>
       )}
     </div>
@@ -1272,7 +1425,7 @@ function drawDistanceMeasurement(viewer: ViewerState, p1: THREE.Vector3, p2: THR
     points: [{ x: p1.x, y: p1.y, z: p1.z }, { x: p2.x, y: p2.y, z: p2.z }],
     value: dist,
     color: '#44ff88',
-  }).catch((err: unknown) => notify.error(`测量保存失败: ${err instanceof Error ? err.message : String(err)}`));
+  }).catch((err: unknown) => notify.error(`${t('shell.viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 function drawAngleMeasurement(viewer: ViewerState, vertex: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3) {
@@ -1316,7 +1469,7 @@ function drawAngleMeasurement(viewer: ViewerState, vertex: THREE.Vector3, p1: TH
     points: [{ x: vertex.x, y: vertex.y, z: vertex.z }, { x: p1.x, y: p1.y, z: p1.z }, { x: p2.x, y: p2.y, z: p2.z }],
     value: deg,
     color: '#ffaa44',
-  }).catch((err: unknown) => notify.error(`测量保存失败: ${err instanceof Error ? err.message : String(err)}`));
+  }).catch((err: unknown) => notify.error(`${t('shell.viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 function drawAreaMeasurement(viewer: ViewerState, points: THREE.Vector3[]) {
@@ -1376,7 +1529,7 @@ function drawAreaMeasurement(viewer: ViewerState, points: THREE.Vector3[]) {
     points: pts,
     value: area,
     color: '#44aaff',
-  }).catch((err: unknown) => notify.error(`测量保存失败: ${err instanceof Error ? err.message : String(err)}`));
+  }).catch((err: unknown) => notify.error(`${t('shell.viewer.measure_save_failed')}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 /** Render a persisted Measurement object into the scene's measureGroup. */
@@ -1463,6 +1616,7 @@ async function loadMeasurements(viewer: ViewerState) {
     for (const m of measurements) {
       renderMeasurement(viewer, m);
     }
+    viewer.invalidate();
   } catch { /* ignore */ }
 }
 
@@ -1532,6 +1686,7 @@ function selectMeshes(viewer: ViewerState, ids: readonly string[]) {
       viewer.transformControls.attach(mesh);
     }
   }
+  viewer.invalidate();
 }
 
 async function persistSelectedTransform(viewer: ViewerState, selectedId?: string) {
@@ -1557,7 +1712,7 @@ async function persistSelectedTransform(viewer: ViewerState, selectedId?: string
       scale: { x: scale.x, y: scale.y, z: scale.z },
     });
   } catch (err) {
-    notify.error(`Save transform failed: ${err instanceof Error ? err.message : String(err)}`);
+    notify.error(t('shell.toast.save_transform_failed', { message: err instanceof Error ? err.message : String(err) }));
     return;
   }
   mesh.userData.basePosition = mesh.position.clone();
@@ -1633,6 +1788,7 @@ function applyVisualMode(viewer: ViewerState, mode: VisualMode) {
         break;
     }
   }
+  viewer.invalidate();
 }
 
 function applySection(viewer: ViewerState, section: SectionState) {
@@ -1683,6 +1839,7 @@ function applySection(viewer: ViewerState, section: SectionState) {
     material.needsUpdate = true;
   }
   viewer.renderer.localClippingEnabled = true;
+  viewer.invalidate();
 }
 
 function homeCamera(viewer: ViewerState) {
@@ -1806,19 +1963,7 @@ function removePreviewLine(
 }
 
 // ── Color by Type ──
-
-export function colorForType(type: string) {
-  if (type.includes('Site')) return 0x4caf50;
-  if (type.includes('Building')) return 0x2196f3;
-  if (type.includes('Wall')) return 0xff9800;
-  if (type.includes('Beam')) return 0xff5722;
-  if (type.includes('Column')) return 0xf44336;
-  if (type.includes('Slab')) return 0x9c27b0;
-  if (type.includes('Door')) return 0x795548;
-  if (type.includes('Window')) return 0x607d8b;
-  if (type.includes('Roof')) return 0x8bc34a;
-  if (type.includes('Tank')) return 0x00bcd4;
-  if (type.includes('Pipe')) return 0x673ab7;
-  if (type.includes('Part')) return 0xffeb3b;
-  return 0x1565c0;
-}
+// Kept importable from this module for historical callers; the implementation
+// lives in the dependency-free `typeColors` module (PRF-01/06 chunk split).
+import { colorForType } from './typeColors';
+export { colorForType };

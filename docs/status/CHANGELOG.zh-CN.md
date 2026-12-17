@@ -1,7 +1,7 @@
 ---
 title: "变更日志（Changelog）"
 status: history
-last_updated: 2026-10-30
+last_updated: 2026-11-27
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ evidence: "audited against code 2026-10-27"
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；本项目暂不使用语义化版本，条目按路线图批次组织。
 
-**最后更新：2026-10-30**
+**最后更新：2026-11-27**
 
 ## Keep a Changelog 图例
 
@@ -21,6 +21,150 @@ evidence: "audited against code 2026-10-27"
 - **未实现（已知缺口）** — 已计划但缺失的能力，为诚实起见明确列出
 
 ---
+
+## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
+
+- **G3 收口冲刺（DS-05/10、A11Y-08、CMP-01、SEC-02、PRF-08 ✅；G3 33/34）**：
+  - **DS-05**：30 个 `--state-<role>-<state>` 六态令牌 + 文档矩阵 + 单测；**DS-10**：27 组件八态清单、`ui.css` 基元、契约注册表与单测。
+  - **A11Y-08**：独立 polite/assertive 实时区域、事件合并与 2s 进度节流，接线创建/选择/保存成功失败；单测 + e2e。
+  - **CMP-01**：`npm run test:matrix` 在 Chromium 156 / Firefox 157 / WebKit 27.2 全过 3/3，CI 增 matrix job。
+  - **SEC-02**：`OMNIM_ROLE=viewer|modeler|admin` 服务端中间件强制能力矩阵（403 `OMNI-AUTH-0001`）+ 命令注册表 `requiredRole` 渲染前隐藏 + 快捷键忽略；Rust/单测/e2e。
+  - **PRF-08**：基线提交、±10% 回退门禁生效（p95 达标）；修复 ThreeViewer resize 回声循环使 idle busy=0、属性面板即时框架+骨架（p95 56.2ms）；PRF-05 浸泡夹具交付并冒烟通过（8h 整轮待跑）。
+
+- **4px 间距全量迁移（UI-DS-07 ✅）**：`styles.css` 242 处 off-grid 间距（6/10/14/18/20/28px，205 条声明）全部落到 4px 刻度（向下取整），令牌收敛为 `--space-1..6`（4/8/12/16/24/32）并重映射 74 处 `var(--sp-*)`；扫描 spacing_off_grid 242→0 且 `--baseline` 设为 0，圆角/阴影保持 0 越界。
+- **i18n 键名校验收口（UI-I18N-06 ✅）**：247 个 legacy 前缀键（17 个前缀）全部机械重命名到契约 area 列表（panel/left/crumb/storey/grid/toolbar/viewer/nav/domain→shell.*，quick/layer/assy/pick→create.*，mat→lib.mat，avail→catalog.avail，feature→props.feature，catp→catalog.catp）；移除 3 个未使用键（未使用=0）；`check_i18n_keys.py` 将 area 外键名升级为硬门禁，缺失/配对/命名全 0 违规，CODE_DEVIATIONS §7.14 关闭。G3 27/34，剩余均外部/评审依赖。
+
+- **5000 节点树虚拟化（UI-PRF-07 ✅）**：对象树改为固定 48 px 行高虚拟滚动——`.object-tree-scroll` 滚动容器 + 总高度画布只挂载可视窗口 ±24 行 overscan 的绝对定位行；展开状态提升、折叠/搜索/键盘漫游（扁平 `aria-level`）/Shift 范围选择/拖拽按可见行索引；e2e `treePerf.spec.ts` 5000 节点夹具初屏仅 38 行、滚至末行、12,000 px/s 连续 2 s 实测 60.4 fps（≥50）；a11y 用例适配扁平行语义。G3 25/34。
+
+- **破坏性操作快照（UI-DAT-10 ✅）**：命名快照存于项目旁 `.omnim.snapshots/`（标签/时间/对象数/命令 ID）；替换式导入、>20 对象批量属性更新、特征重建失败自动快照；`GET /api/project/snapshots` 列表、`POST /api/project/snapshots/{id}/restore` 恢复并由 ReplaceProject 记录单条可撤销命令；项目设置列出快照，恢复始终先提供“另存为…”。数据完整性域 ✅ 3/3。
+
+- **打开时依赖报告（UI-DAT-09 ✅）**：`GET /api/project/dependencies` 解析对象 `catalog_ref` 的系列与构件定义，并检查 standalone 外部系列文件；界面分组列出缺失系列/构件定义/外部文件、数量与影响对象数，「定位…」重新加载 `.omnimseries` 并重定向外部引用，「以只读继续」仅隐藏报告；全部可解析时静默；Rust 夹具测试 + e2e 全流程。数据完整性域 🔀 2/3。
+
+- **外部修改检测与只读（UI-DAT-08 ✅）**：服务端 `FileState`（路径/mtime/哈希）与 `/api/project/file-check`；保存前冲突 409 + `OMNI-IO-0008`，save-as 重新跟踪；客户端聚焦/30s 检测 → 只读横幅（重新加载 / 另存为…）+ 保存与命令面板 Save 禁用；删除文件报 missing；Rust mtime 冲突测试 + e2e 全流程。数据完整性域 🔀 1/3。
+
+- **带码错误四段式（UI-FBK-04 ✅）**：`notify.error(title, {code, reason, recovery, details})`，toast 渲染标题/原因/恢复提示/可展开详情（目录码 + 技术文本 + 复制详情）；接线保存/打开/新建/IFC 导入失败；目录比对 `--only errors` 全量强制（0 违规）；`e2e/errorDetails.spec.ts` 强制 500 验证四段与复制。
+
+- **性能回退门禁机制（UI-PRF-08 🔀）**：`perf_percentiles.py` 支持读取 `web/tests/perf/baseline.json` 并在任一 p95 超 +10% 时失败；baseline 待参考机（B9）提交，缺失时明确提示 gate inactive；CI perf job 串联。
+
+- **漏斗 / 错误事件 / 分位数（UI-TLM-02/03/04 ✅，遥测域 6/6）**：五步漏斗全部埋点 + 每会话随机 session_id（单测+e2e）；`recordError()` 目录码校验、固定六字段载荷、blocking 100%/recoverable 25%/validation 0% 采样、correlation_id 同写本地日志，已接线保存/打开/导入失败与掉线；perf 夹具追加带维度样本、`perf_percentiles.py` 聚合 p50/p95、CI perf job 五次重复 + 制品上传。
+
+- **RTL 结构就绪收口（UI-I18N-07 ✅）**：方向性图标（撤销/重做/导入/导出/左右箭头）带 `data-dir="ltr"` 钩子，`[dir='rtl']` 下自动镜像；状态栏坐标/帧率等数字读数用 `.num`（`direction: ltr; unicode-bidi: isolate; tabular-nums`）；`--rtl` 扫描同时强制两类钩子存在；`e2e/rtlReadiness.spec.ts` 在 `dir=rtl` 下验证。G3 仅余 2 🔀。
+
+- **伪本地化通过 + 硬编码清零（UI-I18N-05 ✅）**：清扫 112 处可访问名/占位符字面量（en 默认不变、zh 全量翻译）、壳层 JSX 文案（仅语言自命名豁免）、23 条命令标题 + 5 作用域（`titleKey`/`scopeKey`）与全部 toast/confirm 文案；伪语言 e2e 断言无英文残留/无溢出并截图；词典 899 键、键校验 0 越界。
+
+- **遥测同意与版本化事件字典（UI-SEC-05 ✅ / UI-TLM-01 ✅）**：`shared/telemetry.ts` 事件白名单（12 基线事件、schema_version=1、类型化属性），默认关闭、显式可撤销同意、拒绝清空缓冲、计数分桶、路径/长文本/未授权属性一律丢弃；本地仅缓冲、无收集端、无外发请求；设置常规页平实语言说明；单测读取 TELEMETRY §2 文档做字典比对 + PII 审计 6 例；e2e 同意门与载荷审计；已埋点 app.start/project.create/open/save/theme/locale/diagnostics.export。安全域 🔀 4/5、遥测与支持 🔀 3/6。
+
+- **伪本地化诊断（UI-I18N-05 🔀）**：`Locale` 增 `pseudo`（仅存储进入，`<html lang="en-XA">`），`pseudoize()` 加 ⟦⟧+重音并保留 `{placeholder}`；`e2e/pseudoLocale.spec.ts` 设置对话框全伪化/无泄漏/无溢出 + 截图；暴露残余硬编码：命令标题 23 条、可访问名/占位符 61 处（待清扫批次）。
+
+- **DPI 与缩放截图矩阵（UI-CMP-03 ✅）**：`e2e/dpiMatrix.spec.ts` 四档 DPI + 三视口 + 两档缩放代理（80%/200%），断言无横向溢出/标题栏零裁剪/停靠不重叠/画布跟随宿主/DPR 匹配，逐格截图归档；兼容性域 🔀 4/6。
+
+- **3D 鼠标明确不支持（UI-CMP-04 ✅）**：ADR-0013 决策记录；关于对话框始终声明策略，WebHID/WebUSB 已授予且识别 3Dconnexion 厂商时追加「检测到但不支持」；`inputDevices.ts` 尽力而为检测（单测 4 例）；兼容性域 🔀 3/6。
+
+- **RTL 逻辑属性（UI-I18N-07 🔀）**：`--rtl` 扫描（度量入 baseline）报告物理布局属性 64→0（margin/padding/border 左右侧、left/right 定位、text-align 全部逻辑化）；余方向性图标 `data-dir` 钩子与数字 bidi 隔离（RTL 非本轮交付）。
+
+- **高对比语义映射（UI-DS-11 ✅）**：契约 §3.4 的 `data-theme="hc"` 属性对齐（持久化值仍为 `high-contrast`，`themeAttribute()` 统一映射）；§3.4 增令牌映射表（黑底/白字/#808080 边框/#4fc3f7 强调/无阴影/双色焦点环）；对比度审计复用 `highContrast.spec` + `theme.spec` 三主题 CRITICAL 对。
+
+- **离线/弱网降级（UI-CMP-06 ✅）与路径穿越测试（UI-SEC-03 ✅）**：联通性监视（启动探测失败→阻断面+重试；掉线→常驻横幅、保存/另存为与命令面板 Save 禁用、1→2→4→8→15→30 s 退避重试；恢复播报）；无离线队列；`e2e/offline.spec.ts`。路径穿越测试补强多级 `..` 与根内符号链接指向根外（unix），既有 canonicalize 防护全数 400 拒绝。
+
+- **CSP 与客户端加固（UI-SEC-04 ✅）**：axum 全响应安全头（契约 CSP、nosniff、no-referrer）；`--hardening` 扫描硬门禁（dangerouslySetInnerHTML 仅限先转义 `&<>` 的控制台高亮、`javascript:` URL 0、post-install 0），对象 URL 3/3 配对报告；CI 增 `npm audit --omit=dev --audit-level=high`，`npm audit fix` 修复 6 个 high（vite/react-router 等 patch 级）后 0 漏洞；`e2e/securityHeaders.spec.ts` 断言响应头。安全域 🔀 2/5。
+
+- **`?` 上下文帮助（UI-TLM-06 ✅）**：左/右停靠、底面板、视口、标题栏加 `data-help` 标记，聚焦时按 `?` 经 `role=status` 播报区域说明（`help.context.*`）；命令面板内 `?` 解释聚焦命令，禁用命令给出原因（撤销/重做/删除/全选），可用命令播报「命令名（作用域）」；输入框内 `?` 不劫持；`e2e/contextHelp.spec.ts` 3 用例；TLM-06 收口 ✅，遥测与支持 2/6。
+
+- **仅限本机声明（UI-SEC-01 ✅）与帮助/关于（UI-TLM-06 🔀）**：服务端 `/api/system`（host/port/loopback/auth/data_dir）与 `/api/changelog`（编译期内嵌 CHANGELOG）；首次启动安全横幅（可关闭并持久），非回环绑定时常驻警告；新设置/关于对话框（标题栏信息按钮 + 命令面板）含安全页（绑定/鉴权/数据目录 + 复制诊断摘要 + 导出）与关于页（版本/构建/服务版本/GPU/许可/发布说明），通用页含主题与语言；`e2e/securityNotice.spec.ts` 4 用例。SEC-01 ✅；TLM-06 🔀（余 `?` 上下文帮助）。
+
+- **诊断包导出（UI-FBK-10 + UI-TLM-05 ✅）**：命令面板 Help 组与 F1 帮助对话框触发，零依赖 STORE 写入器生成 `omnim-diagnostics.zip`（manifest/logs/commands/environment 四文件）；manifest 含应用版本/构建哈希/服务版本/路由表哈希/项目名+单位制；日志 500 行环形缓冲并做 `<root>/…` 路径脱敏；commands 记录最近 100 条注册表执行（id/时间/结果）；environment 含 UA/GPU 能力/语言/主题；不含几何/对象名、不上传。服务端新增 `/api/diagnostics` 与 `ROUTE_TABLE` 同步单测；`e2e/diagnostics.spec.ts` + `diagnostics.test.ts` 覆盖格式与隐私边界。
+
+- **高对比主题（UI-A11Y-07 ✅）**：`data-theme="high-contrast"` 令牌块（黑底白字/饱和强调/边框 ≥3:1/无阴影/1.5px 图标），2px 白焦点环 + 1px 黑内环；主题按钮 dark→light→high-contrast 循环；`prefers-contrast: more` 无显式选择时自动应用；按钮填充新增 `--button-fill*` 令牌保证高对比下文字 ≥4.5:1；`e2e/highContrast.spec.ts` 页内 WCAG 对比度审计，`theme.spec` 三主题 CRITICAL 对校验；登记 ✅，可访问性域 🔀 6/8。
+
+- **DS-07 样式扫描（UI-DS-07 🔀）**：`check_ui_contracts.py --spacing` 生效——圆角越界清零、原生阴影 0、间距越界量化为 242 处（2px 子网格，4px 全量迁移待视觉批次）；`styles.css` 同步收敛 3/5/7/9px 奇数间距与 3/5/10/12px 圆角；新度量纳入 `--baseline` 防回退。
+
+- **WebGL2 检测与阻断（UI-CMP-02 ✅）**：`gpuCapabilities.ts` 首个场景构建前检测 + 会话缓存；WebGL2 缺失渲染阻断面（必需能力/GPU 串/诊断 JSON/导出下载，绝不静默降级 2D）；EXT_color_buffer_float 缺失→NoToneMapping、MAX_TEXTURE_SIZE<4096→阴影 1024、软件渲染器每会话提示一次；`e2e/webgl2Block.spec.ts` 强制失败 + 对照，`gpuCapabilities.test.ts` 5 用例；登记 ✅，RELEASE_READINESS 兼容性域 🔀 1/6。
+
+- **i18n 键校验（UI-I18N-06 推进）**：`scripts/check_i18n_keys.py` 落地并接入 `test-all.sh`——缺失键/zh-en 配对硬门禁（0 违规，复数类别按语言豁免、tPlural 基键豁免），未使用键逐版本报告（3 个）、重复值报告（51 组）；legacy 键前缀偏差登记 CODE_DEVIATIONS §7.14；I18N_L10N §7 中英注记。
+
+- **减弱动效支持（UI-A11Y-06 ✅，G3 首个完成项）**：`styles.css` 全局 reduce 块停用 pulse/skeleton-shimmer/aichat-bounce/progress-sweep 与 toast 滑入，静态样式保持可感知；视图立方本无缓动，≤100 ms 不透明度过渡保留；`e2e/reducedMotion.spec.ts` reduce+对照组媒体模拟验证；登记 ✅，RELEASE_READINESS 完备度层级 🔀 1/6、可访问性域 🔀 5/8。
+
+- **右键手势修复（INT §2）**：画布 `contextmenu` 一律阻止 + `pointerdown` 右键 `preventDefault`，浏览器菜单/返回手势不再劫持视口；右键拖拽在 `current` 制=轨道旋转、`contract` 制=平移完整生效，面积测量右键收尾保留；`e2e/navScheme.spec.ts` 增右键拖拽像素差异 + `defaultPrevented` 断言（两制）。
+
+- **命令面板方法学修正 + 重渲路径清理（PRF-02 推进）**：`e2e/perf.spec.ts` 改为长任务沉降 + keydown→portal 页内计时后，命令面板打开实测 **7–8 ms**（≤120 ms ✓）；旧 634–836 ms 系夹具伪影（把前一交互网格构建长任务尾流与 Playwright 协议开销计入面板延迟）。代码侧：`App` 全量 store 订阅改逐片选择器（指针移动 `cursorWorld` 写入不再全量重渲工作区）、面板开关下沉独立 `paletteStore`（Ctrl/Cmd+K 零工作区重渲）、perf 报告双对象拼接修复；PRF-01/02 登记 📅→🔀。
+
+- **读屏评审套件（UI-A11Y-05 推进）**：视口文本替代补齐楼层与词典化（`a11y.viewport.*`，含对象数/相机/楼层），新增命令面板 **Describe scene** 经 `role=status` 播报场景摘要；`docs/guides/A11Y_MANUAL_REVIEW(.zh-CN).md` 交付 10 场景人工清单与签收标准；`e2e/a11ySnapshot.spec.ts` 生成 `/tmp/opencode/a11y-snapshots.json` 供评审对照；`a11y.spec` 增视口楼层断言。机器侧 axe 0 严重违规，A11Y-05 状态 📅→🔀（待评审签字）。
+
+### 新增（Added）
+- **七种选择手势（UI-INT-01 ✅）**：树 Shift+单击范围选择（新增锚点，避免焦点抢跑）+ `Ctrl/Cmd+A` 全选当前树中可见对象；视口框选对齐契约——普通拖空白=替换选择（契约导航制左键本为惰性），`Ctrl/Cmd+`拖=追加命中；空白单击清空、Esc 取消；`e2e/gestures.spec.ts` 树/视口两组 + 两墙夹具（`/api/genrule`）。
+- **三选一离场守卫（UI-DAT-06 ✅）**：`LeaveGuardDialog`（保存并离开 / 丢弃 / 取消），列项目名与上次保存时间；`Esc`=取消、`Enter`=保存（表单提交即安全默认）；标题栏返回与命令面板导航共用同一守卫（`App.requestNavigate`）；`beforeunload` 仍仅在 dirty 注册；`e2e/data.spec.ts` 增 Save/Enter/Esc 路径。
+
+### 变更（Changed）
+- 门禁看板：**G1 25/25 ✅ 通过**（原 23✅/2🔀）；`INTERACTION §3`/`DATA_INTEGRITY §3.3` 中英落交付注记。
+
+## [2026-11-10] — I18N-01 全量外置收口（UI-I18N-01 ✅ · CJK 988→51）
+
+### 变更（Changed）
+- **性能两项真优化（UI-PRF-01..04）**：定位 ~3.5 s 重挂载阻塞根因为 SwiftShader 首帧渲染（PCFSoft 阴贴 + PMREM 环境 + 常驻 rAF 渲染循环）；`ThreeViewer` 软光栅检测降级（关阴影/ENV）+ 按需渲染（相机移动/场景变异/交互工具才出帧，变异点 `invalidate()`）；夹具加 reopen 测量、修 workspace_mount 时基 bug、空闲探针（恒 1 的墙钟累加）换 Long Tasks——实测打开/再打开 0.5–0.64 s（预算 3 s ✓）、命令面板 0.63–0.84 s（预算 0.12 s ✗ 剩参考机 p95）、空闲主线程 0；PERFORMANCE 中英契约注记与登记表已更新。
+- **UI-I18N-01 ✅**：全部 UI 字符串经 `t()`/词典。本收口批清掉最后的高频面：`LibraryManagerPage` 全量、`SeriesManagerPage` 全量、`CreatePanel` 余量、`AddFeatureDialog`（14 参数字段）、`ComponentEditorPage`（role keys/失败 toast/约束名）、`EditorToolbar`、`AssemblyPanel` 余量、`AvailableComponentsPanel`、`FeaturePanel`、`GridPanel` 全量、`MaterialBrowser` 全量、`DomainPanels`/`CatalogParams`/`MainToolbar`/`ThreeViewer`、决策树选点提示全集（`pick.*`）、`validateForm` 校验串（`create.err.*`）、`catalog.ts` 键化（`DOMAIN_GROUPS` labelKey/labelKeys → `nav.group.*`/`nav.type.*`；`objectTypeLabelKey` + 内核 `hasMessage`）、`MATERIAL_CATEGORY_KEYS`（`mat.cat.*`）、面板注册 `titleKey` 化。CJK 机器扫描残余 **51 段**＝层模板/材料默认名 50 段（契约 I18N §1 模型数据）+ 语言自命名 1 段（§3"中文"）。
+- 词典 `create.*/layer.*/mat.*/lib.*/series.*/assay/toolbar.*/catp.*/viewer.*/avail.*/feature.*/grid.*/pick.*/library.*/create.err.*` 等新增 ~260 键；zh/en 同键由单测覆盖；多 spec 强制 zh-CN 锁定。
+- 门禁看板更新：**G2 32/37**（I18N-01 🔀→✅）；债务台账"未外置 UI 字符串（31 文件）"移除，改为"硬编码英文 JSX 尚未扫描"（📅 后续）。
+
+## [2026-11-04] — G2 收口批次 II（SHL-09/11 · FBK-03 · DAT · DS · INT · CMP-05 · PRF-06 · I18N）
+
+### 新增（Added）
+- **单一快捷键注册表（UI-INT-03 ✅）**：`app/commands.ts` `buildWorkspaceCommands` 为命令数组唯一产地；新 `global_keydown` 门禁收敛 window 监听 allow-list；组件编辑器页面键改宿主容器监听。
+- **可配置视口导航（UI-INT-12 ✅）**：注册表命令 `view.nav` 切换 current/contract 两制（contract：left 置空=纯选择、中键轨道、右键平移），`omnim.nav` 持久化 + `applyNavScheme`；Shift+中键映射与契约默认化仍登记 CODE_DEVIATIONS §7。
+- **项目元信息与自动保存语义（UI-DAT-04/05/07 ✅）**：`GET/PUT /api/project/meta`（重命名文件事务）；标题栏「项目设置」；每次 mutation 即持久化、盘失败不阻塞、零丢失重开断言（`project_meta.rs`/`e2e/meta.spec.ts`）。
+- **i18n 内核与语言切换（I18N-02/03/04 ✅，I18N-01 🔀）**：`shared/i18n.ts` + `i18n/{zh-CN,en-US}.ts`，标题栏切换器即时/持久化/`<html lang>` 同步；状态栏/保存状态文案外置；`e2e/language.spec.ts`。
+- **单位后缀全覆盖（UI-INT-10 ✅）**：CreatePanel 全部数值输入带 `.field-unit`（m/mm 分层：标高/离地/偏移/断面/基本体/线构件坐标），目录参数回显 `{value} {unit}`；`e2e/units.spec.ts`。
+- **1280×720 走查（UI-CMP-05 ✅）**：`e2e/narrow.spec` CMP-05 段（全布局可用、无折叠/阻断提示）。
+- **上下文菜单键盘唤起确证（UI-INT-05 ✅）**：Shift+F10 菜单 + menu/menuitem 角色、Esc 关闭（`e2e/a11y.spec` 既有断言），契约 §6 落注记。
+- **视口令牌对（UI-DS-12 ✅）**：`--viewport-label-*` 深浅双主题完整定义；`theme.spec` 无重载切换/AA 对比度；契约 §10 落注记。
+- **令牌门禁确认（UI-DS-01 ✅）**：`--tokens` colors/colors_func=0（既有门禁即证据）。
+- **单一排版刻度与等宽数字（UI-DS-06 ✅）**：styles.css 全部 font-size 走 `--fs-*`（新增 subtitle/title/display 步），新门禁 `font_size_raw`=0；body 全局 `tabular-nums`。
+- **双击语义收口（UI-INT-11 ✅）**：分离条双击=复位宽度；INTERACTION §7.4 上下文表与现状对齐（树行=就地重命名）。
+- **窄带折叠（UI-SHL-11 ✅）**：1024–1279 px 两侧停靠折叠 44 px 图标条（左图标重开抽屉、右侧面板抽屉、≥1280 自动还原、<1024 阻断提示优先）；`e2e/narrow.spec.ts`。
+- **浮动面板拖拽/缩放/位置持久化（UI-SHL-09 ✅）**：浮窗拖动手柄与右下角缩放；`clampFloating` 夹紧（32 px 边距 / 260×180 最小）；`omnim.layout.v1.floating[]` 按面板 id 持久化，重载恢复；`e2e/floating.spec.ts`。
+- **导入 >1 s 进度与取消（UI-FBK-03 ✅）**：导入 IFC 显示不定进度（role=progressbar）与已耗时；取消经 AbortController 中断请求；服务端取消端点登记 backlog；`e2e/importProgress.spec.ts`。
+
+## [2026-11-03] — Phase 8-1/2/3/4 与 8-5 首片：领域交付批次
+
+### 新增（Added）
+- **i18n 内核与语言切换（G2 · I18N-02/03/04 ✅）**：`shared/i18n.ts`（`t()`/`tPlural()`/`useI18n()`，检测顺序 存储选择 → navigator 交集 → zh-CN；缺失键 en-US 回退；`Intl.PluralRules` 复数；坐标/分组计数/短日期/时间制/角度格式函数），`i18n/{zh-CN,en-US}.ts` 双词典，标题栏语言切换器即时生效不重载、`omnim.locale` 持久化、`<html lang>` 同步；单测 19 例 + `e2e/language.spec.ts`。TitleBar/离开确认/另存对话框首批外置（I18N-01 🔀）。
+- **领域面板内容（8-5 首片）**：丝带领域开关同时打开右栏对应领域面板（机械=运动副列表：按选中对象查询 `?object_id`；建筑=门窗表：分组计数 + 刷新）；未选中/空数据有明确空态，加载失败有重试。面板沿用 PanelRegistration/令牌样式，不经新字面量。
+- **门窗面板变体**：door/window 请求 `leaf_count`（门 1–2/窗 1–4，多扇间加中梃）、`with_sill`（窗台外挑板）与 `with_lintel`（过梁）；对象记录 frame 变体属性。
+- **门窗表**：`GET /api/schedules/openings?root_id=` 对容器子树（或全项目）按 (类型, 洞口尺寸[mm], 框变体) 分组计数。
+- **地形 TIN 拟合**：`genrule: terrain` 由 ≥3 个测点 Bowyer–Watson 三角网入库（`ObjectType::TerrainModel`，TIN 网面 + survey_points/统计属性）；重复 XY 取首个标高，共线测点拒绝。
+- **标高查询与土方**：`GET /api/terrain/{id}/elevation?x=&y=` 重心插值（出凸包 404）；`POST /api/earthwork`（内联测点或地形对象 + design_z/cell）格网 cut/fill/net 积分，凸包外格元计数不外推。
+- **桥/隧全线对齐**：新增 `genrule: bridge`（叠合桥面板，授权 bridge × linear）与 `genrule: tunnel`（环形衬砌管沿全折线扫掠，复用路径管线内核），修"桥/隧只用首末点"。
+- **分支管道**：pipe 支持 `branch_of`/`branch_point`/`target`——branch_point 吸附宿主管道路由（容差 0.1 m），创建三通管件 + 路由支管（Pipe-Path 实例化），单步撤销。
+- **运动副**：`/api/joints`（revolute/prismatic/fixed/spherical）——轴归一化、限位成对校验（弧度/米）、无序端点对同种类去重；删除端点对象级联移除触点运动副，单步撤销还原对象+运动副。
+- **BOM/工程量端点**：`GET /api/objects/{id}/bom` 返回容器**全部子孙**行（kind=component/part/proxy、目录来源、包围盒体积 m³）与 `totals`；叶子返回自身；未知 id 404。属性面板选中装配容器时渲染该表（含"合计（包围盒估算）"）。
+- **树行 grid 布局修复**：嵌套子树曾是 flex 兄弟项把行内标签挤到 0 宽（点击装配行会误选子行）；改为 grid。
+
+### 新增（Added）
+- **地形 TIN 拟合**：`genrule: terrain` 由 ≥3 个测点 Bowyer–Watson 三角网入库（`ObjectType::TerrainModel`，TIN 网面 + survey_points/统计属性）；重复 XY 取首个标高，共线测点拒绝。
+- **标高查询与土方**：`GET /api/terrain/{id}/elevation?x=&y=` 重心插值（出凸包 404）；`POST /api/earthwork`（内联测点或地形对象 + design_z/cell）格网 cut/fill/net 积分，凸包外格元计数不外推。
+- **桥/隧全线对齐**：新增 `genrule: bridge`（叠合桥面板，授权 bridge × linear）与 `genrule: tunnel`（环形衬砌管沿全折线扫掠，复用路径管线内核），修"桥/隧只用首末点"。
+- **分支管道**：pipe 支持 `branch_of`/`branch_point`/`target`——branch_point 吸附宿主管道路由（容差 0.1 m），创建三通管件 + 路由支管（Pipe-Path 实例化），单步撤销。
+- **运动副**：`/api/joints`（revolute/prismatic/fixed/spherical）——轴归一化、限位成对校验（弧度/米）、无序端点对同种类去重；删除端点对象级联移除触点运动副，单步撤销还原对象+运动副。
+- **BOM/工程量端点**：`GET /api/objects/{id}/bom` 返回容器**全部子孙**行（kind=component/part/proxy、目录来源、包围盒体积 m³）与 `totals`；叶子返回自身；未知 id 404。属性面板选中装配容器时渲染该表（含"合计（包围盒估算）"）。
+- **树行 grid 布局修复**：嵌套子树曾是 flex 兄弟项把行内标签挤到 0 宽（点击装配行会误选子行）；改为 grid。
+
+## [2026-11-02] — G2 设计系统 / 无障碍切片
+
+### 新增（Added）
+- **语义令牌与双主题**：`globals.css` 成为唯一令牌源，补齐 surface/border/text/accent/status/button/syntax/viewport 语义层；浅色主题完整覆盖，`theme.spec.ts` 断言无重载切换、持久化与双主题 AA 对比度。
+- **z-index 分层**：按 §7 定义 `--z-*` 刻度，组件样式零魔数；新增 `zindex` 契约检查。
+- **单一图标集**：标题栏、树、标签、库/系列管理、草图特征与领域快捷创建改用 16×16 单色 SVG，emoji/图形字符图标清零。
+- **对话框与焦点契约**：`useDialogFocus` 统一焦点陷阱、背景 inert、Esc 与焦点归还；确认框默认焦点落在 Cancel。
+- **破坏性确认影响**：删除前统计容器子对象（按类型）、说明非容器子对象提升与可撤销；对象树右键删除接入同一确认。
+- **ARIA 与键盘**：对象树 `tree/treeitem` + roving Tab/方向键/Enter/Home/End；标签 `tablist/tab/tabpanel`；工具栏、菜单、属性表、Toast、视口语义；`F6` 区域循环、路由 h1 与错误兜底焦点。
+- **axe 审计**：首启、打开、创建、选中、保存失败与错误兜底纳入 `axe.spec.ts`，当前 0 violations；`npm run test:a11y` 可单独执行。
+- **撤销/重做回归**：补 60 步深度、200 步上限、redo 回放与网格更新端点测试，历史上限内外的行为均有断言。
+- **命令面**：`Ctrl/Cmd+K` 命令面板（过滤、方向键、Enter 执行）、`F1` 快捷键帮助、全局撤销/重做快捷键；新增纯键盘 J1（创建楼层并保存）走查。
+- **就地重命名**：树行 F2/双击进入输入态，Enter/失焦提交、Esc 取消；属性表 ↑↓/Home/End 行导航。
+
+### 修复（Fixed）
+- **令牌重复与构建失败**：删除 `styles.css` 重复 `:root`；修复 toast 容器悬空 `max-width` 导致的 `vite build` 失败。
+- **样例项目 409**：项目首页在列表未就绪或存在孤立同名文件时会撞 slug；现等待列表加载、同时按显示名与文件 slug 去重，并在 409 时后缀重试。
+- **树键盘双跳**：嵌套 `treeitem` 的 keydown 冒泡会让一次方向键触发多级移动，现仅事件源行响应。
 
 ## [2026-10-30] — 创建显示与朝向修复
 

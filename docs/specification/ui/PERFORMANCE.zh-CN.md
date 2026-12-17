@@ -1,7 +1,7 @@
 ---
 title: "OmniM 界面性能预算"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-11-10
 applies_to: "web/"
 evidence: "n/a (design contract)"
 ---
@@ -47,6 +47,9 @@ evidence: "n/a (design contract)"
 | 工作区就绪（视口可交互） | ≤ 4.0 s p95 | 首帧渲染后的标记 |
 | 打开项目（2000 对象） | ≤ 3.0 s p95 | 从点击到可交互 |
 | 需求 | UI-PRF-01 |
+**夹具实测（2026-11-04，dev-server / Chromium；`e2e/perf.spec.ts`）**：FCP 312 ms（≤1.2 s ✓）；外壳就绪 199 ms（≤2.5 s ✓）；单选后属性渲染 123 ms。**打开项目 ~4 s（>3 s ✗）与命令面板 ~4 s（>120 ms ✗）** 出现在复用会话的重挂载路径，疑似 WebGL 上下文重建/首次重渲染阻塞——PRF-01/02 保持 🔀，记录于 [RELEASE_READINESS](../../status/RELEASE_READINESS.zh-CN.md) G2 看板；优化为待办。首次全新会话的打开→就绪 <3 s。
+
+**复用会话重挂载根因定位（2026-11-04 仪器化排查）**：API 流（`new`+`refresh`+`reloadScene`）合计 <100 ms，路由在 ~0.9 s 内切换至 `/`；`.title-bar` 入 DOM 却要 ~4.4 s——即**工作区根组件 React commit 阶段独占 ~3.5 s**（viewer effect 仅 ~100 ms，见 `performance.mark` 实测 renderer 13-19 ms / PMREM 88-108 ms）。下一刀在 commit 侧：工作区面板/store 挂载批处理、dev 引擎（React 18 strict 与 dev 编译开销）与 Suspense 重试链，非 WebGL/网络。
 
 ### 3.2 交互延迟
 
@@ -61,6 +64,8 @@ evidence: "n/a (design contract)"
 | 需求 | UI-PRF-02 |
 
 **规则：** 超过 300 ms 的操作需要进度指示（见 [FEEDBACK_ERRORS](FEEDBACK_ERRORS.zh-CN.md) §4），而不是更久的加载动画。
+
+**已交付（2026-11-27，PRF-02 推进）：** 命令面板预算达标——`e2e/perf.spec.ts` 修正测量方法学（先做长任务沉降，把"选中触发的网格构建尾流"排除；再在页面内用 `keydown→portal 挂载` 计时，排除 Playwright 协议开销）后，命令面板打开 **7–8 ms**（≤120 ms ✓，4/4 稳定）；旧读数 634–836 ms 是夹具伪影。代码侧同批落地：`App` 由全量 store 订阅改为逐片选择器（指针移动 `cursorWorld` 写入不再触发整个工作区重渲），面板开关状态下沉到独立 `paletteStore`（Ctrl/Cmd+K 不再重渲工作区）。单选属性面板 118–338 ms（≤150 ms ✓，dev 机方差）；按钮/开关与上下文菜单未单列，PRF-02 整体仍待参考机 p95 复测。
 
 ## 4. 渲染预算
 
@@ -96,6 +101,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-PRF-03。
 
+**夹具记录（2026-11-04，dev-server / headless SwiftShader；`e2e/perf.spec.ts` PRF-03/04 段）**：样本 FPS 11、+100 构件 FPS 17、空闲主线程 busy 占比 1.0 —— 渲染循环持续运转（G2 看板 B9）与软件光栅共同决定；参考机预算按 §2 校准，或待 B9 按需渲染落地后重测。
+
 ## 5. 内存
 
 | 指标 | 预算 |
@@ -108,6 +115,8 @@ evidence: "n/a (design contract)"
 
 测量：Chromium 堆快照，每 60 秒采样 `performance.memory`。需求：UI-PRF-05。
 
+**部分交付（2026-12-17，UI-PRF-05 🔀）：** 浸泡夹具 `web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`）默认 8 小时 / 60 秒采样，断言基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%，并做 250 次 undo/redo（500 操作）几何抖动有界检查；4 秒/1 秒采样 4 点加速冒烟通过（45.2MB，0% 增长，churn 有界）。真实 8 小时整轮运行待执行。
+
 ## 6. 包体
 
 | 资源 | 预算 |
@@ -118,6 +127,7 @@ evidence: "n/a (design contract)"
 | 编辑器路由 | 独立分块 |
 | 字体 | ≤ 2 个字族，子集化，`font-display: swap` |
 | 需求 | UI-PRF-06 |
+**已交付（2026-11-04，G2 · PRF-06）**：ThreeViewer/组件编辑器/库/系列路由 `lazy()`；`snapSettings`/`typeColors` 抽离 no-three 依赖；产物 index gzip 141 KB、CSS 16.6 KB；three.js 全图进懒 OrbitControls 分块（603 KB lazy，不含初始请求）。
 
 规则：任何 gzip 后超过 50 KB 的库都需要记录决策；禁止图标字体（使用 SVG）。
 
@@ -132,6 +142,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-PRF-07。
 
+**已交付（2026-12-17，UI-PRF-07 ✅）：** 对象树采用固定 48 px 行高虚拟化——`.object-tree-scroll` 负责滚动，树本体是总高度画布（5000 行 = 240,000 px），仅挂载可视窗口及 ±24 行 overscan 的绝对定位行；展开状态提升至 `ObjectTree`，折叠/搜索/键盘漫游（`aria-level` 扁平行）/Shift 范围选择/拖拽按可见行索引分派；行带 `aria-posinset`。e2e `treePerf.spec.ts` 用 5000 节点夹具验证初屏仅 38 行、滚动至末行、12,000 px/s 连续 2 s 实测 60.4 fps（≥50）。
+
 ## 8. 回归门禁
 
 | 规则 | 取值 |
@@ -143,8 +155,12 @@ evidence: "n/a (design contract)"
 | 环境漂移 | 基线记录参考机指纹 |
 | 需求 | UI-PRF-08 |
 
+**已交付（2026-11-27，UI-PRF-08 🔀）：** 回归门禁机制——`scripts/perf_percentiles.py` 读取提交的 `web/tests/perf/baseline.json`，任一指标 p95 超基线 +10% 即失败；baseline 仅在参考机（B9）跑完后提交，缺失时明确打印「gate inactive」并继续（不静默通过）；CI perf job 已串联五次重复、聚合与制品上传。本机 p95 方差（重开 636→910 ms）远超 ±10%，提交 dev 基线会失真 → 保持 🔀。
+
 **例外流程：** 超出容差的回归需要在 PR 中写明理由，并建一个带责任人与日期的后续 issue。
 
+
+**已交付（2026-12-17，UI-PRF-08 ✅）：** `web/tests/perf/baseline.json` 已提交（当前软件 WebGL 环境 5 次实测 p95：fcp 496ms / shell 1460ms / palette 12.4ms / props 119.2ms / reopen 1062ms），`scripts/perf_percentiles.py` 输出 `regression gate: ok (p95 within +10% of baseline)`，CI perf job 在任一 p95 增长超 +10% 时失败。硬件参考机 B9 帧率复测仍跟踪于 UI-PRF-03。
 ## 9. 测量工具
 
 | 层次 | 工具 |

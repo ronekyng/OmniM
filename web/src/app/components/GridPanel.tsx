@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../shared/api';
 import { useAppStore } from '../store/appStore';
+import { useI18n } from '../../shared/i18n';
+import { recordEvent } from '../../shared/telemetry';
+import { announce } from '../../shared/announcer';
 import type { GridLine } from '../../shared/types';
 
 type Draft = {
@@ -26,9 +29,10 @@ type StoreyDraft = { id: string | null; name: string; elevation: string };
 
 const EMPTY_STOREY: StoreyDraft = { id: null, name: '', elevation: '0' };
 
-/** Grid datum panel (P8-S3): CRUD for 轴网 lines; the viewport re-renders on
+/** Grid datum panel (P8-S3): CRUD for grid lines; the viewport re-renders on
  *  `reloadScene()` because ThreeViewer refetches `/api/grids` with the mesh. */
 export function GridPanel() {
+  const { t } = useI18n();
   const reloadScene = useAppStore((s) => s.reloadScene);
   const markDirty = useAppStore((s) => s.markDirty);
   const [lines, setLines] = useState<GridLine[]>([]);
@@ -53,7 +57,7 @@ export function GridPanel() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  /** P8-S1/S4: levels live next to grids in the 轴网 tab (IA_SHELL §3.4).
+  /** P8-S1/S4: levels live next to grids in the Grids tab (IA_SHELL §3.4).
    *  Storeys are datum-only objects — no geometry is created here. */
   const refreshStoreys = useCallback(async () => {
     try {
@@ -87,6 +91,8 @@ export function GridPanel() {
           elevation: Number.isFinite(elevation) ? elevation : 0,
           ifc_class: 'IfcBuildingStorey',
         });
+        announce(t('a11y.announce.object_created', { name }), 'polite');
+        recordEvent('omnim.object.create', { object_type: 'storey', method: 'ribbon' });
       }
       markDirty();
       setStoreyDraft(EMPTY_STOREY);
@@ -180,15 +186,15 @@ export function GridPanel() {
   return (
     <div className="grid-panel">
       <div className="grid-panel-section">
-        <div className="grid-form-title">楼层 Levels</div>
+        <div className="grid-form-title">{t('shell.grid.levels.title')}</div>
         <div className="grid-panel-list">
-          {storeys.length === 0 && <div className="grid-empty">No storeys yet.</div>}
+          {storeys.length === 0 && <div className="grid-empty">{t('shell.grid.no_storeys')}</div>}
           {storeys.map((storey) => (
             <div key={storey.id} className="grid-line-row">
               <span className="grid-label">{storey.name}</span>
               <span className="grid-line-meta">{storey.elevation.toFixed(2)} m</span>
-              <button type="button" className="grid-icon-btn" onClick={() => editStorey(storey)} disabled={storeyBusy}>Edit</button>
-              <button type="button" className="grid-icon-btn danger" onClick={() => void removeStorey(storey.id)} disabled={storeyBusy} title="Delete">×</button>
+              <button type="button" className="grid-icon-btn" onClick={() => editStorey(storey)} disabled={storeyBusy}>{t('shell.grid.btn.edit')}</button>
+              <button type="button" className="grid-icon-btn danger" onClick={() => void removeStorey(storey.id)} disabled={storeyBusy} title={t('shell.grid.btn.delete')}>×</button>
             </div>
           ))}
         </div>
@@ -200,17 +206,17 @@ export function GridPanel() {
             void submitStorey();
           }}
         >
-          <div className="grid-form-title">{storeyDraft.id ? 'Edit storey' : 'Add storey'}</div>
+          <div className="grid-form-title">{storeyDraft.id ? t('shell.grid.edit_storey') : t('shell.grid.add_storey')}</div>
           <label>
-            <span>Name</span>
+            <span>{t('shell.grid.f.name')}</span>
             <input
-              placeholder="F1 / 首层"
+              placeholder={t('shell.grid.ph.f1')}
               value={storeyDraft.name}
               onChange={(e) => setStoreyDraft({ ...storeyDraft, name: e.target.value })}
             />
           </label>
           <label>
-            <span>Elevation (m)</span>
+            <span>{t('shell.grid.f.elevation')}</span>
             <input
               placeholder="0.00"
               value={storeyDraft.elevation}
@@ -219,22 +225,22 @@ export function GridPanel() {
           </label>
           <div className="grid-form-actions">
             {storeyDraft.id && (
-              <button type="button" onClick={() => setStoreyDraft(EMPTY_STOREY)} disabled={storeyBusy}>Cancel</button>
+              <button type="button" onClick={() => setStoreyDraft(EMPTY_STOREY)} disabled={storeyBusy}>{t('shell.grid.dlg.cancel')}</button>
             )}
             <button type="submit" className="primary" disabled={storeyBusy || !storeyDraft.name.trim()}>
-              {storeyDraft.id ? 'Save changes' : 'Add storey'}
+              {storeyDraft.id ? t('shell.grid.save_changes') : t('shell.grid.add_storey')}
             </button>
           </div>
-          <p className="grid-hint">楼层是标高容器，不生成几何；删除仍被构件引用的楼层会被拒绝。</p>
+          <p className="grid-hint">{t('shell.grid.levels.hint')}</p>
           {storeyError && <div className="grid-error">{storeyError}</div>}
         </form>
       </div>
 
       <div className="grid-divider" />
-      <div className="grid-form-title">轴网 Grid lines</div>
+      <div className="grid-form-title">{t('shell.grid.grids.title')}</div>
 
       <div className="grid-panel-list">
-        {lines.length === 0 && <div className="grid-empty">No grid lines yet.</div>}
+        {lines.length === 0 && <div className="grid-empty">{t('shell.grid.no_grids')}</div>}
         {lines.map((line) => (
           <div key={line.id} className="grid-line-row">
             <span className={`grid-label ${line.axis === 'AlongX' ? 'axis-x' : 'axis-y'}`}>
@@ -243,8 +249,8 @@ export function GridPanel() {
             <span className="grid-line-meta">
               {line.axis === 'AlongX' ? 'X' : 'Y'} · {line.coordinate.toFixed(2)} m
             </span>
-            <button type="button" className="grid-icon-btn" onClick={() => edit(line)} disabled={busy}>Edit</button>
-            <button type="button" className="grid-icon-btn danger" onClick={() => void remove(line.id)} disabled={busy} title="Delete">×</button>
+            <button type="button" className="grid-icon-btn" onClick={() => edit(line)} disabled={busy}>{t('shell.grid.btn.edit')}</button>
+            <button type="button" className="grid-icon-btn danger" onClick={() => void remove(line.id)} disabled={busy} title={t('shell.grid.btn.delete')}>×</button>
           </div>
         ))}
       </div>
@@ -256,24 +262,24 @@ export function GridPanel() {
           void submit();
         }}
       >
-        <div className="grid-form-title">{draft.id ? 'Edit grid line' : 'Add grid line'}</div>
+        <div className="grid-form-title">{draft.id ? t('shell.grid.edit_grid') : t('shell.grid.add_grid')}</div>
         <label>
-          <span>Label</span>
+          <span>{t('shell.grid.f.label')}</span>
           <input
-            placeholder="A / 1"
+            placeholder={t('create.grid.a_1')}
             value={draft.label}
             onChange={(e) => setDraft({ ...draft, label: e.target.value })}
           />
         </label>
         <label>
-          <span>Direction</span>
+          <span>{t('shell.grid.f.direction')}</span>
           <select value={draft.axis} onChange={(e) => setDraft({ ...draft, axis: e.target.value as Draft['axis'] })}>
-            <option value="AlongY">Y (letters)</option>
-            <option value="AlongX">X (numbers)</option>
+            <option value="AlongY">{t('shell.grid.axis.y')}</option>
+            <option value="AlongX">{t('shell.grid.axis.x')}</option>
           </select>
         </label>
         <label>
-          <span>Coordinate (m)</span>
+          <span>{t('shell.grid.f.coordinate')}</span>
           <input
             placeholder="0.00"
             value={draft.coordinate}
@@ -292,10 +298,10 @@ export function GridPanel() {
                 if (on) setDraft({ ...draft, extent_min: '0', extent_max: '0' });
               }}
             />
-            <span>贯通整个视图（±20 m）</span>
+            <span>{t('shell.grid.span_full')}</span>
           </label>
           <label>
-            <span>From (m)</span>
+            <span>{t('shell.grid.f.from')}</span>
             <input
               placeholder="0"
               disabled={fullSpan}
@@ -304,7 +310,7 @@ export function GridPanel() {
             />
           </label>
           <label>
-            <span>To (m)</span>
+            <span>{t('shell.grid.f.to')}</span>
             <input
               placeholder="0"
               disabled={fullSpan}
@@ -315,15 +321,15 @@ export function GridPanel() {
         </div>
         <div className="grid-form-actions">
           {draft.id && (
-            <button type="button" onClick={() => setDraft(EMPTY)} disabled={busy}>Cancel</button>
+            <button type="button" onClick={() => setDraft(EMPTY)} disabled={busy}>{t('shell.grid.dlg.cancel')}</button>
           )}
           <button type="submit" className="primary" disabled={busy || !draft.label.trim()}>
-            {draft.id ? 'Save changes' : 'Add grid line'}
+            {draft.id ? t('shell.grid.save_changes') : t('shell.grid.add_grid')}
           </button>
         </div>
         {/* B2 (UI/UX audit): implementation detail → semantic copy. */}
         <p className="grid-hint">
-          起止坐标填 0（或 0/0）表示该轴线贯通整个视图（±20 m）；其余数字为普通工程坐标（m）。
+          {t('shell.grid.span_hint')}
         </p>
         {error && <div className="grid-error">{error}</div>}
       </form>

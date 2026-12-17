@@ -1,6 +1,8 @@
+import { useI18n } from '../shared/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../shared/api';
+import { recordEvent, recordError } from '../shared/telemetry';
 import type { CurrentProject, ProjectSummary } from '../shared/types';
 import { useAppStore } from './store/appStore';
 import { useToastApi } from '../shared/toast';
@@ -47,12 +49,29 @@ function mergeRows(projects: ProjectSummary[], recent: RecentProject[]): Row[] {
   return [...rows, ...rest];
 }
 
-function uniqueProjectName(base: string, existing: string[]): string {
-  const taken = new Set(existing.map((n) => n.toLowerCase()));
-  if (!taken.has(base.toLowerCase())) return base;
+function slugifyProjectName(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'project';
+}
+
+function uniqueProjectName(base: string, existing: { name: string; path: string }[]): string {
+  // Display names and file slugs are different keys: an orphaned file can
+  // occupy sample-project.omnim while its internal name is something else.
+  const names = new Set(existing.map((p) => p.name.toLowerCase()));
+  const slugs = new Set(
+    existing.map((p) => p.path.split(/[\\/]/).pop()!.replace(/\.omnim$/i, '').toLowerCase()),
+  );
+  let candidate = base;
   let n = 2;
-  while (taken.has(`${base} ${n}`.toLowerCase())) n += 1;
-  return `${base} ${n}`;
+  while (names.has(candidate.toLowerCase()) || slugs.has(slugifyProjectName(candidate))) {
+    candidate = `${base} ${n}`;
+    n += 1;
+  }
+  return candidate;
 }
 
 function formatWhen(seconds: number | null | undefined): string {
@@ -62,6 +81,7 @@ function formatWhen(seconds: number | null | undefined): string {
 
 /** Project home (UI-DAT-01): new / open / recent / sample. */
 export function ProjectsPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToastApi();
   const refresh = useAppStore((s) => s.refresh);
@@ -74,6 +94,9 @@ export function ProjectsPage() {
   const [name, setName] = useState('Untitled');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Creating before the list loads would pick a name that slugifies onto an
+  // existing file (the sample button used to race into a 409 on warm dirs).
+  const [loaded, setLoaded] = useState(false);
 
   const reload = useCallback(async () => {
     setError(null);
@@ -83,6 +106,8 @@ export function ProjectsPage() {
       setCurrent(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -107,39 +132,89 @@ export function ProjectsPage() {
       lastOpened: Date.now(),
     });
     resetSaveState();
+    // Session-open must be true before the workspace route guards run (App's
+    // currentProject() effect redirects to /projects while it is still false).
     await refresh();
     reloadScene();
     navigate('/');
   }, [navigate, refresh, reloadScene, remember, resetSaveState]);
 
   const create = useCallback(async (projectName: string, sample: boolean) => {
+    if (!loaded) {
+      setError('Project list is still loading. Try again in a moment.');
+      return;
+    }
     setBusy(sample ? 'sample' : 'new');
     setError(null);
     try {
-      const resolved = uniqueProjectName(projectName.trim() || 'Untitled', projects.map((p) => p.name));
-      const project = await api.newProject(resolved, sample);
-      toast.success(`Created ${project.name}`);
+      const baseName = projectName.trim() || 'Untitled';
+      let resolved = uniqueProjectName(baseName, rows);
+      let attempt = 2;
+      let project;
+      // The server keys projects by file slug. A stale/orphaned file can still
+      // collide after the client-side check, so resolve a 409 by suffixing.
+      for (;;) {
+        try {
+          project = await api.newProject(resolved, sample);
+          break;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          if (!message.startsWith('409 ') || attempt > 100) throw err;
+          resolved = `${baseName} ${attempt}`;
+          attempt += 1;
+        }
+      }
+      toast.success(t('shell.projects.created', { name: project.name }));
+      recordEvent('omnim.project.create', {
+        template_id: sample ? 'sample' : 'blank',
+        unit_system: (project as { units?: string }).units ?? 'metric',
+      });
       await enterWorkspace(project);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast.error(`New project failed: ${message}`);
+      toast.error(t('shell.projects.create_title'), {
+        code: 'OMNI-API-0001',
+        reason: message,
+        recovery: t('shell.projects.open_recovery'),
+        details: message,
+      });
+      recordError('OMNI-API-0001', {
+        severity: 'validation',
+        area: 'project',
+        operation: 'project.create',
+      });
     } finally {
       setBusy(null);
     }
-  }, [enterWorkspace, projects, toast]);
+  }, [enterWorkspace, loaded, rows, toast]);
 
   const open = useCallback(async (path: string) => {
     setBusy(path);
     setError(null);
     try {
+      const startedAt = Date.now();
       const project = await api.openProject(path);
-      toast.success(`Opened ${project.name}`);
+      recordEvent('omnim.project.open', {
+        source: 'recent',
+        load_ms: Date.now() - startedAt,
+      });
+      toast.success(t('shell.projects.opened', { name: project.name }));
       await enterWorkspace(project);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast.error(`Open failed: ${message}`);
+      toast.error(t('shell.projects.open_title'), {
+        code: 'OMNI-IO-0001',
+        reason: message,
+        recovery: t('shell.projects.open_recovery'),
+        details: message,
+      });
+      recordError('OMNI-IO-0001', {
+        severity: 'recoverable',
+        area: 'project',
+        operation: 'project.open',
+      });
     } finally {
       setBusy(null);
     }
@@ -157,17 +232,17 @@ export function ProjectsPage() {
     <div className="projects-page">
       <header className="projects-header">
         <div>
-          <h1>OmniM Projects</h1>
-          <p>Choose a project file or start a new model.</p>
+          <h1>{t('shell.projects.title')}</h1>
+          <p>{t('shell.projects.subtitle')}</p>
         </div>
         <div className="projects-local-note" role="note">
-          Local server, no authentication. Do not expose this port to a network.
+          {t('shell.projects.local_note')}
         </div>
       </header>
 
       <section className="projects-grid">
         <div className="projects-panel">
-          <h2>New project</h2>
+          <h2>{t('shell.projects.new')}</h2>
           <form
             className="projects-new-form"
             onSubmit={(event) => {
@@ -178,46 +253,46 @@ export function ProjectsPage() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              aria-label="Project name"
-              placeholder="Project name"
+              aria-label={t('shell.projects.project_name')}
+              placeholder={t('shell.projects.project_name')}
             />
-            <button type="submit" className="primary" disabled={busy !== null || !name.trim()}>
-              {busy === 'new' ? 'Creating…' : 'Create'}
+            <button type="submit" className="primary" disabled={busy !== null || !loaded || !name.trim()}>
+              {busy === 'new' ? t('shell.projects.creating') : 'Create'}
             </button>
           </form>
           <button
             type="button"
             className="sample-button"
-            disabled={busy !== null}
+            disabled={busy !== null || !loaded}
             onClick={() => void create('Sample Project', true)}
           >
-            {busy === 'sample' ? 'Creating sample…' : 'Open sample project (2 storeys + grid)'}
+            {busy === 'sample' ? t('shell.projects.creating_sample') : t('shell.projects.sample')}
           </button>
 
           {current?.open && (
             <div className="projects-current">
-              <span className="projects-current-label">Current session</span>
+              <span className="projects-current-label">{t('shell.projects.current')}</span>
               <strong>{current.name}</strong>
-              <span>{current.path ?? 'in memory'}</span>
-              <button type="button" onClick={() => navigate('/')}>Return to workspace</button>
+              <span>{current.path ?? t('shell.projects.in_memory')}</span>
+              <button type="button" onClick={() => navigate('/')}>{t('shell.projects.return')}</button>
             </div>
           )}
         </div>
 
         <div className="projects-panel">
-          <h2>Recent and available projects</h2>
+          <h2>{t('shell.projects.recent')}</h2>
           {error && <p className="error" role="alert">{error}</p>}
           {rows.length === 0 ? (
             <div className="projects-empty">
-              <p>No projects yet. Create one above or open the sample.</p>
+              <p>{t('shell.projects.empty')}</p>
             </div>
           ) : (
             <table className="projects-table">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Last opened / modified</th>
-                  <th>Size</th>
+                  <th>{t('shell.projects.col_name')}</th>
+                  <th>{t('shell.projects.col_modified')}</th>
+                  <th>{t('shell.projects.col_size')}</th>
                   <th />
                 </tr>
               </thead>
@@ -227,17 +302,17 @@ export function ProjectsPage() {
                     <td>
                       <strong>{row.name}</strong>
                       <div className="projects-path">{row.path}</div>
-                      {row.missing && <span className="projects-badge">Missing file</span>}
+                      {row.missing && <span className="projects-badge">{t('shell.projects.missing')}</span>}
                     </td>
                     <td>{row.lastOpened ? formatWhen(row.lastOpened / 1000) : formatWhen(row.modified)}</td>
                     <td>{formatBytes(row.size)}</td>
                     <td className="projects-actions">
                       {!row.missing && (
-                        <button type="button" onClick={() => void open(row.path)} disabled={busy !== null}>
-                          {busy === row.path ? 'Opening…' : 'Open'}
+                        <button type="button" onClick={() => void open(row.path)} disabled={busy !== null || !loaded}>
+                          {busy === row.path ? t('shell.projects.opening') : t('shell.projects.open')}
                         </button>
                       )}
-                      <button type="button" onClick={() => forget(row.path)}>Remove</button>
+                      <button type="button" onClick={() => forget(row.path)}>{t('shell.projects.remove')}</button>
                     </td>
                   </tr>
                 ))}

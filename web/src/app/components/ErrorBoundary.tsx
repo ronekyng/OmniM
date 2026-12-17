@@ -1,4 +1,6 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '../../shared/i18n';
+import { announce } from '../../shared/announcer';
 
 type Props = {
   children: ReactNode;
@@ -19,6 +21,7 @@ type State = { error: Error | null; info: string | null };
  */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null, info: null };
+  private headingRef = createRef<HTMLHeadingElement>();
 
   static getDerivedStateFromError(error: Error): Partial<State> {
     return { error };
@@ -27,10 +30,17 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     this.setState({ info: info.componentStack ?? null });
     console.error(`[${this.props.scope ?? 'ui'}] uncaught render error`, error, info);
+    // A11Y §9 (UI-A11Y-08): error boundaries announce assertively.
+    announce(
+      t('a11y.announce.panel_failed', { recovery: t('a11y.announce.panel_recovery') }),
+      'assertive',
+    );
+    // A11Y §4: the fallback heading announces and receives focus after commit.
+    setTimeout(() => this.headingRef.current?.focus(), 0);
   }
 
-  componentDidUpdate(prev: Props) {
-    if (prev.resetKey !== this.props.resetKey && this.state.error) {
+  componentDidUpdate(prevProps: Props) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
       this.setState({ error: null, info: null });
     }
   }
@@ -46,22 +56,22 @@ export class ErrorBoundary extends Component<Props, State> {
     const scope = this.props.scope ?? 'This panel';
     return (
       <div className="error-boundary" role="alert">
-        <h3>{scope} crashed</h3>
-        <p>The rest of the workspace is still usable. Retry to remount this area.</p>
+        <h3 ref={this.headingRef} tabIndex={-1}>{scope} {t('shell.error.crashed')}</h3>
+        <p>{t('shell.error.still_usable')}</p>
         <p className="error-boundary-code">
           {error.name}: {error.message}
         </p>
         <div className="confirm-actions">
           <button type="button" onClick={this.retry}>
-            Retry
+            {t('shell.error.retry')}
           </button>
           <button type="button" onClick={() => window.location.reload()}>
-            Reload app
+            {t('shell.error.reload')}
           </button>
         </div>
         {info && (
           <details>
-            <summary>Details</summary>
+            <summary>{t('shell.error.details')}</summary>
             <pre>{info}</pre>
           </details>
         )}

@@ -28,6 +28,7 @@ evidence: "n/a (design contract)"
 | 属性 | 有类型、可枚举、在本文档登记 |
 | PII | 禁止：不含名称、路径、几何或自由文本 |
 | 稳定性 | 重命名需要版本升级与过渡期 |
+| 会话标识 | 信封字段 `session_id`：每会话随机（sessionStorage），不跨会话持久，不作人员标识 |
 
 基线事件：
 
@@ -38,16 +39,18 @@ evidence: "n/a (design contract)"
 | `omnim.project.open` | 项目打开 | source（recent/file/sample）、load_ms、object_count_bucket |
 | `omnim.project.save` | 显式保存 | result、duration_ms、object_count_bucket |
 | `omnim.project.recover` | 显示恢复提示 | offered（布尔）、accepted（布尔） |
-| `omnim.object.create` | 创建成功 | object_type、method（ribbon/palette/console） |
+| `omnim.object.create` | 创建成功 | object_type、method（ribbon/palette/console/tree） |
 | `omnim.object.delete` | 删除确认 | object_type、child_count_bucket |
 | `omnim.selection.change` | 选择稳定 500 ms | count_bucket、source（viewport/tree） |
 | `omnim.panel.switch` | 停靠标签切换 | dock、tab_id |
 | `omnim.theme.change` | 切换主题 | from、to |
 | `omnim.locale.change` | 切换语言 | from、to |
-| `omnim.error.shown` | 任一错误码出现 | code、severity、area |
+| `omnim.error.shown` | 任一错误码出现 | code、severity、area、operation、result、correlation_id |
 | `omnim.diagnostics.export` | 导出诊断包 | trigger（user/error_boundary） |
 
 需求：UI-TLM-01。
+
+**已交付（2026-11-27，UI-TLM-01 ✅）：** `shared/telemetry.ts` 的 `EVENT_DEFINITIONS` 与本文档表格逐事件比对（单测读取本文件），12 个基线事件全部登记、`schema_version` 恒为 1；属性有类型且为白名单。已埋点事件：`app.start`、`project.create/open/save`、`theme.change`、`locale.change`、`diagnostics.export`；其余事件待 TLM-02/03 埋点批次。
 
 ## 3. 漏斗
 
@@ -65,6 +68,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-TLM-02。
 
+**已交付（2026-11-27，UI-TLM-02 ✅）：** 五步漏斗事件全部埋点（app.start、project.create/open、object.create、project.save、project.open 重开），信封 `session_id` 每会话随机（sessionStorage，不跨会话、不作人员标识）；单测验证顺序与唯一 session_id，e2e 走「示例项目 → 命令面板创建楼层 → Ctrl+S」确认四步入缓冲。
+
 ## 4. 错误事件
 
 | 规则 | 取值 |
@@ -74,6 +79,8 @@ evidence: "n/a (design contract)"
 | 关联 | `correlation_id` 与本地诊断日志一致 |
 | 采样 | 阻断 100%，可恢复 25%，校验 0% |
 | 需求 | UI-TLM-03 |
+
+**已交付（2026-11-27，UI-TLM-03 ✅）：** `recordError()` 校验目录错误码（`OMNI-<AREA>-NNNN`）、载荷固定 code/severity/area/operation/result/correlation_id，禁止对象名/路径/几何/堆栈；采样 blocking 100%、recoverable 25%、validation 0%（随机可注入）；correlation_id 同步写入本地诊断日志。已接线保存/打开/导入失败与会话掉线；单测 4 例 + e2e 掉线断言。
 
 ## 5. 性能指标
 
@@ -89,6 +96,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-TLM-04。
 
+**已交付（2026-11-27，UI-TLM-04 ✅）：** 性能夹具每次追加样本到 `/tmp/opencode/perf-samples.jsonl`（含 gpu_class 与 object_count_bucket 维度），`scripts/perf_percentiles.py` 聚合 p50/p95 输出 `perf-percentiles.json`，CI `perf` job 以 `--repeat-each=5` 运行夹具后聚合并上传制品；本机 5 次：FCP p50 328 / p95 352 ms、命令面板 p50 8.2 / p95 8.7 ms、重开 p50 636 / p95 677 ms。
+
 ## 6. 诊断导出
 
 | 项 | 说明 |
@@ -99,6 +108,8 @@ evidence: "n/a (design contract)"
 | 脱敏 | 路径缩减为 `<root>/…`；对象名替换为 `<object>` |
 | 保留 | 由用户控制；绝不自动上传 |
 | 降级 | 没有收集端时，本导出就是支持通道 |
+
+**已交付（2026-11-27，UI-TLM-05 ✅）：** 诊断导出的触发点在命令面板 Help 组与 F1 帮助对话框；日志中的文件系统路径经 `sanitizeText` 缩减为 `<root>/…`（POSIX/Windows 单测），对象名与几何从不进入包内；本导出即支持通道——产品没有任何自动上传端点。
 
 需求：UI-TLM-05。
 
@@ -116,6 +127,10 @@ evidence: "n/a (design contract)"
 规则：所有帮助入口必须离线可用；不得有死链；帮助截图必须与当前主题一致。
 
 需求：UI-TLM-06。
+
+**已交付（2026-11-27，UI-TLM-06 ✅）：** 设置/关于对话框承载版本、构建哈希、服务版本、GPU、绑定/鉴权/数据目录、AGPL-3.0 与发布说明链接（`/api/changelog` 编译期内嵌 CHANGELOG，离线可用）；快捷键参考（F1，注册表生成）、示例项目与诊断导出/摘要复制就位；`?` 上下文帮助落地——面板/区域用 `data-help` 标记经 `role=status` 播报（左/右停靠、底面板、视口、标题栏），命令面板内 `?` 解释聚焦命令并给禁用原因。证据：`e2e/contextHelp.spec.ts`、`e2e/securityNotice.spec.ts`。
+
+**已交付（2026-11-27，UI-TLM-06 🔀）：** 设置/关于对话框（标题栏信息按钮 + 命令面板 `help.settings`/`help.about`）承载版本、构建哈希、服务版本、GPU、绑定/鉴权/数据目录、AGPL-3.0 许可与发布说明链接（`/api/changelog` 编译期内嵌 CHANGELOG，离线可用）；快捷键参考（F1）、示例项目与诊断导出/复制摘要均已就位。仍未完成：面板与禁用命令的 `?` 上下文帮助。
 
 ## 8. 非目标
 

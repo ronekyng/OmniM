@@ -7,6 +7,9 @@ import { useToastApi } from '../../shared/toast';
 import { useConfirm } from './ConfirmDialog';
 import { nextAutoName } from '../../shared/naming';
 import { useAppStore } from '../store/appStore';
+import { useI18n } from '../../shared/i18n';
+import { recordEvent, recordError } from '../../shared/telemetry';
+import { announce } from '../../shared/announcer';
 import { CreatePanel } from './create/CreatePanel';
 import { AssemblyPanel } from './create/AssemblyPanel';
 import type { ObjectType, GeometryType, CreationForm } from '../../shared/types/creation';
@@ -51,8 +54,25 @@ export function MainToolbar({
   const toast = useToastApi();
   const confirm = useConfirm();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const { t } = useI18n();
   const [assemblyOpen, setAssemblyOpen] = useState(false);
+  // UI-FBK-03 (FEEDBACK_ERRORS §4): an import visible for >1 s shows progress
+  // with elapsed seconds and stays cancellable (client abort; server-side
+  // cancellation is a registered backlog note in the contract).
+  const [importProgress, setImportProgress] = useState<{ file: string; elapsed: number } | null>(null);
+  const importAbortRef = useRef<{ controller: AbortController; timer: ReturnType<typeof setInterval> } | null>(null);
   const [activeDomain, setActiveDomain] = useState<string | null>(null);
+  // Phase 8-5: a domain switch also opens the matching domain panel
+  // (registered in defaultPanels; panels live in the right dock).
+  const setDomainPanelOpen = useAppStore((s) => s.setDomainPanelOpen);
+  const handleDomainSwitch = (domain: string) => {
+    const next = activeDomain === domain ? null : domain;
+    setActiveDomain(next);
+    setDomainPanelOpen('building', domain === 'building');
+    setDomainPanelOpen('civil', domain === 'civil');
+    setDomainPanelOpen('plant', domain === 'plant');
+    setDomainPanelOpen('mechanical', domain === 'mechanical');
+  };
   // Ribbon contract (IA_SHELL §3.3): start scoped to the building discipline
   // so the contextual command row is real from the first second.
   useEffect(() => { setActiveDomain((d) => d ?? 'building'); }, []);
@@ -96,7 +116,7 @@ export function MainToolbar({
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         creationDispatch({ type: 'failCreation', error: msg });
-        toast.error(`创建失败: ${msg}`);
+        toast.error(t('shell.toolbar.create_failed', { msg }));
       }
     };
     void doCreate();
@@ -130,7 +150,7 @@ export function MainToolbar({
     // in `.catch(() => {})`, which ate HTTP 500s and read as "saved
     // successfully" — surface them.
     const warnField = (err: unknown) =>
-      toast.error(`附加字段保存失败: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`${t('shell.toolbar.extra_save_failed')}: ${err instanceof Error ? err.message : String(err)}`);
 
     // Ensure the catalog is loaded so we can resolve the selected ComponentDef.
     await ensureCatalogLoaded().catch(warnField);
@@ -299,6 +319,7 @@ export function MainToolbar({
       });
     }
 
+    recordEvent('omnim.object.create', { object_type: objectType, method: 'ribbon' });
     if (form.ifcClass || form.desc) {
       await api.updateProperties(obj.id, {
         name: obj.name,
@@ -334,6 +355,7 @@ export function MainToolbar({
       }
     }
 
+    announce(t('a11y.announce.object_created', { name: obj.name || 'object' }), 'polite');
     toast.success(`Created ${obj.name || 'object'}`);
   }
 
@@ -362,6 +384,14 @@ export function MainToolbar({
     return { Cone: { radius_bottom: p1, radius_top: p2, height: p3, segments: 16 } };
   }
 
+  const typeLabel = (type: string): string => {
+    const key = `nav.type.${type}`;
+    const translated = t(key as never);
+    if (translated !== key) return translated;
+    const lk = DOMAIN_GROUPS[activeDomain ?? 'building']?.labelKeys[type];
+    return lk ? t(lk as never) : type;
+  };
+
   function handleDomainObjectClick(t: string) {
     if (PICKING_TYPES.has(t as ObjectType)) {
       creationDispatch({ type: 'startPicking', objectType: t as ObjectType });
@@ -376,7 +406,7 @@ export function MainToolbar({
     const result = validateForm(creationForm);
     setFormErrors(result.errors);
     if (!result.valid) {
-      toast.error('请修正表单错误');
+      toast.error(t('shell.toolbar.fix_errors'));
       return;
     }
     creationDispatch({ type: 'submitCreation' });
@@ -404,26 +434,76 @@ export function MainToolbar({
 
   async function importIfc(file: File) {
     const normalize = await confirm({
-      title: 'Move imported model to origin?',
-      message: 'Cancel keeps the original IFC coordinates.',
-      confirmLabel: 'Move to origin',
-      cancelLabel: 'Keep coordinates',
+      title: t('shell.import.move_title'),
+      message: t('shell.import.move_body'),
+      confirmLabel: t('shell.import.move_confirm'),
+      cancelLabel: t('shell.import.move_cancel'),
     });
     const replace = await confirm({
-      title: 'Replace the current project?',
-      message: 'Cancel merges the imported objects into the open project.',
-      confirmLabel: 'Replace',
-      cancelLabel: 'Merge',
+      title: t('shell.import.replace_title'),
+      message: t('shell.import.replace_body'),
+      confirmLabel: t('shell.import.replace_confirm'),
+      cancelLabel: t('shell.import.merge_cancel'),
       danger: true,
     });
-    const result = await api.importIfc(await file.text(), { normalize, mode: replace ? 'replace' : 'merge' });
-    if (!result.success) {
-      toast.error(`Import failed: ${result.message}`);
-      return;
+    const content = await file.text();
+    const controller = new AbortController();
+    const startedAt = Date.now();
+    // >1 s gate: before that the request stays invisible (FEEDBACK_ERRORS §4).
+    const timer = setInterval(() => {
+      setImportProgress({ file: file.name, elapsed: Math.round((Date.now() - startedAt) / 1000) });
+    }, 1000);
+    importAbortRef.current = { controller, timer };
+    try {
+      const result = await api.importIfc(content, { normalize, mode: replace ? 'replace' : 'merge', signal: controller.signal });
+      if (!result.success) {
+        toast.error(t('shell.import.failed_title'), {
+          code: 'OMNI-IO-0007',
+          reason: result.message,
+          recovery: t('shell.import.recovery'),
+          details: result.message,
+        });
+        recordError('OMNI-IO-0007', {
+          severity: 'recoverable',
+          area: 'import',
+          operation: 'import.ifc',
+        });
+        return;
+      }
+      toast.success(t('shell.import.done', { count: result.imported }));
+      onImported();
+    } catch (err) {
+      if (controller.signal.aborted) {
+        toast.success(t('shell.panel.import.cancel'));
+      } else {
+        throw err;
+      }
+    } finally {
+      clearInterval(timer);
+      importAbortRef.current = null;
+      setImportProgress(null);
     }
-    toast.success(`Imported ${result.imported} objects`);
-    onImported();
   }
+
+  function cancelImport() {
+    importAbortRef.current?.controller.abort();
+  }
+
+  const importProgressOverlay = importProgress ? (
+    <div className="progress-overlay" role="alertdialog" aria-label={t('shell.toolbar.importing_model')}>
+      <div className="progress-dialog">
+        <p className="progress-title">{t('shell.panel.import.title')} <b>{importProgress.file}</b>…</p>
+        <div
+          className="progress-indeterminate"
+          role="progressbar"
+          aria-label={t('shell.toolbar.import_progress')}
+          aria-live="polite"
+        />
+        <p className="progress-elapsed">{t('shell.panel.import.elapsed_s', { count: importProgress.elapsed })}</p>
+        <button type="button" onClick={cancelImport}>{t('shell.panel.import.cancel')}</button>
+      </div>
+    </div>
+  ) : null;
 
   async function doUndo() {
     try {
@@ -447,17 +527,17 @@ export function MainToolbar({
 
   return (
     <>
-      <div className="main-toolbar">
-        <button onClick={onRefresh} title="Refresh"><IcoRefresh /></button>
-        <button className="accent" onClick={() => { setAssemblyOpen(false); handleDomainObjectClick('wall'); }} title="Create object"><IcoAdd /><span className="btn-label">Create</span></button>
-        <button onClick={() => { setAssemblyOpen((v) => !v); }} title="Assembly (multi-part)"><IcoAssy /><span className="btn-label">Assembly</span></button>
-        <button className="danger" disabled={selectedIds.length === 0} onClick={onDelete} title="Delete selected"><IcoDelete /><span className="btn-label">Delete</span></button>
+      <div className="main-toolbar" role="toolbar" aria-label={t('shell.toolbar.modeling_commands')} aria-orientation="horizontal">
+        <button onClick={onRefresh} title={t('shell.toolbar.refresh')}><IcoRefresh /></button>
+        <button className="accent" onClick={() => { setAssemblyOpen(false); handleDomainObjectClick('wall'); }} title="Create object"><IcoAdd /><span className="btn-label">{t('shell.toolbar.label_create')}</span></button>
+        <button onClick={() => { setAssemblyOpen((v) => !v); }} title="Assembly (multi-part)"><IcoAssy /><span className="btn-label">{t('shell.toolbar.label_assembly')}</span></button>
+        <button className="danger" disabled={selectedIds.length === 0} onClick={onDelete} title="Delete selected"><IcoDelete /><span className="btn-label">{t('shell.toolbar.label_delete')}</span></button>
         <span className="separator" />
-        <button disabled={!canUndo} onClick={() => void doUndo()} title="Undo (Ctrl+Z)"><IcoUndo /></button>
-        <button disabled={!canRedo} onClick={() => void doRedo()} title="Undo"><IcoRedo /></button>
+        <button disabled={!canUndo} onClick={() => void doUndo()} title={t('shell.toolbar.undo_shortcut')}><IcoUndo /></button>
+        <button disabled={!canRedo} onClick={() => void doRedo()} title={t('shell.toolbar.redo')}><IcoRedo /></button>
         <span className="separator" />
-        <button onClick={() => fileRef.current?.click()} title="Import IFC"><IcoImport /><span className="btn-label">Import</span></button>
-        <button onClick={() => void exportIfc()} title="Export IFC"><IcoExport /><span className="btn-label">Export</span></button>
+        <button onClick={() => fileRef.current?.click()} title="Import IFC"><IcoImport /><span className="btn-label">{t('shell.toolbar.label_import')}</span></button>
+        <button onClick={() => void exportIfc()} title="Export IFC"><IcoExport /><span className="btn-label">{t('shell.toolbar.label_export')}</span></button>
         <span className="separator" />
         <button className="accent component-action" onClick={async () => {
           try {
@@ -465,35 +545,35 @@ export function MainToolbar({
             const comp = await api.createComponent({ name: nextAutoName('Component', names) });
             onEditComponent?.(comp.id);
           } catch (e) {
-            toast.error(`创建 Component 失败: ${e instanceof Error ? e.message : String(e)}`);
+            toast.error(`${t('shell.toolbar.comp_create_failed')}: ${e instanceof Error ? e.message : String(e)}`);
           }
-        }} title="创建 Component 并进入编辑器"><IcoSketch /><span className="btn-label">Component</span></button>
+        }} title={t('shell.toolbar.comp_create_title')}><IcoSketch /><span className="btn-label">Component</span></button>
         <span className="separator" />
-        <button onClick={() => setCatalogOpen((v) => !v)} title="Catalog browser"><IcoCatalog /><span className="btn-label">Catalog</span></button>
-        <button onClick={() => navigate('/series-manager')} title="Series Manager"><IcoSeries /><span className="btn-label">Series</span></button>
-        <button onClick={() => navigate('/library-manager')} title="Library Manager"><IcoCatalog /><span className="btn-label">Library</span></button>
+        <button onClick={() => setCatalogOpen((v) => !v)} title="Catalog browser"><IcoCatalog /><span className="btn-label">{t('shell.toolbar.label_catalog')}</span></button>
+        <button onClick={() => navigate('/series-manager')} title="Series Manager"><IcoSeries /><span className="btn-label">{t('shell.toolbar.label_series')}</span></button>
+        <button onClick={() => navigate('/library-manager')} title="Library Manager"><IcoCatalog /><span className="btn-label">{t('shell.toolbar.label_library')}</span></button>
         <span className="separator" />
-        <button className={`domain-switch ${activeDomain === 'building' ? 'active' : ''}`} onClick={() => setActiveDomain('building')} title="建筑" aria-pressed={activeDomain === 'building'}><IcoGrid /><span className="btn-label">建筑</span></button>
-        <button className={`domain-switch ${activeDomain === 'civil' ? 'active' : ''}`} onClick={() => setActiveDomain('civil')} title="土木" aria-pressed={activeDomain === 'civil'}><IcoGrid /><span className="btn-label">土木</span></button>
-        <button className={`domain-switch ${activeDomain === 'plant' ? 'active' : ''}`} onClick={() => setActiveDomain('plant')} title="工厂" aria-pressed={activeDomain === 'plant'}><IcoGrid /><span className="btn-label">工厂</span></button>
-        <button className={`domain-switch ${activeDomain === 'mechanical' ? 'active' : ''}`} onClick={() => setActiveDomain('mechanical')} title="机械" aria-pressed={activeDomain === 'mechanical'}><IcoGrid /><span className="btn-label">机械</span></button>
+        <button className={`domain-switch ${activeDomain === 'building' ? 'active' : ''}`} onClick={() => handleDomainSwitch('building')} title={t('shell.nav.group.label.building')} aria-pressed={activeDomain === 'building'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.building')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'civil' ? 'active' : ''}`} onClick={() => handleDomainSwitch('civil')} title={t('shell.nav.group.label.civil')} aria-pressed={activeDomain === 'civil'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.civil')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'plant' ? 'active' : ''}`} onClick={() => handleDomainSwitch('plant')} title={t('shell.nav.group.label.plant')} aria-pressed={activeDomain === 'plant'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.plant')}</span></button>
+        <button className={`domain-switch ${activeDomain === 'mechanical' ? 'active' : ''}`} onClick={() => handleDomainSwitch('mechanical')} title={t('shell.nav.group.label.mechanical')} aria-pressed={activeDomain === 'mechanical'}><IcoGrid /><span className="btn-label">{t('shell.nav.group.label.mechanical')}</span></button>
       </div>
 
       {activeDomain && (
-        <div className="domain-toolbar" role="toolbar" aria-label={`${DOMAIN_GROUPS[activeDomain].label} 命令组`}>
-          <span className="ribbon-group-label">创建</span>
-          {DOMAIN_GROUPS[activeDomain]?.types.map((t) => (
+        <div className="domain-toolbar" role="toolbar" aria-label={`${t(`nav.group.label.${activeDomain}` as never)} ${t('shell.nav.group.create')}`}>
+          <span className="ribbon-group-label">{t('shell.nav.group.create')}</span>
+          {DOMAIN_GROUPS[activeDomain ?? 'building']?.types.map((type) => (
             <button
-              key={t}
-              className={creationObjectType === t ? 'active' : ''}
-              onClick={() => handleDomainObjectClick(t)}
-              title={t}
+              key={type}
+              className={creationObjectType === type ? 'active' : ''}
+              onClick={() => handleDomainObjectClick(type)}
+              title={type}
             >
-              {DOMAIN_GROUPS[activeDomain]?.labels[t] || t}
+              {typeLabel(type)}
             </button>
           ))}
           {creationObjectType && (
-            <span className="domain-tool-indicator">当前：{DOMAIN_GROUPS[activeDomain]?.labels[creationObjectType] || creationObjectType} · Esc 取消</span>
+            <span className="domain-tool-indicator">{t('shell.toolbar.current_indicator', { label: creationObjectType ? typeLabel(creationObjectType) : '' })}</span>
           )}
         </div>
       )}
@@ -505,6 +585,7 @@ export function MainToolbar({
           event.currentTarget.value = '';
         }}
       />
+      {importProgressOverlay}
 
       {showCreatePanel && creationForm && (
         <CreatePanel

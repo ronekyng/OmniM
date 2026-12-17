@@ -4,10 +4,16 @@ on:
   pull_request:
   push:
     branches: [main, develop]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # slvs 0.6.0 bundles mimalloc C sources using C11 ATOMIC_VAR_INIT, which is
+  # absent from newer GCC's default C23 mode; pin the C standard for builds.
+  CFLAGS: -std=gnu11
 
 jobs:
   rust:
@@ -19,6 +25,10 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Install protoc
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets
         # TODO: add `-D warnings` once the existing-warnings backlog is clean
@@ -38,9 +48,40 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # SECURITY_PRIVACY §5 (UI-SEC-04): lockfile audit gate.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  perf:
+    name: Perf percentiles (UI-TLM-04)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install protoc
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # TELEMETRY §5: aggregate p50/p95 from five fixture runs.
+      - run: npx playwright test e2e/perf.spec.ts -g "PRF-01/02" --repeat-each=5
+      - run: python3 ../scripts/perf_percentiles.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf-percentiles
+          path: /tmp/opencode/perf-percentiles.json
 
   e2e:
     name: E2E (Playwright)
@@ -52,6 +93,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Install protoc
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,9 +104,50 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Build server binary
+        working-directory: .
+        run: |
+          set +e
+          cargo build --quiet --bin omnim 2>/tmp/omnim-build.log
+          code=$?
+          if [ $code -ne 0 ]; then
+            msg=$(grep -nE 'error(\[|:)|panicked|failed to run|failed to compile|not found|No such file|fatal error|CMake Error|undefined reference' /tmp/omnim-build.log | tail -40 | tr '\n' ' ' | sed 's/%/%25/g')
+            if [ -z "$msg" ]; then
+              msg=$(tail -40 /tmp/omnim-build.log | tr '\n' ' ' | sed 's/%/%25/g')
+            fi
+            printf '::error title=cargo build failed::%s\n' "$msg"
+            printf '%s\n' "$msg" | head -c 60000
+          fi
+          exit $code
+      - run: npm run test:e2e
+
+  matrix:
+    name: Browser matrix (CMP-01)
+    # COMPATIBILITY §2: primary Chromium runs every PR (e2e job); the full
+    # candidate matrix runs on release branches / manual dispatch.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install protoc
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: cargo build --quiet --bin omnim
         working-directory: .
-      - run: npm run test:e2e
+      - run: npm run test:matrix
 
   docs:
     name: Docs + write-path guards
