@@ -43,7 +43,12 @@ async fn create_wall(port: u16, name: &str) -> serde_json::Value {
     serde_json::from_str(&text).unwrap_or_else(|_| panic!("wall failed: {}", text))
 }
 
-async fn place(port: u16, kind: &str, wall: &str, extra: serde_json::Value) -> (u16, serde_json::Value) {
+async fn place(
+    port: u16,
+    kind: &str,
+    wall: &str,
+    extra: serde_json::Value,
+) -> (u16, serde_json::Value) {
     let client = reqwest::Client::new();
     let height = if kind == "door" { 2.1 } else { 1.5 };
     let mut body = serde_json::json!({
@@ -125,7 +130,10 @@ async fn double_door_and_sill_window_record_variants() {
     // Schedule grouped by (type, size, frame props).
     let client = reqwest::Client::new();
     let rows = client
-        .get(url(port, &format!("/api/schedules/openings?root_id={}", wall_id)))
+        .get(url(
+            port,
+            &format!("/api/schedules/openings?root_id={}", wall_id),
+        ))
         .send()
         .await
         .unwrap()

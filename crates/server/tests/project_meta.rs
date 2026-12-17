@@ -18,8 +18,7 @@ fn init_library() {
 }
 
 fn tempfile_dir(tag: &str) -> std::path::PathBuf {
-    let dir =
-        std::env::temp_dir().join(format!("omnim-test-meta-{}-{}", tag, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("omnim-test-meta-{}-{}", tag, std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -71,7 +70,12 @@ async fn meta_defaults_round_trip_and_rename() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status().as_u16(), 200, "{}", resp.text().await.unwrap());
+    assert_eq!(
+        resp.status().as_u16(),
+        200,
+        "{}",
+        resp.text().await.unwrap()
+    );
 
     // Rename with a conflict → 409.
     std::fs::write(dir.join("taken.omnim"), "{}").unwrap();
@@ -90,10 +94,18 @@ async fn meta_defaults_round_trip_and_rename() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status().as_u16(), 200, "{}", resp.text().await.unwrap());
+    assert_eq!(
+        resp.status().as_u16(),
+        200,
+        "{}",
+        resp.text().await.unwrap()
+    );
     let saved_new = dir.join("renamed-meta.omnim");
     assert!(saved_new.exists(), "renamed file missing");
-    assert!(!dir.join("project.omnim").exists(), "old file must be removed");
+    assert!(
+        !dir.join("project.omnim").exists(),
+        "old file must be removed"
+    );
 
     // Reopen assert (crash/kill-free simulation of the reopen flow): a fresh
     // Project::load sees every edited field (DAT-07 数据落盘).
@@ -127,7 +139,10 @@ async fn auto_save_writes_with_every_mutation_and_survives_abort() {
     // 持久化，不因盘错误阻塞/失败用户状态 — mutation::persist 只记日志).
     let path = dir.join("mutation.omnim");
     let project: SharedProject = Arc::new(RwLock::new(Project::new("AutoSave")));
-    let router = create_router(project.clone(), Some("/nonexistent-omnim-dir/m.omnim".into()));
+    let router = create_router(
+        project.clone(),
+        Some("/nonexistent-omnim-dir/m.omnim".into()),
+    );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let broke_port = listener.local_addr().unwrap().port();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
@@ -138,18 +153,18 @@ async fn auto_save_writes_with_every_mutation_and_survives_abort() {
         .send()
         .await
         .unwrap();
-    assert_eq!(create.status(), 200, "persist failure must not fail the mutation");
+    assert_eq!(
+        create.status(),
+        200,
+        "persist failure must not fail the mutation"
+    );
     assert!(!path.exists());
 
     // DAT-05: crash-recovery budget — after the normal server ends, a fresh
     // Project::load (same as main.rs `load_or_new`) restores everything with
     // **zero** loss (≤ 5 min budget).
     let ids: Vec<serde_json::Value> = {
-        let list = client
-            .get(url(port, "/api/objects"))
-            .send()
-            .await
-            .unwrap();
+        let list = client.get(url(port, "/api/objects")).send().await.unwrap();
         list.json().await.unwrap()
     };
     void(&ids);

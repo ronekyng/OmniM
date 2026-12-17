@@ -1,3 +1,4 @@
+use axum::http::{header, HeaderValue};
 use axum::{
     extract::{DefaultBodyLimit, Path, Query, Request, State},
     http::{Method, StatusCode},
@@ -16,10 +17,9 @@ use std::{
     sync::Arc,
 };
 use tokio::sync::RwLock;
-use uuid::Uuid;
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
-use axum::http::{header, HeaderValue};
+use uuid::Uuid;
 
 pub mod mutation;
 use mutation::ApiError;
@@ -116,7 +116,11 @@ fn compute_file_state(path: &str) -> Option<FileState> {
         .map(|d| d.as_millis())
         .unwrap_or(0);
     let bytes = std::fs::read(path).ok()?;
-    Some(FileState { path: path.to_string(), mtime_ms, hash: fnv1a64_bytes(&bytes) })
+    Some(FileState {
+        path: path.to_string(),
+        mtime_ms,
+        hash: fnv1a64_bytes(&bytes),
+    })
 }
 
 async fn refresh_file_state(state: &SharedState) {
@@ -144,7 +148,10 @@ pub fn create_router(project: SharedProject, save_path: Option<String>) -> Route
     create_router_with_system(
         project,
         save_path,
-        SystemInfo { host: "127.0.0.1".into(), port: 0 },
+        SystemInfo {
+            host: "127.0.0.1".into(),
+            port: 0,
+        },
     )
 }
 
@@ -166,7 +173,10 @@ pub fn create_router_with_role(
     create_router_with_role_and_system(
         project,
         save_path,
-        SystemInfo { host: "127.0.0.1".into(), port: 0 },
+        SystemInfo {
+            host: "127.0.0.1".into(),
+            port: 0,
+        },
         role,
     )
 }
@@ -334,7 +344,10 @@ pub fn routes_hash() -> String {
 /// is embedded at build time, so the entry works offline and cannot dead-link.
 async fn changelog() -> impl IntoResponse {
     (
-        [(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")],
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "text/markdown; charset=utf-8",
+        )],
         include_str!("../../../docs/status/CHANGELOG.md"),
     )
 }
@@ -412,11 +425,7 @@ fn required_role(method: &Method, path: &str) -> Role {
 
 /// SECURITY_PRIVACY §3 (UI-SEC-02): server-side capability enforcement. UI
 /// hiding is usability only; every mutating endpoint is checked here.
-async fn role_guard(
-    State(state): State<SharedState>,
-    req: Request,
-    next: Next,
-) -> Response {
+async fn role_guard(State(state): State<SharedState>, req: Request, next: Next) -> Response {
     let required = required_role(req.method(), req.uri().path());
     if !state.role.allows(required) {
         return (
@@ -673,7 +682,9 @@ async fn get_project(State(state): State<SharedState>) -> Json<Project> {
 async fn check_project_file(State(state): State<SharedState>) -> Json<serde_json::Value> {
     let recorded = state.file_state.read().await.clone();
     let Some(recorded) = recorded else {
-        return Json(serde_json::json!({ "tracked": false, "changed": false, "missing": false, "hash_changed": false }));
+        return Json(
+            serde_json::json!({ "tracked": false, "changed": false, "missing": false, "hash_changed": false }),
+        );
     };
     let Some(current) = compute_file_state(&recorded.path) else {
         return Json(serde_json::json!({
@@ -690,7 +701,11 @@ async fn check_project_file(State(state): State<SharedState>) -> Json<serde_json
     };
     let equal = in_memory
         .as_deref()
-        .and_then(|json| std::fs::read(&recorded.path).ok().map(|bytes| bytes == json.as_bytes()))
+        .and_then(|json| {
+            std::fs::read(&recorded.path)
+                .ok()
+                .map(|bytes| bytes == json.as_bytes())
+        })
         .unwrap_or(false);
     let hash_changed = current.hash != recorded.hash;
     Json(serde_json::json!({
@@ -1215,8 +1230,12 @@ async fn update_project_meta(
                 }
             }
             p.name = new_name.to_string();
-            p.save(target.to_string_lossy().as_ref())
-                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("save failed: {}", e)))?;
+            p.save(target.to_string_lossy().as_ref()).map_err(|e| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("save failed: {}", e),
+                )
+            })?;
             if let Some(old) = old_path.as_deref() {
                 if let Ok(of) = std::fs::canonicalize(old) {
                     if of != std::fs::canonicalize(&target).unwrap_or_else(|_| of.clone()) {
@@ -5141,8 +5160,7 @@ async fn openings_schedule(
             width_mm: (w * 1000.0).round() as u32,
             height_mm: (h * 1000.0).round() as u32,
             frame_type: prop_string(obj, "frame_type"),
-            leaf_count: prop_string(obj, "leaf_count")
-                .and_then(|v| v.parse::<u32>().ok()),
+            leaf_count: prop_string(obj, "leaf_count").and_then(|v| v.parse::<u32>().ok()),
             with_sill: prop_string(obj, "with_sill").map(|v| v == "true"),
             with_lintel: prop_string(obj, "with_lintel").map(|v| v == "true"),
         };
@@ -6572,7 +6590,10 @@ pub async fn start(server_cfg: ServerConfig) {
     let router = create_router_with_role_and_system(
         server_cfg.project,
         server_cfg.save_path,
-        SystemInfo { host: server_cfg.host.clone(), port: server_cfg.port },
+        SystemInfo {
+            host: server_cfg.host.clone(),
+            port: server_cfg.port,
+        },
         server_cfg.role,
     );
     axum::serve(listener, router).await.expect("server error");

@@ -41,6 +41,7 @@ pub use measurement::{Measurement, MeasurementStore, Point3D};
 pub use object::{InstanceConnector, OmniObject};
 pub use omnim_sketch;
 pub use profile::ProfileType;
+pub use project::UnitSystem;
 pub use project::{DeleteCascade, LevelExtentChange, Project, ProjectStats, SeriesRef, LIBRARY};
 pub use property_def::{
     merge_defs, params_to_property_defs, property_defs_for_type, ObjectPropertyDef, PropertyKind,
@@ -51,4 +52,3 @@ pub use series_store::{
     SeriesStore, SpecComponent,
 };
 pub use store::ObjectStore;
-pub use project::UnitSystem;

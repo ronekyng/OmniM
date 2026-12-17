@@ -10,11 +10,7 @@ use omnim_server::{create_router_with_role, Role, SharedProject};
 use tokio::sync::RwLock;
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "omnim-test-role-{}-{}",
-        tag,
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("omnim-test-role-{}-{}", tag, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -41,7 +37,11 @@ fn url(port: u16, path: &str) -> String {
 }
 
 async fn get(port: u16, path: &str) -> (u16, String) {
-    let resp = reqwest::Client::new().get(url(port, path)).send().await.unwrap();
+    let resp = reqwest::Client::new()
+        .get(url(port, path))
+        .send()
+        .await
+        .unwrap();
     (resp.status().as_u16(), resp.text().await.unwrap())
 }
 
@@ -67,18 +67,28 @@ async fn viewer_reads_but_cannot_mutate() {
     assert_eq!(get(port, "/api/objects").await.0, 200);
 
     for (method, path, body) in [
-        ("POST", "/api/project/new", serde_json::json!({ "name": "Blocked" })),
-        ("POST", "/api/objects", serde_json::json!({ "object_type": "storey", "name": "Blocked" })),
+        (
+            "POST",
+            "/api/project/new",
+            serde_json::json!({ "name": "Blocked" }),
+        ),
+        (
+            "POST",
+            "/api/objects",
+            serde_json::json!({ "object_type": "storey", "name": "Blocked" }),
+        ),
         ("POST", "/api/project/save", serde_json::json!({})),
         ("POST", "/api/undo", serde_json::json!({})),
     ] {
         let (status, text) = request(port, method, path, body).await;
-        assert_eq!(status, 403, "{method} {path} should be forbidden for viewer: {text}");
+        assert_eq!(
+            status, 403,
+            "{method} {path} should be forbidden for viewer: {text}"
+        );
         assert!(text.contains("OMNI-AUTH-0001"), "body: {text}");
     }
     // Read-only POST analysis endpoints stay available to viewers.
-    let (status, _) =
-        request(port, "POST", "/api/earthwork", serde_json::json!({})).await;
+    let (status, _) = request(port, "POST", "/api/earthwork", serde_json::json!({})).await;
     assert_ne!(status, 403, "earthwork is a read/analysis query");
 }
 
@@ -105,10 +115,22 @@ async fn modeler_models_but_admin_only_areas_are_forbidden() {
     assert_eq!(status, 200, "modeler create failed: {body}");
 
     for (method, path, body) in [
-        ("PUT", "/api/project/meta", serde_json::json!({ "description": "x" })),
-        ("POST", "/api/catalog", serde_json::json!({ "name": "C", "category": "beam" })),
+        (
+            "PUT",
+            "/api/project/meta",
+            serde_json::json!({ "description": "x" }),
+        ),
+        (
+            "POST",
+            "/api/catalog",
+            serde_json::json!({ "name": "C", "category": "beam" }),
+        ),
         ("POST", "/api/series", serde_json::json!({ "name": "S" })),
-        ("POST", "/api/series/save", serde_json::json!({ "path": "x.omnimseries" })),
+        (
+            "POST",
+            "/api/series/save",
+            serde_json::json!({ "path": "x.omnimseries" }),
+        ),
         ("POST", "/api/catalog/import", serde_json::json!({})),
     ] {
         let (status, text) = request(port, method, path, body).await;
@@ -118,8 +140,13 @@ async fn modeler_models_but_admin_only_areas_are_forbidden() {
     let (status, _) = get(port, "/api/diagnostics").await;
     assert_eq!(status, 403, "diagnostics is admin-only");
     // Modeler may instantiate from the catalog (create project content).
-    let (status, _) =
-        request(port, "POST", "/api/catalog/instantiate", serde_json::json!({})).await;
+    let (status, _) = request(
+        port,
+        "POST",
+        "/api/catalog/instantiate",
+        serde_json::json!({}),
+    )
+    .await;
     assert_ne!(status, 403, "catalog instantiate is a modeler action");
 }
 

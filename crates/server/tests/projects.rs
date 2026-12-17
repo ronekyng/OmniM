@@ -198,7 +198,12 @@ async fn external_modification_is_detected_and_save_is_refused() {
     let port = test_server(&dir).await;
 
     // Create a project so a file exists on disk, then read its path.
-    let (status, _) = post(port, "/api/project/new", serde_json::json!({ "name": "ExtChange" })).await;
+    let (status, _) = post(
+        port,
+        "/api/project/new",
+        serde_json::json!({ "name": "ExtChange" }),
+    )
+    .await;
     assert_eq!(status, 200);
     // Save once so the path is recorded and the file state is tracked.
     let (status, _) = post(port, "/api/project/save", serde_json::json!({})).await;
@@ -284,7 +289,8 @@ async fn path_traversal_and_save_as_outside_the_root_are_rejected() {
     {
         // UI-SEC-03: a symlink inside the root that points outside must not be
         // followed (the final component is canonicalised too).
-        let secret = std::env::temp_dir().join(format!("omnim-secret-{}.omnim", std::process::id()));
+        let secret =
+            std::env::temp_dir().join(format!("omnim-secret-{}.omnim", std::process::id()));
         std::fs::write(&secret, "{}").unwrap();
         let link = dir.join("link.omnim");
         std::os::unix::fs::symlink(&secret, &link).unwrap();
