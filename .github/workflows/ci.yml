@@ -27,6 +27,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets
         # TODO: add `-D warnings` once the existing-warnings backlog is clean
@@ -64,6 +66,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -91,6 +95,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -130,6 +136,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Patch slvs 0.6.0 bindgen for newer clang
+        run: python3 "$GITHUB_WORKSPACE/scripts/patch_slvs.py"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
