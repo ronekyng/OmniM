@@ -147,6 +147,8 @@ Rules: no library above 50 KB gzip without a recorded decision; icon fonts are p
 
 Requirement: UI-PRF-07.
 
+**Delivered (2026-12-17, UI-PRF-07 ✅):** the object tree uses fixed 48 px virtual rows — `.object-tree-scroll` owns scrolling, the tree is a total-height canvas (5000 rows = 240,000 px) that mounts only the visible window plus ±24 overscan rows absolutely positioned; expansion state moved up to `ObjectTree`, and collapse/search/roving keyboard (`aria-level` flat rows)/Shift range selection/drag dispatch use visible row indices; rows carry `aria-posinset`. E2e `treePerf.spec.ts` with a 5000-node fixture verifies only 38 rows mounted initially, scrolling to the last row, and 60.4 fps over a 12,000 px/s 2 s sweep (≥50).
+
 ## 8. Regression Gate
 
 | Rule | Value |

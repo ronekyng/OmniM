@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **5000 节点树虚拟化（UI-PRF-07 ✅）**：对象树改为固定 48 px 行高虚拟滚动——`.object-tree-scroll` 滚动容器 + 总高度画布只挂载可视窗口 ±24 行 overscan 的绝对定位行；展开状态提升、折叠/搜索/键盘漫游（扁平 `aria-level`）/Shift 范围选择/拖拽按可见行索引；e2e `treePerf.spec.ts` 5000 节点夹具初屏仅 38 行、滚至末行、12,000 px/s 连续 2 s 实测 60.4 fps（≥50）；a11y 用例适配扁平行语义。G3 25/34。
+
 - **破坏性操作快照（UI-DAT-10 ✅）**：命名快照存于项目旁 `.omnim.snapshots/`（标签/时间/对象数/命令 ID）；替换式导入、>20 对象批量属性更新、特征重建失败自动快照；`GET /api/project/snapshots` 列表、`POST /api/project/snapshots/{id}/restore` 恢复并由 ReplaceProject 记录单条可撤销命令；项目设置列出快照，恢复始终先提供“另存为…”。数据完整性域 ✅ 3/3。
 
 - **打开时依赖报告（UI-DAT-09 ✅）**：`GET /api/project/dependencies` 解析对象 `catalog_ref` 的系列与构件定义，并检查 standalone 外部系列文件；界面分组列出缺失系列/构件定义/外部文件、数量与影响对象数，「定位…」重新加载 `.omnimseries` 并重定向外部引用，「以只读继续」仅隐藏报告；全部可解析时静默；Rust 夹具测试 + e2e 全流程。数据完整性域 🔀 2/3。

@@ -36,14 +36,17 @@ test('tree exposes tree/treeitem semantics and roving keyboard focus', async ({ 
   await expect(assembly).toHaveAttribute('aria-selected', 'true');
 
   // Left collapses, right expands, down moves into the first child.
+  // (PERFORMANCE §7 / UI-PRF-07: the tree is a flat virtualized list, so the
+  // child is a sibling row with aria-level=2 rather than nested DOM.)
   await assembly.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(assembly).toHaveAttribute('aria-expanded', 'false');
-  const firstChild = assembly.getByRole('treeitem').first();
+  const firstChild = tree.getByRole('treeitem', { name: /P1/ });
   await expect(firstChild).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
   await expect(assembly).toHaveAttribute('aria-expanded', 'true');
   await expect(firstChild).toBeVisible();
+  await expect(firstChild).toHaveAttribute('aria-level', '2');
   await page.keyboard.press('ArrowDown');
   await expect(firstChild).toBeFocused();
   await page.keyboard.press('ArrowUp');

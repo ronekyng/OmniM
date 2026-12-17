@@ -841,6 +841,27 @@ body { font-variant-numeric: tabular-nums; }
   list-style: none;
 }
 
+/* PERFORMANCE §7 (UI-PRF-07): the scroll container owns scrolling; the tree
+   itself is a tall virtual canvas with absolutely positioned window rows. */
+.object-tree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.object-tree--virtual {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  gap: 0;
+}
+.object-tree--virtual .tree-node {
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
 .tree-node {
   padding: 6px 10px;
   cursor: pointer;

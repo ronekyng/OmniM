@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **5000-node tree virtualization (UI-PRF-07 ✅)**: the object tree is now a fixed 48 px virtual scroll list — `.object-tree-scroll` scrolls a total-height canvas that mounts only the visible window ±24 overscan rows absolutely positioned; expansion state lifted, and collapse/search/roving keyboard (flat `aria-level`)/Shift range selection/drag dispatch use visible row indices; e2e `treePerf.spec.ts` with a 5000-node fixture shows 38 rows initially, reaches the last row, and measures 60.4 fps over a 12,000 px/s 2 s sweep (≥50); the a11y case was adapted to flat-row semantics. G3 25/34.
+
 - **Destructive-operation snapshots (UI-DAT-10 ✅)**: named snapshots stored next to the project in `.omnim.snapshots/` (label/time/object count/command ID); replace imports, >20-object property batches and failed feature rebuilds snapshot automatically; `GET /api/project/snapshots` lists them and `POST /api/project/snapshots/{id}/restore` restores as one undoable ReplaceProject; project settings lists snapshots and restore always offers Save-as first. Data-integrity domain ✅ 3/3.
 
 - **Dependency report at open (UI-DAT-09 ✅)**: `GET /api/project/dependencies` resolves each object's `catalog_ref` series/component definition and checks standalone external series files; the UI groups missing series/definitions/files with counts and affected objects, “Locate…” reloads a `.omnimseries` and retargets the external ref, and “Continue read-only” only dismisses the report; a fully resolved project is silent; Rust fixture tests plus the full e2e flow. Data-integrity domain 🔀 2/3.

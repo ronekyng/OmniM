@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { useI18n } from '../../shared/i18n';
 import type { TreeNode } from '../../shared/types';
 import { colorForType } from './typeColors';
@@ -15,6 +15,19 @@ type ObjectTreeProps = {
   onReparent?: (childId: string, newParentId: string | null) => void;
   onEditComponent?: (id: string) => void;
   onRename?: (id: string, name: string) => void;
+};
+
+/** PERFORMANCE §7 (UI-PRF-07): fixed-height virtual rows. 5000 nodes are
+ *  flattened to a window of visible rows so scrolling never mounts the whole
+ *  tree. Row height is fixed in CSS/JS so `scrollTop` maps directly to index. */
+const ROW_HEIGHT = 48;
+const OVERSCAN = 24;
+
+type FlatRow = {
+  node: TreeNode;
+  level: number;
+  hasChildren: boolean;
+  expanded: boolean;
 };
 
 function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
@@ -45,6 +58,23 @@ function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
   }, []);
 }
 
+function flattenVisible(
+  nodes: TreeNode[],
+  isCollapsed: (id: string) => boolean,
+): FlatRow[] {
+  const rows: FlatRow[] = [];
+  const walk = (list: TreeNode[], level: number) => {
+    for (const node of list) {
+      const hasChildren = node.children.length > 0;
+      const expanded = hasChildren && !isCollapsed(node.id);
+      rows.push({ node, level, hasChildren, expanded });
+      if (hasChildren && expanded) walk(node.children, level + 1);
+    }
+  };
+  walk(nodes, 1);
+  return rows;
+}
+
 function isDescendantOfAny(nodes: TreeNode[], nodeId: string, targetId: string): boolean {
   for (const node of nodes) {
     if (node.id === nodeId) {
@@ -64,58 +94,68 @@ function hasDescendant(node: TreeNode, targetId: string): boolean {
   return false;
 }
 
-type ObjectTreeNodeProps = {
+type TreeRowProps = {
   node: TreeNode;
   allNodes: TreeNode[];
+  rowIndex: number;
+  level: number;
+  hasChildren: boolean;
+  expanded: boolean;
   selectedIds?: readonly string[];
-  searchQuery: string;
   onSelectionChanged: (ids: string[]) => void;
+  onRangeSelect: (anchorId: string, targetId: string) => boolean;
   onDoubleClick: (id: string) => void;
-  onContextMenu: (e: React.MouseEvent, nodeId: string) => void;
+  onContextMenu: (e: React.MouseEvent) => void;
+  onKeyboardContextMenu: (nodeId: string) => void;
   onCreateChild?: (parentId: string) => void;
   onDuplicate?: (id: string) => void;
   onDelete?: (id: string) => void;
   onReparent?: (childId: string, newParentId: string | null) => void;
+  onRename?: (id: string, name: string) => void;
+  onToggle: (id: string) => void;
+  onKeyAction: (
+    action: 'down' | 'up' | 'home' | 'end' | 'right' | 'left',
+    rowIndex: number,
+  ) => void;
   dragNodeId: string | null;
   setDragNodeId: (id: string | null) => void;
-  level: number;
   focusedId: string | null;
   setFocusedId: (id: string) => void;
-  /** INT-01: anchor for Shift range selection (survives focus changes). */
   anchorId: string | null;
   setAnchorId: (id: string) => void;
-  onKeyboardContextMenu: (nodeId: string) => void;
-  onRename?: (id: string, name: string) => void;
 };
 
-function ObjectTreeNode({
+function ObjectTreeRow({
   node,
   allNodes,
+  rowIndex,
+  level,
+  hasChildren,
+  expanded,
   selectedIds,
-  searchQuery,
   onSelectionChanged,
+  onRangeSelect,
   onDoubleClick,
   onContextMenu,
+  onKeyboardContextMenu,
   onCreateChild,
   onDuplicate,
   onDelete,
   onReparent,
+  onRename,
+  onToggle,
+  onKeyAction,
   dragNodeId,
   setDragNodeId,
-  level,
   focusedId,
   setFocusedId,
   anchorId,
   setAnchorId,
-  onKeyboardContextMenu,
-  onRename,
-}: ObjectTreeNodeProps) {
+}: TreeRowProps) {
   const { t } = useI18n();
   const color = colorForType(node.ifc_class || node.object_type);
   const hexColor = '#' + color.toString(16).padStart(6, '0');
   const isSelected = selectedIds?.includes(node.id) ?? false;
-  const hasChildren = node.children.length > 0;
-  const [expanded, setExpanded] = useState(true);
   const [dragOver, setDragOver] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(node.name);
@@ -143,43 +183,26 @@ function ObjectTreeNode({
     setFocusedId(node.id);
   }, [node.id, onSelectionChanged, setFocusedId]);
 
-  const visibleItems = (li: HTMLElement): HTMLElement[] => {
-    const root = li.closest('[role="tree"]');
-    if (!root) return [];
-    return Array.from(root.querySelectorAll<HTMLElement>('[role="treeitem"]')).filter(
-      (item) => item.getClientRects().length > 0,
-    );
-  };
-
-  const focusItem = (item: HTMLElement | undefined | null) => {
-    if (!item) return;
-    item.focus();
-    const id = item.dataset.nodeId;
-    if (id) setFocusedId(id);
-  };
-
-  const moveFocus = (li: HTMLElement, delta: number) => {
-    const items = visibleItems(li);
-    focusItem(items[items.indexOf(li) + delta]);
-  };
-
   const handleTreeKeyDown = (event: React.KeyboardEvent<HTMLLIElement>) => {
-    // Nested <li> rows bubble: only the focused row may act on the key.
     if (event.target !== event.currentTarget) return;
-    const li = event.currentTarget;
-    // INTERACTION §5.3: the row owns roving focus, expansion and selection.
-    if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(li, 1); }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(li, -1); }
-    else if (event.key === 'Home') { event.preventDefault(); focusItem(visibleItems(li)[0]); }
-    else if (event.key === 'End') { event.preventDefault(); const items = visibleItems(li); focusItem(items[items.length - 1]); }
-    else if (event.key === 'ArrowRight') {
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
-      if (hasChildren && !expanded) setExpanded(true);
-      else if (hasChildren) focusItem(li.querySelector<HTMLElement>('[role="treeitem"]'));
+      onKeyAction('down', rowIndex);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      onKeyAction('up', rowIndex);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      onKeyAction('home', rowIndex);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      onKeyAction('end', rowIndex);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      onKeyAction('right', rowIndex);
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      if (hasChildren && expanded) setExpanded(false);
-      else focusItem(li.closest('ul[role="group"]')?.closest<HTMLElement>('[role="treeitem"]'));
+      onKeyAction('left', rowIndex);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       select();
@@ -241,9 +264,19 @@ function ObjectTreeNode({
       aria-level={level}
       aria-selected={isSelected}
       aria-expanded={hasChildren ? expanded : undefined}
+      aria-posinset={rowIndex + 1}
       tabIndex={focusedId === node.id ? 0 : -1}
       data-node-id={node.id}
+      data-row-index={rowIndex}
       draggable={!editing}
+      style={{
+        position: 'absolute',
+        top: rowIndex * ROW_HEIGHT,
+        height: ROW_HEIGHT,
+        insetInlineStart: 0,
+        insetInlineEnd: 0,
+        paddingInlineStart: 10 + (level - 1) * 14,
+      }}
       onFocus={() => setFocusedId(node.id)}
       onKeyDown={handleTreeKeyDown}
       onClick={(e) => {
@@ -251,17 +284,7 @@ function ObjectTreeNode({
         const ctrl = e.ctrlKey || e.metaKey;
         // INTERACTION §3: Shift+click range-selects within the visible tree.
         if (e.shiftKey && !ctrl && anchorId && anchorId !== node.id) {
-          const treeRoot = e.currentTarget.closest('[role="tree"]');
-          const ids = treeRoot
-            ? Array.from(treeRoot.querySelectorAll('[data-node-id]'))
-                .map((el) => el.getAttribute('data-node-id'))
-                .filter((id): id is string => !!id)
-            : [];
-          const a = ids.indexOf(anchorId);
-          const b = ids.indexOf(node.id);
-          if (a >= 0 && b >= 0) {
-            const [lo, hi] = a < b ? [a, b] : [b, a];
-            onSelectionChanged(ids.slice(lo, hi + 1));
+          if (onRangeSelect(anchorId, node.id)) {
             setAnchorId(node.id);
             setFocusedId(node.id);
             e.currentTarget.focus();
@@ -286,7 +309,7 @@ function ObjectTreeNode({
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        onContextMenu(e, node.id);
+        onContextMenu(e);
       }}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
@@ -303,7 +326,7 @@ function ObjectTreeNode({
           aria-expanded={expanded}
           onClick={(e) => {
             e.stopPropagation();
-            setExpanded((v) => !v);
+            onToggle(node.id);
           }}
         >
           {expanded ? <IcoChevronDown size={12} /> : <IcoChevronRight size={12} />}
@@ -338,35 +361,6 @@ function ObjectTreeNode({
         )}
         <div className="tree-meta">{node.ifc_class || node.object_type}</div>
       </div>
-      {hasChildren && expanded && (
-        <ul className="tree-children" role="group">
-          {node.children.map((child) => (
-            <ObjectTreeNode
-              key={child.id}
-              node={child}
-              allNodes={allNodes}
-              selectedIds={selectedIds}
-              searchQuery={searchQuery}
-              onSelectionChanged={onSelectionChanged}
-              onDoubleClick={onDoubleClick}
-              onContextMenu={onContextMenu}
-              onCreateChild={onCreateChild}
-              onDuplicate={onDuplicate}
-              onDelete={onDelete}
-              onReparent={onReparent}
-              dragNodeId={dragNodeId}
-              setDragNodeId={setDragNodeId}
-              level={level + 1}
-              focusedId={focusedId}
-              setFocusedId={setFocusedId}
-              anchorId={anchorId}
-              setAnchorId={setAnchorId}
-              onKeyboardContextMenu={onKeyboardContextMenu}
-              onRename={onRename}
-            />
-          ))}
-        </ul>
-      )}
     </li>
   );
 }
@@ -411,19 +405,141 @@ export function ObjectTree({
   const [dragNodeId, setDragNodeId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [anchorId, setAnchorId] = useState<string | null>(null);
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
+  const [range, setRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
+  const rangeRef = useRef({ start: 0, end: 0 });
+  const [viewportHeight, setViewportHeight] = useState(0);
 
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const treeRef = useRef<HTMLUListElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const previousFocusedRef = useRef<string | null>(null);
+  const pendingFocusRef = useRef<string | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
-  const filtered = filterTree(nodes, searchQuery);
+  const filtered = useMemo(() => filterTree(nodes, searchQuery), [nodes, searchQuery]);
+  const rows = useMemo(
+    () => flattenVisible(filtered, (id) => collapsedIds.has(id)),
+    [filtered, collapsedIds],
+  );
+  const visibleIds = useMemo(() => new Set(rows.map((row) => row.node.id)), [rows]);
+
+  const { start, end } = range;
+  const windowRows = rows.slice(start, end);
+
+  /** Recompute the mounted window only when the visible range leaves it. */
+  const syncRange = useCallback(
+    (force: boolean) => {
+      const el = scrollRef.current;
+      if (!el) return;
+      const total = rows.length;
+      const height = el.clientHeight || viewportHeight || 480;
+      const maxTop = Math.max(0, total * ROW_HEIGHT - height);
+      let top = el.scrollTop;
+      if (top > maxTop) {
+        top = maxTop;
+        el.scrollTop = maxTop;
+      }
+      const first = Math.floor(top / ROW_HEIGHT);
+      const visibleCount = Math.ceil(height / ROW_HEIGHT) + 1;
+      const visibleEnd = Math.min(total, first + visibleCount);
+      const current = rangeRef.current;
+      if (!force && current.start <= first && current.end >= visibleEnd) return;
+      const next = {
+        start: Math.max(0, first - OVERSCAN),
+        end: Math.min(total, first + visibleCount + OVERSCAN),
+      };
+      rangeRef.current = next;
+      setRange(next);
+    },
+    [rows.length, viewportHeight],
+  );
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const sync = () => setViewportHeight(el.clientHeight);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
+    };
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      syncRange(false);
+    });
+  }, [syncRange]);
+
+  // A new search starts at the top of its result list.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
+    syncRange(true);
+  }, [searchQuery]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Recompute/clamp the window when the list or viewport size changes.
+  useEffect(() => {
+    syncRange(true);
+  }, [syncRange, rows.length]);
+
+  const focusRowIndex = useCallback(
+    (index: number) => {
+      const row = rows[index];
+      if (!row) return;
+      const el = scrollRef.current;
+      if (el) {
+        const top = index * ROW_HEIGHT;
+        const bottom = top + ROW_HEIGHT;
+        let nextTop = el.scrollTop;
+        if (top < el.scrollTop) nextTop = top;
+        else if (bottom > el.scrollTop + el.clientHeight) nextTop = bottom - el.clientHeight;
+        if (nextTop !== el.scrollTop) {
+          el.scrollTop = nextTop;
+          syncRange(false);
+        }
+      }
+      pendingFocusRef.current = row.node.id;
+      setFocusedId(row.node.id);
+      const existing = treeRef.current?.querySelector<HTMLElement>(
+        `[data-node-id="${CSS.escape(row.node.id)}"]`,
+      );
+      if (existing) {
+        existing.focus();
+        pendingFocusRef.current = null;
+      }
+    },
+    [rows, syncRange],
+  );
+
+  useEffect(() => {
+    const id = pendingFocusRef.current;
+    if (!id) return;
+    const target = treeRef.current?.querySelector<HTMLElement>(
+      `[data-node-id="${CSS.escape(id)}"]`,
+    );
+    if (target) {
+      target.focus();
+      pendingFocusRef.current = null;
+    }
+  });
 
   useEffect(() => {
     const previous = previousFocusedRef.current;
     const previousStillExists = previous ? Boolean(findNode(nodes, previous)) : true;
     let next = focusedId;
-    if (!next || !findNode(nodes, next)) next = nodes[0]?.id ?? null;
+    if (!next || !findNode(nodes, next) || !visibleIds.has(next)) {
+      next = rows[0]?.node.id ?? null;
+    }
     previousFocusedRef.current = next;
     if (next !== focusedId) setFocusedId(next);
     // A11Y §4: if the focused row was removed, move focus to its neighbour.
@@ -436,7 +552,58 @@ export function ObjectTree({
         target?.focus();
       });
     }
-  }, [nodes, focusedId]);
+  }, [nodes, focusedId, visibleIds, rows]);
+
+  const toggleCollapsed = useCallback((id: string) => {
+    setCollapsedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const handleKeyAction = useCallback(
+    (
+      action: 'down' | 'up' | 'home' | 'end' | 'right' | 'left',
+      rowIndex: number,
+    ) => {
+      const row = rows[rowIndex];
+      if (!row) return;
+      if (action === 'down') focusRowIndex(rowIndex + 1);
+      else if (action === 'up') focusRowIndex(rowIndex - 1);
+      else if (action === 'home') focusRowIndex(0);
+      else if (action === 'end') focusRowIndex(rows.length - 1);
+      else if (action === 'right') {
+        if (row.hasChildren && !row.expanded) toggleCollapsed(row.node.id);
+        else if (row.hasChildren) focusRowIndex(rowIndex + 1);
+      } else if (action === 'left') {
+        if (row.hasChildren && row.expanded) {
+          toggleCollapsed(row.node.id);
+        } else {
+          for (let i = rowIndex - 1; i >= 0; i -= 1) {
+            if (rows[i].level < row.level) {
+              focusRowIndex(i);
+              break;
+            }
+          }
+        }
+      }
+    },
+    [rows, focusRowIndex, toggleCollapsed],
+  );
+
+  const handleRangeSelect = useCallback(
+    (fromId: string, toId: string): boolean => {
+      const a = rows.findIndex((row) => row.node.id === fromId);
+      const b = rows.findIndex((row) => row.node.id === toId);
+      if (a < 0 || b < 0) return false;
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      onSelectionChangedRef.current?.(rows.slice(lo, hi + 1).map((row) => row.node.id));
+      return true;
+    },
+    [rows],
+  );
 
   const openContextMenu = useCallback(
     (nodeId: string, clientX: number, clientY: number, viaKeyboard: boolean) => {
@@ -580,39 +747,54 @@ export function ObjectTree({
           onChange={(e) => setSearchQuery(e.target.value)}
         />
       </div>
-      <ul
-        ref={treeRef}
-        className="object-tree"
-        role="tree"
-        aria-label={t('tree.object_tree')}
-        aria-multiselectable="true"
+      <div
+        ref={scrollRef}
+        className="object-tree-scroll"
+        onScroll={handleScroll}
       >
-        {filtered.map((node) => (
-          <ObjectTreeNode
-            key={node.id}
-            node={node}
-            allNodes={nodes}
-            selectedIds={selectedIds}
-            searchQuery={searchQuery}
-            onSelectionChanged={(ids) => onSelectionChangedRef.current?.(ids)}
-            onDoubleClick={(id) => onDblRef.current?.(id)}
-            onContextMenu={handleContextMenu}
-            onCreateChild={(id) => onCreateRef.current?.(id)}
-            onDuplicate={(id) => onDupRef.current?.(id)}
-            onDelete={(id) => onDelRef.current?.(id)}
-            onReparent={(childId, newParentId) => onRepRef.current?.(childId, newParentId)}
-            dragNodeId={dragNodeId}
-            setDragNodeId={setDragNodeId}
-            level={1}
-            focusedId={focusedId}
-            setFocusedId={setFocusedId}
-            anchorId={anchorId}
-            setAnchorId={setAnchorId}
-            onKeyboardContextMenu={handleKeyboardContextMenu}
-            onRename={(id, name) => onRenameRef.current?.(id, name)}
-          />
-        ))}
-      </ul>
+        <ul
+          ref={treeRef}
+          className="object-tree object-tree--virtual"
+          role="tree"
+          aria-label={t('tree.object_tree')}
+          aria-multiselectable="true"
+          style={{ height: rows.length * ROW_HEIGHT }}
+        >
+          {windowRows.map((row, i) => {
+            const rowIndex = start + i;
+            return (
+              <ObjectTreeRow
+                key={row.node.id}
+                node={row.node}
+                allNodes={nodes}
+                rowIndex={rowIndex}
+                level={row.level}
+                hasChildren={row.hasChildren}
+                expanded={row.expanded}
+                selectedIds={selectedIds}
+                onSelectionChanged={(ids) => onSelectionChangedRef.current?.(ids)}
+                onRangeSelect={handleRangeSelect}
+                onDoubleClick={(id) => onDblRef.current?.(id)}
+                onContextMenu={(e) => handleContextMenu(e, row.node.id)}
+                onKeyboardContextMenu={handleKeyboardContextMenu}
+                onCreateChild={(id) => onCreateRef.current?.(id)}
+                onDuplicate={(id) => onDupRef.current?.(id)}
+                onDelete={(id) => onDelRef.current?.(id)}
+                onReparent={(childId, newParentId) => onRepRef.current?.(childId, newParentId)}
+                onRename={(id, name) => onRenameRef.current?.(id, name)}
+                onToggle={toggleCollapsed}
+                onKeyAction={handleKeyAction}
+                dragNodeId={dragNodeId}
+                setDragNodeId={setDragNodeId}
+                focusedId={focusedId}
+                setFocusedId={setFocusedId}
+                anchorId={anchorId}
+                setAnchorId={setAnchorId}
+              />
+            );
+          })}
+        </ul>
+      </div>
 
       {contextMenu && (
         <div

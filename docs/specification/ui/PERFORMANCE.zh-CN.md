@@ -140,6 +140,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-PRF-07。
 
+**已交付（2026-12-17，UI-PRF-07 ✅）：** 对象树采用固定 48 px 行高虚拟化——`.object-tree-scroll` 负责滚动，树本体是总高度画布（5000 行 = 240,000 px），仅挂载可视窗口及 ±24 行 overscan 的绝对定位行；展开状态提升至 `ObjectTree`，折叠/搜索/键盘漫游（`aria-level` 扁平行）/Shift 范围选择/拖拽按可见行索引分派；行带 `aria-posinset`。e2e `treePerf.spec.ts` 用 5000 节点夹具验证初屏仅 38 行、滚动至末行、12,000 px/s 连续 2 s 实测 60.4 fps（≥50）。
+
 ## 8. 回归门禁
 
 | 规则 | 取值 |

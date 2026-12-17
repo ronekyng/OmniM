@@ -159,7 +159,7 @@ evidence: "n/a (product requirement)"
 | UI-PRF-04 | 空闲 CPU 预算 | PERFORMANCE §4.3 | 空闲采样 · 夹具原探针为墙钟累加（恒 1，结构性错误）已换 Long Tasks；修复后实测 idle busy=0；参考机复测待办 → 🔀 | G2 | 🔀 |
 | UI-PRF-05 | 内存上限与浸泡 | PERFORMANCE §5 | 浸泡测试 | G3 | 📅 |
 | UI-PRF-06 | 包体预算与分包 | PERFORMANCE §6 | 包体报告 · index gzip 141 KB（≤500）、CSS 16.6 KB（≤60）、three 懒分块（OrbitControls）、编辑/库/系列路由独立分块；`e2e/perf.spec` PRF-06 段 | G2 | ✅ |
-| UI-PRF-07 | 5000 节点树滚动 | PERFORMANCE §7 | 滚动追踪 | G3 | 📅 |
+| UI-PRF-07 | 5000 节点树滚动 | PERFORMANCE §7 | 对象树固定 48 px 行高虚拟化：`.object-tree-scroll` 为滚动容器，树本体为总高度画布，仅挂载可视窗口 +24 行 overscan 的绝对定位行；展开状态提升到树组件，折叠/搜索/键盘漫游/Shift 范围选择/拖拽分派按扁平行索引；e2e `treePerf.spec.ts` 5000 节点夹具：初屏仅渲染 38 行、滚动高度 240,008 px、滚至 `data-row-index=4999` 末行可见；12,000 px/s 连续滚动 2 s 实测 60.4 fps（≥50 fps），a11y 测试更新为扁平 `aria-level` 语义 | G3 | ✅ |
 | UI-PRF-08 | ±10% 回退门禁 | PERFORMANCE §8 | 门禁机制落地：`perf_percentiles.py` 读取 `web/tests/perf/baseline.json`（schema 见同目录 README），任一指标 p95 超基线 +10% 即退出 1；baseline **仅在参考机（B9）跑完后提交**，缺失时明确输出「gate inactive」而非静默通过；CI perf job 已串联（五次重复 + 聚合 + 制品）。当前本机 p95 方差 >40%，提交 dev 基线会使门禁失真 → 保持 🔀 待参考机 | G3 | 🔀 |
 
 ## 11. 登记：CMP — 兼容性
