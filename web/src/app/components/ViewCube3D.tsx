@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ThreeViewerHandle, ViewName } from './ThreeViewer';
 import { IcoChevronDown, IcoChevronLeft, IcoChevronRight, IcoChevronUp } from './Icons';
 
@@ -43,12 +43,18 @@ const PURE_ORTHO: ViewName[] = ['front', 'back', 'left', 'right', 'top', 'bottom
 
 export function ViewCube3D({ viewer }: Props) {
   const [currentView, setCurrentView] = useState<ViewName>('iso');
+  const currentViewRef = useRef<ViewName>('iso');
 
-  // Sync current view from viewer
+  // Sync current view from viewer. PRF-05: only call setState when the view
+  // actually changed — the old 10 Hz unconditional update churned React
+  // updates for the entire session and expanded the JS heap over 8 hours.
   useEffect(() => {
     const checkView = () => {
       const v = viewer.current?.getView();
-      if (v) setCurrentView(v);
+      if (v && v !== currentViewRef.current) {
+        currentViewRef.current = v;
+        setCurrentView(v);
+      }
     };
     checkView();
     const interval = setInterval(checkView, 100);
