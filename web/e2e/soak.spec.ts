@@ -37,7 +37,7 @@ test('8-hour session memory soak and undo/redo churn stay bounded', async ({ pag
 
   const baseline = await heap();
   const samples: number[] = [];
-  const sampleLog = '/tmp/opencode/soak-samples.jsonl';
+  const sampleLog = '/root/.cache/omnim-soak-samples.jsonl';
   try {
     writeFileSync(sampleLog, `${JSON.stringify({ event: 'baseline', baselineMB: +(baseline / 1048576).toFixed(2) })}\n`);
   } catch { /* non-fatal */ }
