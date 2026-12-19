@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **8-hour memory soak passed (UI-PRF-05 ✅; G3 34/34)**: the fourth 8 h run (478 × 60 s samples, CDP forced GC) measured 35.6 MB baseline/peak/final with 0% growth (budget ≤10%) and bounded 500-op undo/redo churn; fixed idle heap churn from `ViewCube3D` unconditional 100 ms setState and repeated external-file-check state writes; soak data/log moved to persistent `/root/.cache`.
+
 - **Screen-reader pre-check coverage (UI-A11Y-05 progress)**: `e2e/a11ySnapshot.spec.ts` now captures ARIA snapshots for all 10 manual scenarios (home / workspace enter / tree keyboard / viewport description / Describe scene notification / properties / create form / leave guard / save success+failure announcements / zh-CN switch) into `/tmp/opencode/a11y-snapshots.json`; human screen-reader sign-off is still pending; Playwright dev server uses `--bypass-lock` to run alongside the 8 h soak.
 
 - **G3 closure sprint (DS-05/10, A11Y-08, CMP-01, SEC-02, PRF-08 ✅; G3 33/34)**:

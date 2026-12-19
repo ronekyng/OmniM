@@ -122,7 +122,7 @@ Requirement: UI-PRF-03.
 
 Measurement: Chromium heap snapshot plus `performance.memory` sampling every 60 s. Requirement: UI-PRF-05.
 
-**Partially delivered (2026-12-18, UI-PRF-05 🔀):** soak harness `web/e2e/soak.spec.ts` (`SOAK=1 npm run test:soak`) defaults to 8 h / 60 s samples and asserts baseline ≤350 MB, peak ≤800 MB, 8 h growth ≤10%, plus bounded 500-operation undo/redo geometry churn; the first 8 h run went 40.1→48.1 MB (+19.7%) and failed, so sampling now forces GC via CDP `HeapProfiler.collectGarbage` and logs per-minute samples; the smoke run is stable at 35.6 MB / 0%; the second 8 h run is in progress.
+**Delivered (2026-12-19, UI-PRF-05 ✅):** soak harness `web/e2e/soak.spec.ts` (`SOAK=1 npm run test:soak`) defaults to 8 h / 60 s samples (live heap via CDP `HeapProfiler.collectGarbage`, per-minute log `/root/.cache/omnim-soak-samples.jsonl`) and asserts baseline ≤350 MB, peak ≤800 MB, 8 h growth ≤10%, plus bounded 500-op undo/redo geometry churn; the fourth 8 h run measured 35.6 MB baseline/peak/final with 0% growth (478 samples), after fixing the idle periodic heap churn in `ViewCube3D` / external-file checks.
 
 ## 6. Bundle
 

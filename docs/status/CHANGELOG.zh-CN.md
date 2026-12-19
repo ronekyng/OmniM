@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **8 小时内存浸泡通过（UI-PRF-05 ✅；G3 34/34）**：第四次 8h 运行（478 次 60s 采样、CDP 强制 GC）基线/峰值/最终均 35.6MB、增长 0%（预算 ≤10%），500 次 undo/redo 抖动有界；期间修复 `ViewCube3D` 每 100ms 无条件 setState 与外部文件检查每 30s 重复写状态造成的空闲期堆增长；浸泡目录/日志迁至 `/root/.cache` 持久路径。
+
 - **读屏预检全覆盖（UI-A11Y-05 推进）**：`e2e/a11ySnapshot.spec.ts` 扩展为 10/10 手工场景的 ARIA 快照采集（首页/进入工作区/树键盘/视口描述/Describe scene 通知/属性面板/创建表单/离场守卫/保存成功失败播报/zh-CN 语言切换），输出 `/tmp/opencode/a11y-snapshots.json` 供评审对照；人工读屏签收仍待评审人执行并签字；playwright 开发服务器加 `--bypass-lock` 支持与 8h 浸泡并行。
 
 - **G3 收口冲刺（DS-05/10、A11Y-08、CMP-01、SEC-02、PRF-08 ✅；G3 33/34）**：
