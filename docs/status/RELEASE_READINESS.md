@@ -96,7 +96,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 
 **Deferred to G3 on 2026-10-29** (O1 gate rebalance): `UI-DS-05`, `UI-DS-07`, `UI-DS-10`, `UI-A11Y-06`, `UI-A11Y-08`, `UI-I18N-05`. Rationale: G2 is the external-pilot gate; completeness tiers belong to GA. `UI-DS-08` stays at G2 because the z-index scale is a shell prerequisite and cheap to enforce.
 
-**G2 verdict:** 🔀 **in progress.** 35 of 37 complete (new `UI-PRF-01/02/04` ✅: resize-echo loop fixed and idle busy=0; PRF-01/02 5-run p95 on the software-WebGL environment passes: FCP 496 ms, shell 292 ms, reopen 994 ms, properties 56.2 ms, palette 12.4 ms; only `UI-A11Y-05` (manual screen-reader sign-off) and `UI-PRF-03` (hardware reference frame-rate budgets) remain).
+**G2 verdict:** 🔀 **in progress.** 36 of 37 complete; new `UI-PRF-03` ✅ (Windows Chrome hardware GPU: 500 orbit 60.2 / 2000 orbit 60.1 / 2000 static 60.8 / 5000 static 22.0 fps, all passing contract floors); only `UI-A11Y-05` manual screen-reader sign-off remains (automated pre-check 10/10 ready).
 
 ## 6. G3 GA Readiness
 
