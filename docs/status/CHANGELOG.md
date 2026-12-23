@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 
+- **Manual screen-reader review signed off (UI-A11Y-05 ✅; G2 37/37 passed)**: reviewer ronekyng signed off 10/10 scenarios with no blocking issues on 2026-12-23, build `1d14aa1` (`agent/g2-batch4`) per the 10-scenario manual kit; register/kit/A11Y §6/readiness synced, G2 gate fully passed.
+
 - **Hardware-GPU frame-rate re-test (UI-PRF-03 ✅; G2 36/37)**: optional fixture `e2e/perfHardware.spec.ts` + `playwright.hardware.config.ts` (CDP to Windows Chrome 158 headless / NVIDIA RTX 3050 / D3D11 / i5-12500H): 500-object orbit 60.2 fps (≥45), 2000-object orbit 60.1 fps (≥30), 2000-object static 60.8 fps (≥30), 5000-object static with storey filter 22.0 fps (≥20 floor; below 30 target), max frame 17.3 ms; skipped automatically in CI without a hardware GPU.
 
 - **8-hour memory soak passed (UI-PRF-05 ✅; G3 34/34)**: the fourth 8 h run (478 × 60 s samples, CDP forced GC) measured 35.6 MB baseline/peak/final with 0% growth (budget ≤10%) and bounded 500-op undo/redo churn; fixed idle heap churn from `ViewCube3D` unconditional 100 ms setState and repeated external-file-check state writes; soak data/log moved to persistent `/root/.cache`.

@@ -24,6 +24,8 @@ evidence: "audited against code 2026-10-27"
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
+- **人工读屏评审签收（UI-A11Y-05 ✅；G2 37/37 通过）**：评审人 ronekyng 于 2026-12-23 在构建 `1d14aa1`（`agent/g2-batch4`）按 10 场景人工读屏套件签收 10/10 通过、无阻塞问题；登记/评审套件/A11Y §6/看板同步，G2 门禁全部通过。
+
 - **硬件 GPU 帧率预算复测（UI-PRF-03 ✅；G2 36/37）**：新增可选夹具 `e2e/perfHardware.spec.ts` + `playwright.hardware.config.ts`（CDP 连接 Windows Chrome 158 headless / NVIDIA RTX 3050 / D3D11 / i5-12500H）：500 对象轨道 60.2 fps（≥45）、2000 对象轨道 60.1 fps（≥30）、2000 对象静止 60.8 fps（≥30）、5000 对象静止（楼层筛选）22.0 fps（≥20 下限；未达 30 目标），最大帧 17.3ms；CI 无硬件 GPU 自动 skip。
 
 - **8 小时内存浸泡通过（UI-PRF-05 ✅；G3 34/34）**：第四次 8h 运行（478 次 60s 采样、CDP 强制 GC）基线/峰值/最终均 35.6MB、增长 0%（预算 ≤10%），500 次 undo/redo 抖动有界；期间修复 `ViewCube3D` 每 100ms 无条件 setState 与外部文件检查每 30s 重复写状态造成的空闲期堆增长；浸泡目录/日志迁至 `/root/.cache` 持久路径。

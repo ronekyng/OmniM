@@ -1,9 +1,9 @@
 ---
 title: "Accessibility manual review kit (UI-A11Y-05)"
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-23
 applies_to: "web/"
-evidence: "checklist + captured aria snapshots for the reviewer sign-off"
+evidence: "checklist + captured aria snapshots + 2026-12-23 reviewer sign-off (10/10 passed)"
 ---
 # Accessibility manual review kit (UI-A11Y-05)
 
@@ -35,6 +35,12 @@ evidence: "checklist + captured aria snapshots for the reviewer sign-off"
 1. Log failures with scenario number, screen-reader/browser version, actual text, expected text, and a screenshot or recording.
 2. Re-run the affected rows after fixes; once the table is complete, record reviewer/date/build in the `UI-A11Y-05` evidence cell of [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md).
 3. Machine snapshots: `web/e2e/a11ySnapshot.spec.ts` now covers all 10 scenarios in this table (project home, workspace enter, object-tree keyboard, viewport description, describe-scene notification, properties panel, create-form fields and units, leave guard, save success/failure announcements, zh-CN locale switch) and writes `/tmp/opencode/a11y-snapshots.json` for pre-review comparison. Automated pre-check passed (2026-12-17); **the screen-reader experience is still judged and signed off by the reviewer per this table**.
+
+### 3.1 Sign-off Record
+
+| Reviewer | Date | Build | Result |
+|---|---|---|---|
+| ronekyng (repository maintainer) | 2026-12-23 | `1d14aa1` (`agent/g2-batch4`) | **10/10 scenarios passed**; no blocking issues; automated pre-check snapshots from `e2e/a11ySnapshot.spec.ts` were compared |
 
 ## 4. Pass criteria
 - 10/10 scenarios pass, or the remainder are dated known issues that do not affect critical paths.
