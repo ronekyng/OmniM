@@ -42,6 +42,11 @@ def main() -> int:
         print(f"no samples at {SAMPLES}; run: npx playwright test e2e/perf.spec.ts --repeat-each=5")
         return 0
     samples = [json.loads(line) for line in SAMPLES.read_text().splitlines() if line.strip()]
+    # PERFORMANCE §8 noise control: the first run is a warm-up and is discarded.
+    warmup_discarded = 0
+    if len(samples) >= 2:
+        samples = samples[1:]
+        warmup_discarded = 1
     by_metric: dict[str, list[float]] = defaultdict(list)
     dims = set()
     for sample in samples:
@@ -51,8 +56,13 @@ def main() -> int:
             if isinstance(value, (int, float)):
                 by_metric[metric].append(float(value))
 
-    report = {"samples": len(samples), "dimensions": sorted(map(list, dims)), "metrics": {}}
-    print(f"samples: {len(samples)}  dimensions: {sorted(dims)}")
+    report = {
+        "samples": len(samples),
+        "warmup_discarded": warmup_discarded,
+        "dimensions": sorted(map(list, dims)),
+        "metrics": {},
+    }
+    print(f"samples: {len(samples)} (warm-up discarded: {warmup_discarded})  dimensions: {sorted(dims)}")
     print(f"{'metric':32} {'n':>3} {'p50':>9} {'p95':>9}")
     for metric, label in METRICS.items():
         values = by_metric.get(metric, [])

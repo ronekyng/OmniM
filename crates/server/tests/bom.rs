@@ -87,10 +87,14 @@ async fn bom_lists_subtree_rows_with_kinds_and_volume() {
         .json()
         .await
         .unwrap();
+    // Pick a deterministic solid-profile definition: `list.first()` depends on
+    // the catalog HashMap order and can select a layered wall/slab template
+    // that requires picked path points, making this test flaky in CI.
     let def_id = list
-        .first()
+        .iter()
+        .find(|d| d["name"] == "Steel-Beam-IPE")
         .and_then(|d| d["id"].as_str())
-        .expect("seeded library must contain a component def")
+        .expect("seeded library must contain Steel-Beam-IPE")
         .to_string();
 
     let asm = create_assembly(port, "ASM-BOM", &def_id).await;
