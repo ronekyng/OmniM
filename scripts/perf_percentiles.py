@@ -94,6 +94,8 @@ def main() -> int:
         print("REGRESSION:")
         for line in failures:
             print(f"  - {line}")
+            # Surface the metric/values as a GitHub Actions annotation.
+            print(f"::error title=perf regression::{line}")
         return 1
     print("regression gate: ok (p95 within +10% of baseline)")
     return 0
