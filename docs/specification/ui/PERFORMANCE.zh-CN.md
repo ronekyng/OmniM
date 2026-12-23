@@ -101,6 +101,8 @@ evidence: "n/a (design contract)"
 
 需求：UI-PRF-03。
 
+**硬件 GPU 复测（2026-12-21，UI-PRF-03 ✅）：** `e2e/perfHardware.spec.ts`（`playwright.hardware.config.ts`，通过 CDP 连接 Windows Chrome 158 headless / NVIDIA GeForce RTX 3050 Laptop / Direct3D11 / i5-12500H / 8GB）：500 对象轨道 60.2 fps（下限 45）、2000 对象轨道 60.1 fps（下限 30）、2000 对象静止 60.8 fps（下限 30）、5000 对象静止（楼层筛选激活）22.0 fps（下限 20，目标 30 未达但按契约下限通过），最大帧 17.3ms；CI 无硬件 GPU 时该夹具自动 skip，SwiftShader 夹具继续守软件环境回归。
+
 **夹具记录（2026-11-04，dev-server / headless SwiftShader；`e2e/perf.spec.ts` PRF-03/04 段）**：样本 FPS 11、+100 构件 FPS 17、空闲主线程 busy 占比 1.0 —— 渲染循环持续运转（G2 看板 B9）与软件光栅共同决定；参考机预算按 §2 校准，或待 B9 按需渲染落地后重测。
 
 ## 5. 内存
@@ -115,7 +117,7 @@ evidence: "n/a (design contract)"
 
 测量：Chromium 堆快照，每 60 秒采样 `performance.memory`。需求：UI-PRF-05。
 
-**部分交付（2026-12-17，UI-PRF-05 🔀）：** 浸泡夹具 `web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`）默认 8 小时 / 60 秒采样，断言基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%，并做 250 次 undo/redo（500 操作）几何抖动有界检查；4 秒/1 秒采样 4 点加速冒烟通过（45.2MB，0% 增长，churn 有界）。真实 8 小时整轮运行待执行。
+**已交付（2026-12-19，UI-PRF-05 ✅）：** 浸泡夹具 `web/e2e/soak.spec.ts`（`SOAK=1 npm run test:soak`）默认 8 小时 / 60 秒采样（采样前经 CDP `HeapProfiler.collectGarbage` 取活堆，逐分钟日志 `/root/.cache/omnim-soak-samples.jsonl`），断言基线 ≤350MB、峰值 ≤800MB、8h 增长 ≤10%，并做 250 次 undo/redo（500 操作）几何抖动有界检查；第四次 8h 运行基线/峰值/最终 35.6MB、增长 0%（478 采样），期间修复空闲期 `ViewCube3D`/外部文件检查的周期性堆 churn。
 
 ## 6. 包体
 

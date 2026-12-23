@@ -178,8 +178,11 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
         const state = await api.fileCheck();
         if (!state.tracked) return;
         if (state.changed || state.missing) {
-          set({ externalChange: { changed: state.changed, missing: state.missing } });
-        } else {
+          const current = get().externalChange;
+          if (!current || current.changed !== state.changed || current.missing !== state.missing) {
+            set({ externalChange: { changed: state.changed, missing: state.missing } });
+          }
+        } else if (get().externalChange !== null) {
           set({ externalChange: null });
         }
       } catch {

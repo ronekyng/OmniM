@@ -108,6 +108,8 @@ Frame time is measured on the render loop, excluding GC spikes above 50 ms which
 
 Requirement: UI-PRF-03.
 
+**Hardware-GPU re-test (2026-12-21, UI-PRF-03 ✅):** `e2e/perfHardware.spec.ts` (`playwright.hardware.config.ts`, CDP to Windows Chrome 158 headless / NVIDIA GeForce RTX 3050 Laptop / Direct3D11 / i5-12500H / 8GB): 500-object orbit 60.2 fps (floor 45), 2000-object orbit 60.1 fps (floor 30), 2000-object static 60.8 fps (floor 30), 5000-object static with storey filter 22.0 fps (floor 20; below the 30 target but passing the contract floor), max frame 17.3 ms; the fixture skips in CI without a hardware GPU, while the SwiftShader fixture keeps guarding software-environment regressions.
+
 **Fixture record (2026-11-04, dev-server / headless SwiftShader; `e2e/perf.spec.ts` PRF-03/04 block)**: sample FPS 11, +100-part FPS 17, idle main-thread busy fraction 1.0 — driven by the persistent render loop (G2 board B9) plus software rasterisation; use the §2 reference machine for gate numbers or re-measure after B9 on-demand rendering lands.
 
 ## 5. Memory
@@ -122,7 +124,7 @@ Requirement: UI-PRF-03.
 
 Measurement: Chromium heap snapshot plus `performance.memory` sampling every 60 s. Requirement: UI-PRF-05.
 
-**Partially delivered (2026-12-17, UI-PRF-05 🔀):** soak harness `web/e2e/soak.spec.ts` (`SOAK=1 npm run test:soak`) defaults to 8 h / 60 s samples and asserts baseline ≤350 MB, peak ≤800 MB, 8 h growth ≤10%, plus bounded 500-operation undo/redo geometry churn; a 4 s / 1 s accelerated smoke run passed (45.2 MB, 0% growth, bounded churn). The real 8-hour run is pending.
+**Delivered (2026-12-19, UI-PRF-05 ✅):** soak harness `web/e2e/soak.spec.ts` (`SOAK=1 npm run test:soak`) defaults to 8 h / 60 s samples (live heap via CDP `HeapProfiler.collectGarbage`, per-minute log `/root/.cache/omnim-soak-samples.jsonl`) and asserts baseline ≤350 MB, peak ≤800 MB, 8 h growth ≤10%, plus bounded 500-op undo/redo geometry churn; the fourth 8 h run measured 35.6 MB baseline/peak/final with 0% growth (478 samples), after fixing the idle periodic heap churn in `ViewCube3D` / external-file checks.
 
 ## 6. Bundle
 

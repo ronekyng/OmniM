@@ -96,14 +96,14 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 
 **Deferred to G3 on 2026-10-29** (O1 gate rebalance): `UI-DS-05`, `UI-DS-07`, `UI-DS-10`, `UI-A11Y-06`, `UI-A11Y-08`, `UI-I18N-05`. Rationale: G2 is the external-pilot gate; completeness tiers belong to GA. `UI-DS-08` stays at G2 because the z-index scale is a shell prerequisite and cheap to enforce.
 
-**G2 verdict:** 🔀 **in progress.** 35 of 37 complete (new `UI-PRF-01/02/04` ✅: resize-echo loop fixed and idle busy=0; PRF-01/02 5-run p95 on the software-WebGL environment passes: FCP 496 ms, shell 292 ms, reopen 994 ms, properties 56.2 ms, palette 12.4 ms; only `UI-A11Y-05` (manual screen-reader sign-off) and `UI-PRF-03` (hardware reference frame-rate budgets) remain).
+**G2 verdict:** ✅ **passed.** All 37 complete (including `UI-A11Y-05` manual screen-reader review: ronekyng signed off 10/10 on 2026-12-23, build `1d14aa1`); latest `UI-PRF-01/02/03/04` completed (software p95 + Windows Chrome hardware GPU: 500 orbit 60.2 / 2000 orbit 60.1 / 2000 static 60.8 / 5000 static 22.0 fps).
 
 ## 6. G3 GA Readiness
 
 | Area | Required | Status |
 |---|---|---|
 | Completeness tiers | DS-05/07/10, A11Y-06/08, I18N-05 (moved from G2) | ✅ 6/6 (DS-05/07/10, A11Y-06/08, I18N-05) |
-| Compatibility (6) | Browser/GPU/DPI matrix | 🔀 5/6 (CMP-01/02/03/04/06 ✅) |
+| Compatibility (6) | Browser/GPU/DPI matrix | ✅ 6/6 (CMP-01..06) |
 | Security (5) | Disclosure, path roots, CSP, consent | ✅ 5/5 (SEC-01/02/03/04/05) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
 | Data integrity (final) | Conflict handling, dependencies, snapshots | ✅ 3/3 (DAT-08/09/10 ✅) |
@@ -111,7 +111,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |
 | Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | 📅 |
 
-**G3 verdict:** 🔀 **in progress.** 33 of 34 complete (`UI-A11Y-06/07/08`, `UI-CMP-01/02/03/04/06`, `UI-DS-05/07/10/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/02/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-07/08`); only 🔀 `PRF-05` remains (soak harness delivered and smoke-tested; the real 8-hour run is pending).
+**G3 verdict:** ✅ **34/34 requirements complete** (`UI-A11Y-06/07/08`, `UI-CMP-01..06`, `UI-DS-05/07/10/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/02/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-05/07/08`). Release-process artifacts in the table above (ACR/VPAT draft, release notes/migration, support runbook) remain 📅 and are not part of the 34 requirement rows.
 
 ## 7. Blocking Issues
 
