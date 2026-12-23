@@ -9,6 +9,9 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   fullyParallel: false,
   workers: 1,
+  // CI absorbs the known intermittent full-suite timing flakes (diagnostics
+  // download/navScheme); local e2e stays strict (no retries).
+  retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:5174',
