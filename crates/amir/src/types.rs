@@ -410,6 +410,8 @@ pub struct AmirPlanIssue {
 pub struct AmirPlanStep {
     /// 1-based position in the plan.
     pub index: usize,
+    /// Domain agent attribution: building/civil/plant/mechanical/general.
+    pub agent: String,
     /// Human-readable summary of the generated commands.
     pub summary: String,
     /// Optional model rationale for this step.

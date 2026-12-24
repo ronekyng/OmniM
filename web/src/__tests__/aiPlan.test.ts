@@ -7,6 +7,7 @@ function makePlan(overrides: Partial<AmirPlan> = {}): AmirPlan {
     steps: [
       {
         index: 1,
+        agent: 'general',
         summary: 'Step 1',
         explanation: null,
         confidence: 0.9,

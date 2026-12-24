@@ -248,6 +248,68 @@ async fn amir_plan_preview_validates_without_executing() {
     assert_eq!(name_plan["plan"]["repairs"][0]["from"], "ByNameWall");
     assert_eq!(name_plan["plan"]["repairs"][0]["to"], by_name_id);
 
+    // P9-S6 multi-agent: cross-domain request fans out to building + plant agents.
+    let resp = client
+        .post(api_url(port, "/api/amir/chat"))
+        .json(&serde_json::json!({
+            "session_id": null,
+            "text": "create wall and pipe",
+            "selected_ids": null
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let multi: serde_json::Value = resp.json().await.unwrap();
+    let multi_plan = &multi["plan"];
+    assert_eq!(multi_plan["can_apply"], true);
+    assert_eq!(multi_plan["steps"].as_array().unwrap().len(), 2);
+    assert_eq!(multi_plan["steps"][0]["agent"], "building");
+    assert_eq!(multi_plan["steps"][1]["agent"], "plant");
+    assert!(multi_plan["steps"][0]["summary"]
+        .as_str()
+        .unwrap()
+        .contains("AgentWall"));
+    assert!(multi_plan["steps"][1]["summary"]
+        .as_str()
+        .unwrap()
+        .contains("AgentPipe"));
+    let stats: serde_json::Value = client
+        .get(api_url(port, "/api/stats"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(stats["object_count"], 1);
+    for step in multi_plan["steps"].as_array().unwrap() {
+        let cmd = step["commands"][0].clone();
+        let resp = client
+            .post(api_url(port, "/api/omcom"))
+            .json(&cmd)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200);
+        let execution: serde_json::Value = resp.json().await.unwrap();
+        assert_eq!(execution["success"], true);
+    }
+    let objects: Vec<serde_json::Value> = client
+        .get(api_url(port, "/api/objects"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let names: Vec<&str> = objects
+        .iter()
+        .filter_map(|obj| obj["name"].as_str())
+        .collect();
+    assert!(names.contains(&"AgentWall"));
+    assert!(names.contains(&"AgentPipe"));
+
     // Multi-selection does not guess: `selected` stays unresolved and invalid.
     let resp = client
         .post(api_url(port, "/api/amir/chat"))

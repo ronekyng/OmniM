@@ -22,6 +22,13 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-24] — P9-S6 多智能体编排（批次 9 基线完成）
+
+- **领域智能体路由**：`Orchestrator::detect_domains` 支持中英文关键词检测建筑/土木/工厂/机械领域（固定顺序）；0 或 1 个领域保持单次解析，多领域请求逐领域调用专用智能体。
+- **作用域代理调用**：`PromptParser::parse_plan_for_agent` 在系统提示中附加 `[agent:<domain>]` 与领域指令，仅返回本领域步骤，空作用域返回 `{"steps":[]}` 并在合并时跳过；mock 供应商支持按智能体域返回确定性响应。
+- **归属与合并**：`AMIR_SPEC §3.4` 定义的五智能体合并流程落地；`plan.steps[].agent` 记录 `building`/`civil`/`plant`/`mechanical`/`general`；合并后统一做冲突/排序/校验/引用修正；`AiPlanPreview` 展示本地化智能体归属。
+- **测试与文档**：`orchestrator.rs` 领域检测单测、`prompt_parser.rs` 代理解析/空步骤单测、`crates/amir` 跨领域计划单测、`crates/server/tests/amir_plan.rs` 跨领域执行断言、e2e `aiPlan.spec.ts` 智能体归属；API/AMIR_SPEC/ROADMAP/NEXT_STAGE_PLAN/GETTING_STARTED/CHANGELOG 同步（批次 9 基线完成，收口评审待进行）。
+
 ## [2026-12-24] — P9-S5 引用自动修正与复验（批次 9）
 
 - **有界确定性引用修正**：服务端在预览校验前对 AI 计划命令做引用修复（`crates/server/src/lib.rs`）：`selected` 在单选时解析为 `selected_ids[0]`；引用字段（`object_id`/`parent_id`/`source_object_id`/`new_parent_id`/`target_object_id`/`from_id`/`to_id`/`child_id`）若不匹配现有 ID 但唯一匹配对象名称（忽略大小写）则解析为对象 ID；多选或名称不唯一不改并保留 issue。

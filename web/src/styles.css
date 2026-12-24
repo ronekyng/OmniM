@@ -1749,6 +1749,10 @@ body { font-variant-numeric: tabular-nums; }
   color: var(--text-muted);
   font-size: var(--fs-xs);
 }
+.ai-plan-agent {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
 .ai-plan-explanation {
   margin: 0;
   color: var(--text-subtle);

@@ -40,7 +40,7 @@ evidence: "Reconciled against REQUIREMENTS_REGISTER, RELEASE_READINESS and the p
 | Workspace prototype | 7 | ✅ | Viewport, sketch editor, feature tree, catalog panel, properties panel, Omcom console, AI chat, Library/Series Manager | A functional prototype only, not a product-grade UI; AI command preview belongs to batch 9 | `web/src/`, [CHANGELOG](CHANGELOG.md) |
 | Frontend productization | 7b | ✅ | Project home, docked shell, save/save-as, error boundaries, shared dialogs, auto-naming, design system and themes, i18n, accessibility, performance budgets, compatibility and security disclosure | External ACR/VPAT sign-off pending (KI-2026-01); stage-8 domain remainder in the next row | [RELEASE_READINESS](RELEASE_READINESS.md) |
 | Domain extensions | 8 | 🔀 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; BOM and kinematic joints; N-point pipe routing and connectors; terrain/earthwork; domain-panel slice | Full IFC/MEP and precise quantities, persistent alignment/profile and contours, fitting templates/P&ID, 8-5 filters and domain-aware drag | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md) |
-| AI compilation | 9 | 🔀 | AMIR providers, natural language→command, multi-turn chat, reverse model description, multi-step plan preview, reference auto-repair and preview-time validation, confidence and human-in-the-loop confirm, local guidance retrieval with citations | Multi-agent | `crates/amir/`, `crates/amir/src/rag.rs`, `web/src/app/components/AiPlanPreview.tsx` |
+| AI compilation | 9 | ✅ | AMIR providers, natural language→command, multi-turn chat, reverse model description, multi-step plan preview, multi-agent attribution, reference auto-repair and preview-time validation, confidence and human-in-the-loop confirm, local guidance retrieval with citations | Baseline scope complete (P9-S0..S6; general LLM rewrite is out of baseline, see [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.5) | `crates/amir/`, `crates/amir/src/{orchestrator,rag}.rs`, `web/src/app/components/AiPlanPreview.tsx` |
 | Format interoperability | 11 | 🔀 | IFC 2x3 / IFC 4 subset import/export (hand-written parser/writer) | Incomplete entity coverage; STEP/DXF/DWG/GIS/glTF/OBJ/FBX unimplemented | [FORMAT_COMPAT](FORMAT_COMPAT.md) |
 | Cloud & collaboration | 10 | 🔀 (subset only) | Axum REST, JSON-file persistence, undo/redo on every mutating endpoint | PostgreSQL/PostGIS, version history, WebSocket, multi-user collaboration | [API](../reference/API.md), [WRITE_PATHS](../architecture/WRITE_PATHS.md) |
 | Analysis & ecosystem | 12 | 📅 | None | Structural analysis, clash detection, quantities, cost, plugin ecosystem | — |
@@ -143,12 +143,12 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 
 ## 6. Other Workstreams (9–12)
 
-- **9 AI compilation 🔀**: engine, providers, translation and chat delivered; P9-S0..S5 delivered (multi-step plans, preview-time validation, confidence/risk and human-in-the-loop explicit Apply, local guidance lexical retrieval with citations, reference auto-repair and re-validation, [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.5/§3.6/§4.3); multi-agent still missing.
+- **9 AI compilation ✅**: engine, providers, translation and chat delivered; P9-S0..S6 baseline delivered (multi-agent orchestration with `steps[].agent` attribution, multi-step plans, preview-time validation, confidence/risk and human-in-the-loop explicit Apply, local guidance lexical retrieval with citations, reference auto-repair and re-validation, [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.4–§3.6/§4.3); batch-9 closure review pending (general LLM rewrite is out of baseline).
 - **11 Format interoperability 🔀**: IFC subset only; other formats unimplemented, see the matrix in [FORMAT_COMPAT](FORMAT_COMPAT.md).
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
-**Next-stage preparation:** mainline A (batch 9 AI compilation) is selected; see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md). P9-S0..S5 are delivered; the stage-8 remainder stays frozen until the batch-9 closure review.
+**Next-stage preparation:** mainline A (batch 9 AI compilation) is selected; see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md). P9-S0..S6 baseline delivered, batch-9 closure review pending; the stage-8 remainder stays frozen until that review.
 
 ## 7. Dependencies, Parallelism, and Freeze Rules
 

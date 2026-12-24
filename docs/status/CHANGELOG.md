@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-24] — P9-S6 multi-agent orchestration (batch-9 baseline complete)
+
+- **Domain agent routing**: `Orchestrator::detect_domains` detects building/civil/plant/mechanical domains from English/Chinese keywords in fixed order; 0 or 1 domain keeps single-pass parsing, while multi-domain requests fan out to dedicated domain agents.
+- **Scoped agent calls**: `PromptParser::parse_plan_for_agent` appends `[agent:<domain>]` plus domain instructions to the system prompt, returns only that domain's steps, and returns `{"steps":[]}` for an empty scope which is skipped during merging; the mock provider supports deterministic agent-scoped responses.
+- **Attribution and merging**: the five-agent merge flow defined in `AMIR_SPEC §3.4` lands; `plan.steps[].agent` records `building`/`civil`/`plant`/`mechanical`/`general`; conflict detection, ordering, validation and reference repair run on the merged set; `AiPlanPreview` shows the localised agent attribution.
+- **Tests and docs**: domain-detection tests in `orchestrator.rs`, agent-parse/empty-scope tests in `prompt_parser.rs`, cross-domain plan test in `crates/amir`, cross-domain execution assertions in `crates/server/tests/amir_plan.rs`, e2e `aiPlan.spec.ts` attribution; API/AMIR_SPEC/ROADMAP/NEXT_STAGE_PLAN/GETTING_STARTED/CHANGELOG synced (batch-9 baseline complete, closure review pending).
+
 ## [2026-12-24] — P9-S5 reference auto-repair and re-validation (batch 9)
 
 - **Bounded deterministic reference repair**: before preview validation the server repairs references in AI plan commands (`crates/server/src/lib.rs`): `selected` resolves to `selected_ids[0]` for a single selection; reference fields (`object_id`/`parent_id`/`source_object_id`/`new_parent_id`/`target_object_id`/`from_id`/`to_id`/`child_id`) that are not existing IDs but uniquely match an object name (case-insensitive) resolve to that object ID; multiple selections or ambiguous names stay untouched and keep their issue.
