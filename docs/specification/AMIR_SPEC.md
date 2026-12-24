@@ -151,7 +151,8 @@ Output (OmniCommand):
 - **Error Explanation**: Convert structured validator errors into user-friendly natural language
 - **Correction Suggestions**: Provide modification suggestions based on error type and context (frontend localises by issue code)
 - **Preview-Time Validation**: `/api/amir/translate` and `/api/amir/chat` run the Omcom Validator for every generated command against the current project before responding; problems go into the step's `issues`, and any issue sets `can_apply=false`
-- **AI Retry**: For simple errors, AMIR can correct and retry later (follow-up slice; today it reports issues without replaying)
+- **Auto-Correct and Re-validate (P9-S5)**: before preview validation the server performs a bounded, deterministic reference repair pass (no LLM semantic rewrite): `selected` resolves to the selected object ID when exactly one object is selected; a reference value that is not an existing ID but uniquely matches a project object name (case-insensitive) resolves to that object's ID. Each replacement is recorded in `plan.repairs[]`, then the Validator runs again; multiple selections, ambiguous names or unresolved references are left untouched and keep their `issues`.
+- **AI Retry Boundary**: general LLM rewriting/multi-turn correction is not auto-executed in this baseline; it must not silently change semantics, auto-create missing objects or bypass the Validator
 - **Human-in-the-Loop**: Every plan with commands is previewed first; the client submits `/api/omcom` per command only after the user explicitly clicks Apply; multi-step, high-risk or low-confidence (< 0.8) plans show an additional warning
 
 ### 3.6 Plan and Preview Protocol
@@ -172,6 +173,7 @@ Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/tran
 | `can_apply` | `true` only when every step has at least one command and no issues |
 | `requires_confirmation` | `true` whenever the plan has steps; the UI must require explicit confirmation before applying |
 | `warnings` | Non-blocking orchestration/conflict warnings |
+| `repairs[]` | Auto-correction records: `{step, field, from, to, reason}`; `reason` is `selected_ref` or `name_match` |
 | `sources[]` | Matched local guidance citations: `{id, title, source, snippet}`; empty when nothing matches (§4.3) |
 
 **Risk classification:**
@@ -184,10 +186,11 @@ Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/tran
 
 **Client obligations:**
 
-1. After receiving a response, render only the plan preview (steps, commands, confidence, risk, issues, warnings, cited sources); **never auto-call `/api/omcom`**.
+1. After receiving a response, render only the plan preview (steps, commands, confidence, risk, issues, warnings, auto-correction records, cited sources); **never auto-call `/api/omcom`**.
 2. Disable Apply and show issues when `can_apply=false`; when `requires_confirmation=true` the user must explicitly click Apply.
 3. Apply step commands in order and collect warnings; stop on the first failed command, show the error and refresh model state for commands that already succeeded.
 4. Show visible warnings with accessible text for low confidence (`confidence < 0.8`), high risk or multi-step plans (colour must not be the only signal).
+5. Show auto-correction records in the preview (escaped rendering) and keep explicit Apply confirmation; requests should carry the current selection (`selected_ids`) so `selected` references can resolve.
 
 ## 4. AI Integration
 
