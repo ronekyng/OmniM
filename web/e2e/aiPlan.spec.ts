@@ -96,3 +96,31 @@ test('RAG standards retrieval shows local citations without applying', async ({ 
   await expect(sources).toContainText('200 mm');
   expect(await hasObject(page, 'RatedWall')).toBe(false);
 });
+
+// P9-S5: the current selection is sent so `selected` references auto-repair.
+test('AI preview shows auto-corrected selected reference', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/projects');
+  await page.locator('.sample-button').click();
+  await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+  await page.locator('.tree-node').first().click();
+
+  const dock = page.locator('.bottom-panel');
+  await dock.locator('.omni-toggles button', { hasText: '>_ Console' }).click();
+  const panel = dock.locator('.omni-panel');
+  await panel.locator('.omni-tab', { hasText: 'AI' }).click();
+  const input = panel.locator('textarea.aichat-input');
+
+  await input.fill('delete selected object');
+  await panel.locator('button.aichat-send').click();
+  const plan = panel.locator('.ai-plan').last();
+  await expect(plan).toBeVisible();
+  const repairs = plan.locator('.ai-plan-repairs');
+  await expect(repairs).toBeVisible();
+  await expect(repairs).toContainText('References auto-corrected (1)');
+  await expect(plan.locator('.ai-plan-repair')).toContainText('resolved to the current selection');
+  await expect(plan.locator('.ai-plan-repair')).toContainText('selected');
+  await expect(plan.getByRole('button', { name: 'Apply plan' })).toBeEnabled();
+  await plan.getByRole('button', { name: 'Discard' }).click();
+  await expect(plan).toContainText('Plan discarded');
+});

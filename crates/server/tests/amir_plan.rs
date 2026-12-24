@@ -149,6 +149,125 @@ async fn amir_plan_preview_validates_without_executing() {
         .unwrap();
     assert_eq!(stats["object_count"], 1);
 
+    // P9-S5 selected-reference repair: one selected object resolves `selected`.
+    let objects: serde_json::Value = client
+        .get(api_url(port, "/api/objects"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let selected_id = objects[0]["id"].as_str().unwrap().to_string();
+    assert_eq!(objects[0]["name"], "PlanWall");
+
+    let resp = client
+        .post(api_url(port, "/api/amir/chat"))
+        .json(&serde_json::json!({
+            "session_id": null,
+            "text": "delete selected object",
+            "selected_ids": [selected_id]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let selected_plan: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(selected_plan["plan"]["can_apply"], true);
+    assert_eq!(selected_plan["plan"]["requires_confirmation"], true);
+    assert_eq!(selected_plan["plan"]["risk"], "high");
+    assert_eq!(selected_plan["plan"]["repairs"][0]["step"], 1);
+    assert_eq!(
+        selected_plan["plan"]["repairs"][0]["reason"],
+        "selected_ref"
+    );
+    assert_eq!(selected_plan["plan"]["repairs"][0]["from"], "selected");
+    assert_eq!(selected_plan["plan"]["repairs"][0]["to"], selected_id);
+    assert!(selected_plan["plan"]["repairs"][0]["field"]
+        .as_str()
+        .unwrap()
+        .contains("object_id"));
+    // Preview still does not mutate.
+    let stats: serde_json::Value = client
+        .get(api_url(port, "/api/stats"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(stats["object_count"], 1);
+    let cmd = selected_plan["plan"]["steps"][0]["commands"][0].clone();
+    let resp = client
+        .post(api_url(port, "/api/omcom"))
+        .json(&cmd)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let execution: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(execution["success"], true);
+    let stats: serde_json::Value = client
+        .get(api_url(port, "/api/stats"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(stats["object_count"], 0);
+
+    // P9-S5 unique-name repair: a unique name resolves to the object ID.
+    let created: serde_json::Value = client
+        .post(api_url(port, "/api/objects"))
+        .json(&serde_json::json!({
+            "object_type": "Wall",
+            "name": "ByNameWall"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let by_name_id = created["id"].as_str().unwrap().to_string();
+    let resp = client
+        .post(api_url(port, "/api/amir/chat"))
+        .json(&serde_json::json!({
+            "session_id": null,
+            "text": "delete wall by name",
+            "selected_ids": null
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let name_plan: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(name_plan["plan"]["can_apply"], true);
+    assert_eq!(name_plan["plan"]["repairs"][0]["reason"], "name_match");
+    assert_eq!(name_plan["plan"]["repairs"][0]["from"], "ByNameWall");
+    assert_eq!(name_plan["plan"]["repairs"][0]["to"], by_name_id);
+
+    // Multi-selection does not guess: `selected` stays unresolved and invalid.
+    let resp = client
+        .post(api_url(port, "/api/amir/chat"))
+        .json(&serde_json::json!({
+            "session_id": null,
+            "text": "delete selected object",
+            "selected_ids": ["id-a", "id-b"]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let ambiguous: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(ambiguous["plan"]["can_apply"], false);
+    assert!(ambiguous["plan"]["repairs"].as_array().unwrap().is_empty());
+    assert_eq!(
+        ambiguous["plan"]["steps"][0]["issues"][0]["code"],
+        "not_found"
+    );
+
     std::env::remove_var("AMIR_PROVIDER");
     std::env::remove_var("AMIR_API_KEY");
 }

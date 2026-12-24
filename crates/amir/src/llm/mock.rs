@@ -74,6 +74,14 @@ impl MockProvider {
             ]}"#.into(),
         );
         responses.insert(
+            "delete selected object",
+            r#"{"intent":"delete_object","domain":"general","target_ref":"selected","entities":[],"confidence":0.9,"explanation":"Delete the currently selected object."}"#.into(),
+        );
+        responses.insert(
+            "delete wall by name",
+            r#"{"intent":"delete_object","domain":"building","target_ref":"ByNameWall","entities":[],"confidence":0.9,"explanation":"Delete the wall referenced by name."}"#.into(),
+        );
+        responses.insert(
             "delete missing wall",
             r#"{"intent":"delete_object","domain":"building","target_ref":"missing-wall","entities":[],"confidence":0.91,"explanation":"Delete the referenced wall."}"#.into(),
         );

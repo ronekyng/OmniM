@@ -3,11 +3,11 @@ title: "OmniM Next-Stage Kickoff Plan (Proposal)"
 status: current
 last_updated: 2026-12-24
 applies_to: "repo"
-evidence: "phase-8 release baseline; mainline A selected, P9-S0..S4 delivered; Q7 decision recorded"
+evidence: "phase-8 release baseline; mainline A selected, P9-S0..S5 delivered; Q7 decision recorded"
 ---
 # OmniM Next-Stage Kickoff Plan (Proposal)
 
-> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0..S4 are delivered (including local guidance retrieval with citations, [AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3). **Q7 is decided: the stage-8 remainder stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first.** D3–D5 remain open.
+> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0..S5 are delivered (including local guidance retrieval with citations and reference auto-repair/re-validation, [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.5/§3.6/§4.3). **Q7 is decided: the stage-8 remainder stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first.** D3–D5 remain open.
 
 > **Status: active.** This document tracks phase-8 carry-over items, the selected mainline and remaining decisions; capability delivery state is tracked in [ROADMAP](ROADMAP.md) and [CHANGELOG](CHANGELOG.md).
 
@@ -51,7 +51,7 @@ Complete these documentation and decision steps before opening feature branches:
 
 ## 5. Candidate Initial Slices (Proposed, Not Committed)
 
-Mainline A is selected; P9-S0..S4 are delivered (2026-12-24; P9-S4 is local guidance retrieval with `plan.sources` citations, [AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3). The initial candidate slices are kept as a record:
+Mainline A is selected; P9-S0..S5 are delivered (2026-12-24; P9-S4 is local guidance retrieval with `plan.sources` citations, P9-S5 is reference auto-repair/re-validation, [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.5/§3.6/§4.3). The initial candidate slices are kept as a record:
 
 | Candidate slice | Content | Acceptance evidence |
 |---|---|---|
@@ -60,6 +60,7 @@ Mainline A is selected; P9-S0..S4 are delivered (2026-12-24; P9-S4 is local guid
 | P9-S2 Validation-feedback loop | Structured validation error → readable explanation and bounded retry/suggestion | Rust tests + error-scenario e2e |
 | P9-S3 Confidence and human-in-the-loop | AI panel shows confidence and risk warnings; multi-step/high-risk actions require explicit confirmation | Unit tests + e2e; audit actor is `AI_AGENT` |
 | P9-S4 Standards retrieval (RAG) | Optional local standards corpus retrieval, source citations and privacy boundary | Retrieval evaluation fixture + privacy/telemetry tests |
+| P9-S5 validation reference auto-repair | Bounded deterministic reference repair (`selected` single selection / unique name) with re-validation; records `plan.repairs`; client sends `selected_ids` and shows repairs | Server integration tests (selection/name/multi-select) + e2e repair note |
 
 If mainline B is chosen, open one slice per distinct gap in 8-1 to 8-5 and design the matching specification and CAD/IFC test fixtures before starting.
 

@@ -3412,12 +3412,142 @@ fn build_project_context(project: &omnim_model::Project) -> String {
     )
 }
 
-/// Validate every generated command in an AMIR plan against the current
-/// project (AMIR_SPEC §3.5/§3.6). AMIR never mutates while previewing.
-fn validate_amir_plan(plan: &mut omnim_amir::AmirPlan, project: &omnim_model::Project) {
+fn is_reference_key(key: &str) -> bool {
+    matches!(
+        key,
+        "object_id"
+            | "parent_id"
+            | "source_object_id"
+            | "new_parent_id"
+            | "target_object_id"
+            | "from_id"
+            | "to_id"
+            | "child_id"
+    )
+}
+
+/// Resolve a simple object reference (AMIR_SPEC §3.5 P9-S5): a single
+/// selection resolves `selected`; a unique case-insensitive name matches an
+/// object ID. Existing IDs, empty values, ambiguous names and multi-selection
+/// `selected` are left untouched.
+fn resolve_object_reference(
+    value: &str,
+    project: &omnim_model::Project,
+    selected_ids: &[String],
+) -> Option<(String, &'static str)> {
+    if value.is_empty() {
+        return None;
+    }
+    if value == "selected" {
+        return if selected_ids.len() == 1 {
+            Some((selected_ids[0].clone(), "selected_ref"))
+        } else {
+            None
+        };
+    }
+    if project.objects.get(value).is_some() {
+        return None;
+    }
+    let matches: Vec<&omnim_model::OmniObject> = project
+        .objects
+        .list()
+        .into_iter()
+        .filter(|obj| obj.name.eq_ignore_ascii_case(value))
+        .collect();
+    if matches.len() == 1 {
+        Some((matches[0].id.clone(), "name_match"))
+    } else {
+        None
+    }
+}
+
+fn repair_command_references(
+    value: &mut serde_json::Value,
+    path: &str,
+    step_index: usize,
+    project: &omnim_model::Project,
+    selected_ids: &[String],
+    repairs: &mut Vec<omnim_amir::AmirRepair>,
+) {
+    match value {
+        serde_json::Value::Object(map) => {
+            let keys: Vec<String> = map.keys().cloned().collect();
+            for key in keys {
+                let child_path = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{}.{}", path, key)
+                };
+                if is_reference_key(&key) {
+                    let current = match map.get(&key) {
+                        Some(serde_json::Value::String(s)) => Some(s.clone()),
+                        _ => None,
+                    };
+                    if let Some(current) = current {
+                        if let Some((resolved, reason)) =
+                            resolve_object_reference(&current, project, selected_ids)
+                        {
+                            map.insert(key.clone(), serde_json::Value::String(resolved.clone()));
+                            repairs.push(omnim_amir::AmirRepair {
+                                step: step_index,
+                                field: child_path.clone(),
+                                from: current,
+                                to: resolved,
+                                reason: reason.to_string(),
+                            });
+                        }
+                    }
+                }
+                if let Some(child) = map.get_mut(&key) {
+                    repair_command_references(
+                        child,
+                        &child_path,
+                        step_index,
+                        project,
+                        selected_ids,
+                        repairs,
+                    );
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for (i, item) in items.iter_mut().enumerate() {
+                let item_path = format!("{}[{}]", path, i);
+                repair_command_references(
+                    item,
+                    &item_path,
+                    step_index,
+                    project,
+                    selected_ids,
+                    repairs,
+                );
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Repair simple references, then validate every generated command in an AMIR
+/// plan against the current project (AMIR_SPEC §3.5/§3.6). Preview never
+/// mutates the model.
+fn repair_and_validate_amir_plan(
+    plan: &mut omnim_amir::AmirPlan,
+    project: &omnim_model::Project,
+    selected_ids: &[String],
+) {
+    let mut repairs = Vec::new();
     for step in &mut plan.steps {
         let mut issues = Vec::new();
-        for command_json in &step.commands {
+        for (ci, command_json) in step.commands.iter_mut().enumerate() {
+            let root = format!("commands[{}]", ci);
+            repair_command_references(
+                command_json,
+                &root,
+                step.index,
+                project,
+                selected_ids,
+                &mut repairs,
+            );
             match serde_json::from_value::<omnim_core::OmniCommand>(command_json.clone()) {
                 Ok(command) => {
                     for error in omnim_omcom::Validator::validate(&command, project) {
@@ -3435,6 +3565,7 @@ fn validate_amir_plan(plan: &mut omnim_amir::AmirPlan, project: &omnim_model::Pr
         }
         step.issues.extend(issues);
     }
+    plan.repairs = repairs;
     plan.can_apply = !plan.steps.is_empty()
         && plan
             .steps
@@ -3465,8 +3596,14 @@ async fn amir_translate(
         .map_err(|e| map_amir_error(e))?;
     {
         let p = state.project.read().await;
-        validate_amir_plan(&mut response.plan, &p);
+        repair_and_validate_amir_plan(&mut response.plan, &p, selected);
     }
+    response.commands = response
+        .plan
+        .steps
+        .iter()
+        .flat_map(|step| step.commands.iter().cloned())
+        .collect();
     response.errors = response.plan.warnings.clone();
     for step in &response.plan.steps {
         for issue in &step.issues {
@@ -3499,8 +3636,14 @@ async fn amir_chat(
         .map_err(|e| map_amir_error(e))?;
     {
         let p = state.project.read().await;
-        validate_amir_plan(&mut response.plan, &p);
+        repair_and_validate_amir_plan(&mut response.plan, &p, selected);
     }
+    response.commands = response
+        .plan
+        .steps
+        .iter()
+        .flat_map(|step| step.commands.iter().cloned())
+        .collect();
     Ok(Json(response))
 }
 

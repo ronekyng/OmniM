@@ -22,6 +22,13 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-24] — P9-S5 引用自动修正与复验（批次 9）
+
+- **有界确定性引用修正**：服务端在预览校验前对 AI 计划命令做引用修复（`crates/server/src/lib.rs`）：`selected` 在单选时解析为 `selected_ids[0]`；引用字段（`object_id`/`parent_id`/`source_object_id`/`new_parent_id`/`target_object_id`/`from_id`/`to_id`/`child_id`）若不匹配现有 ID 但唯一匹配对象名称（忽略大小写）则解析为对象 ID；多选或名称不唯一不改并保留 issue。
+- **`plan.repairs[]` 与复验**：记录 `{step, field, from, to, reason}`（`selected_ref` / `name_match`）；修复后重新运行 Omcom Validator，`can_apply` 仍要求无 issue；同步 legacy `commands` 与修正结果。
+- **客户端选择上下文与提示**：`OmniPanel`/`AiChat` 请求携带当前 `selectedIds`；`AiPlanPreview` 展示可访问的“已自动修正引用”区块（本地化原因 + step/field/from→to），仍保持显式应用确认。
+- **测试与文档**：`crates/server/tests/amir_plan.rs` 覆盖选择解析、名称匹配与多选不猜测；e2e `aiPlan.spec.ts` 覆盖 UI 修正提示；AMIR_SPEC §3.5/§3.6、API 参考、ROADMAP、NEXT_STAGE_PLAN、CHANGELOG 同步（批次 9 剩余仅多智能体）。
+
 ## [2026-12-24] — Q7 冻结决定与 P9-S4 本地规范检索引用（批次 9）
 
 - **Q7 决策落地**：阶段 8 剩余项（8-1 至 8-5）冻结至批次 9 收口评审，仅保留安全/数据丢失/回归修复例外；评审后按业务价值选切片解冻，优先评估 8-5；同步 `ROADMAP §5/§7.2/§7.3/§10` 与 `NEXT_STAGE_PLAN D1/D2`。

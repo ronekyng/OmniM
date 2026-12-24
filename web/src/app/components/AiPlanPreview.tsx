@@ -21,6 +21,11 @@ const ISSUE_KEYS: Record<string, string> = {
   validation_failed: 'ai.plan.issue.validation_failed',
 };
 
+const REPAIR_KEYS: Record<string, string> = {
+  selected_ref: 'ai.plan.repair.selected_ref',
+  name_match: 'ai.plan.repair.name_match',
+};
+
 type Props = {
   plan: AmirPlan;
   state: AiPlanState;
@@ -64,6 +69,24 @@ export function AiPlanPreview({ plan, state, error, applying, onApply, onDiscard
       )}
       {multiStep && (
         <div className="ai-plan-warning" role="note">{t('ai.plan.multi_step_warning')}</div>
+      )}
+
+      {plan.repairs.length > 0 && (
+        <div className="ai-plan-repairs" role="note">
+          <div className="ai-plan-repairs-title">
+            {t('ai.plan.repairs', { count: plan.repairs.length })}
+          </div>
+          <ul>
+            {plan.repairs.map((repair, i) => (
+              <li key={`repair-${i}`} className="ai-plan-repair">
+                <span>{t((REPAIR_KEYS[repair.reason] ?? 'ai.plan.repair.generic') as never)}</span>
+                <code className="ai-plan-repair-detail">
+                  {`step ${repair.step}: ${repair.field}: ${repair.from} → ${repair.to}`}
+                </code>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {plan.sources.length > 0 && (

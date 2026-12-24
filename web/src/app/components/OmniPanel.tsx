@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { api } from '../../shared/api';
 import { notify } from '../../shared/toast';
 import type { AmirChatResponse, AmirPlan } from '../../shared/types';
+import { useAppStore } from '../store/appStore';
 import { applyAmirPlan } from '../../shared/aiPlan';
 import { AiPlanPreview, type AiPlanState } from './AiPlanPreview';
 
@@ -294,6 +295,7 @@ type ChatMessage = {
 
 export function OmniPanel({ onExecuted }: { onExecuted: () => void }) {
   const { t } = useI18n();
+  const selectedIds = useAppStore((s) => s.selectedIds);
   const [showPanel, setShowPanel] = useState(false);
   const [activeTab, setActiveTab] = useState<'console' | 'ai'>('console');
 
@@ -647,7 +649,7 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
       const response: AmirChatResponse = await api.amirChat({
         session_id: sessionId,
         text,
-        selected_ids: null,
+        selected_ids: selectedIds.length ? selectedIds : null,
       });
 
       if (!sessionId) {
