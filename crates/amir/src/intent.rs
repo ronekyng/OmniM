@@ -14,9 +14,10 @@ impl IntentClassifier {
         llm_response: LlmIntentResponse,
     ) -> Result<ParsedIntent, AmirError> {
         let intent = self.map_intent(&llm_response)?;
-        let confidence = llm_response.confidence.unwrap_or(0.5);
+        let confidence = llm_response.confidence.unwrap_or(0.5).clamp(0.0, 1.0);
 
         let mut parsed = ParsedIntent::new(intent, "", confidence);
+        parsed.explanation = llm_response.explanation.clone();
         parsed.entities = llm_response
             .entities
             .iter()
@@ -38,7 +39,11 @@ impl IntentClassifier {
                 span: None,
             })
             .collect();
-        parsed.domain = Domain::from_str(&llm_response.domain);
+        parsed.domain = Domain::from_str(if llm_response.domain.is_empty() {
+            "general"
+        } else {
+            &llm_response.domain
+        });
 
         Ok(parsed)
     }

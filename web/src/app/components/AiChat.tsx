@@ -2,14 +2,18 @@ import { useI18n } from '../../shared/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { api } from '../../shared/api';
 import { notify } from '../../shared/toast';
-import type { AmirChatResponse } from '../../shared/types';
+import type { AmirChatResponse, AmirPlan } from '../../shared/types';
+import { applyAmirPlan } from '../../shared/aiPlan';
+import { AiPlanPreview, type AiPlanState } from './AiPlanPreview';
 import { IcoClose } from './Icons';
 
 type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  commands?: unknown[];
+  plan?: AmirPlan;
+  planState?: AiPlanState;
+  planError?: string | null;
 };
 
 export function AiChat({ onExecuted }: { onExecuted: () => void }) {
@@ -20,7 +24,7 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [showAiChat, setShowAiChat] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [expandedCmd, setExpandedCmd] = useState<string | null>(null);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -57,44 +61,55 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         content: response.reply || response.summary,
-        commands: response.commands?.length ? response.commands : undefined,
+        plan: response.plan,
+        planState: response.plan ? 'pending' : undefined,
+        planError: null,
       };
       setMessages(prev => [...prev, assistantMsg]);
-
-      if (response.commands?.length) {
-        let execError: string | null = null;
-        const warnings: string[] = [];
-        for (const cmd of response.commands) {
-          try {
-            const result = await api.executeOmcom(cmd);
-            // Sentinel undo/redo commands ("amir-undo"/"amir-redo") return the
-            // executor's real outcome — surface it instead of staying quiet
-            // (acceptance note ③: empty undo stack used to be invisible).
-            if (!result.success) {
-              execError = `${(cmd as { id?: string })?.id ?? 'command'}: ${result.message}`;
-              break;
-            }
-            if (result.warnings?.length) {
-              warnings.push(...result.warnings);
-            }
-          } catch (e) {
-            execError = `Command failed: ${e instanceof Error ? e.message : String(e)}`;
-            break;
-          }
-        }
-        if (execError) setError(execError);
-        if (warnings.length) {
-          for (const w of warnings.slice(0, 3)) {
-            notify.warning(w);
-          }
-        }
-        onExecuted();
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
 
     setLoading(false);
+  }
+
+  async function applyPlan(msgId: string, plan: AmirPlan) {
+    if (applyingId) return;
+    setApplyingId(msgId);
+    try {
+      const outcome = await applyAmirPlan(plan);
+      for (const warning of outcome.warnings.slice(0, 3)) {
+        notify.warning(warning);
+      }
+      if (outcome.success) {
+        setMessages(prev => prev.map(msg =>
+          msg.id === msgId ? { ...msg, planState: 'applied', planError: null } : msg,
+        ));
+      } else {
+        setMessages(prev => prev.map(msg =>
+          msg.id === msgId
+            ? { ...msg, planState: 'error', planError: outcome.error ?? 'Unknown error' }
+            : msg,
+        ));
+      }
+      if (outcome.appliedCount > 0) onExecuted();
+    } catch (err) {
+      setMessages(prev => prev.map(msg =>
+        msg.id === msgId
+          ? { ...msg, planState: 'error', planError: err instanceof Error ? err.message : String(err) }
+          : msg,
+      ));
+    } finally {
+      setApplyingId(null);
+    }
+  }
+
+  function discardPlan(msgId: string) {
+    setMessages(prev => prev.map(msg =>
+      msg.id === msgId && msg.planState === 'pending'
+        ? { ...msg, planState: 'discarded' }
+        : msg,
+    ));
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -111,11 +126,7 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
     setMessages([]);
     setSessionId(null);
     setError(null);
-    setExpandedCmd(null);
-  }
-
-  function toggleCommands(id: string) {
-    setExpandedCmd(expandedCmd === id ? null : id);
+    setApplyingId(null);
   }
 
   return (
@@ -148,20 +159,15 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
                 <div className="aichat-avatar">{msg.role === 'user' ? 'You' : 'AI'}</div>
                 <div className="aichat-bubble">
                   <div className="aichat-content">{msg.content}</div>
-                  {msg.commands && msg.commands.length > 0 && (
-                    <div className="aichat-commands">
-                      <button
-                        className="aichat-cmd-toggle"
-                        onClick={() => toggleCommands(msg.id)}
-                      >
-                        {expandedCmd === msg.id ? 'Hide' : 'Show'} commands ({msg.commands.length})
-                      </button>
-                      {expandedCmd === msg.id && (
-                        <pre className="aichat-cmd-json">
-                          {JSON.stringify(msg.commands, null, 2)}
-                        </pre>
-                      )}
-                    </div>
+                  {msg.plan && (
+                    <AiPlanPreview
+                      plan={msg.plan}
+                      state={msg.planState ?? 'pending'}
+                      error={msg.planError}
+                      applying={applyingId === msg.id}
+                      onApply={() => applyPlan(msg.id, msg.plan!)}
+                      onDiscard={() => discardPlan(msg.id)}
+                    />
                   )}
                 </div>
               </div>

@@ -630,8 +630,9 @@ AMIR 是 AI 层（自然语言 ⇄ Omcom）。**必须配置** `AMIR_PROVIDER` +
 | `POST /api/amir/describe` | 模型对象 → 自然语言描述。 |
 | `POST /api/amir/explain` | 校验错误 → 通俗易懂的解释。 |
 
-- `POST /api/amir/translate` 请求体：`{ "text": "Create a 5m wall", "selected_ids": [] }` → `AmirTranslateResponse`：`{ success, commands（JSON 对象数组）, summary, errors }`。
-- `POST /api/amir/chat` 请求体：`{ "session_id": null, "text": "...", "selected_ids": [] }` → `AmirChatResponse`：`{ session_id, reply, commands, summary }` — 下轮对话请回传 `session_id`。
+- `POST /api/amir/translate` 请求体：`{ "text": "Create a 5m wall", "selected_ids": [] }` → `AmirTranslateResponse`：`{ success, commands（JSON 对象数组）, summary, errors, plan }`。
+- `POST /api/amir/chat` 请求体：`{ "session_id": null, "text": "...", "selected_ids": [] }` → `AmirChatResponse`：`{ session_id, reply, commands, summary, plan }` — 下轮对话请回传 `session_id`。
+- 两个响应的 `plan` 见 [AMIR_SPEC §3.6](../specification/AMIR_SPEC.zh-CN.md)：`{ steps: [{ index, summary, explanation, confidence, risk, commands, issues }], confidence, risk, can_apply, requires_confirmation, warnings }`。服务端在返回前按当前项目运行 Validator；`issues[].code` 为稳定 code（`not_found` / `empty_name` / `invalid_type` / `out_of_range` / `permission_denied` / `duplicate` / `unsupported_intent` / `malformed_command` / `validation_failed`），有 issue 时 `can_apply=false`。**预览不会修改模型；客户端不得自动执行 `commands`，必须由用户显式应用后逐条提交 `POST /api/omcom`。**
 - `POST /api/amir/describe` 请求体：`{ "object_ids": [], "format": "text" | "json" }`（null = 整个项目） → `{ "description": "..." }`。
 - `POST /api/amir/explain` 请求体：`{ "errors": ["...校验器原始错误..."], "context": "可选" }` → `{ "explanations": ["..."] }`。该端点即使没有 LLM 也可用（返回占位说明）。
 - LLM/提供方故障返回 `502`；解析问题 `422`；不支持的意图 / 缺参数 `400`；引用不存在 `404`；冲突 `409`。

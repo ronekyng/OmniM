@@ -190,6 +190,9 @@ pub struct ParsedIntent {
     pub original_text: String,
     pub entities: Vec<Entity>,
     pub domain: Domain,
+    /// Optional model-provided rationale for this step (P9-S1).
+    #[serde(default)]
+    pub explanation: Option<String>,
 }
 
 impl ParsedIntent {
@@ -201,6 +204,7 @@ impl ParsedIntent {
             original_text: text.to_string(),
             entities: Vec::new(),
             domain,
+            explanation: None,
         }
     }
 }
@@ -228,6 +232,7 @@ fn detect_domain(intent: &Intent) -> Domain {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LlmIntentResponse {
     pub intent: String,
+    #[serde(default = "default_domain")]
     pub domain: String,
     pub object_type: Option<String>,
     pub object_name: Option<String>,
@@ -236,9 +241,14 @@ pub struct LlmIntentResponse {
     pub parameters: HashMap<String, serde_json::Value>,
     #[serde(default)]
     pub modifications: HashMap<String, serde_json::Value>,
+    #[serde(default)]
     pub entities: Vec<LlmEntity>,
     pub confidence: Option<f64>,
     pub explanation: Option<String>,
+}
+
+fn default_domain() -> String {
+    "general".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -356,6 +366,133 @@ pub struct Plan {
 }
 
 // ============================================================
+// Execution plan / preview types (P9-S1..S3)
+// ============================================================
+
+/// Risk classification for a plan step, derived deterministically from the intent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AmirRisk {
+    Low,
+    Medium,
+    High,
+}
+
+impl AmirRisk {
+    pub fn rank(self) -> u8 {
+        match self {
+            AmirRisk::Low => 0,
+            AmirRisk::Medium => 1,
+            AmirRisk::High => 2,
+        }
+    }
+
+    pub fn max(self, other: Self) -> Self {
+        if other.rank() > self.rank() {
+            other
+        } else {
+            self
+        }
+    }
+}
+
+/// A validation or planning issue attached to one plan step.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AmirPlanIssue {
+    /// Stable machine-readable code, e.g. `not_found` / `unsupported_intent`.
+    pub code: String,
+    /// Raw validator / planner message (the UI localises by `code`).
+    pub message: String,
+}
+
+/// One ordered step of an AMIR execution plan.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AmirPlanStep {
+    /// 1-based position in the plan.
+    pub index: usize,
+    /// Human-readable summary of the generated commands.
+    pub summary: String,
+    /// Optional model rationale for this step.
+    pub explanation: Option<String>,
+    /// Step confidence in [0, 1].
+    pub confidence: f64,
+    /// Deterministic risk classification for this step.
+    pub risk: AmirRisk,
+    /// Generated Omcom commands (as JSON values); never auto-executed by AMIR.
+    pub commands: Vec<serde_json::Value>,
+    /// Blocking issues from generation or preview-time validation.
+    pub issues: Vec<AmirPlanIssue>,
+}
+
+/// Previewable AMIR execution plan returned by translate/chat.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AmirPlan {
+    pub steps: Vec<AmirPlanStep>,
+    /// Conservative minimum confidence across steps.
+    pub confidence: f64,
+    /// Highest risk across steps.
+    pub risk: AmirRisk,
+    /// True only when every step has commands and no issues.
+    pub can_apply: bool,
+    /// True whenever the plan has steps; clients must require explicit Apply.
+    pub requires_confirmation: bool,
+    /// Non-blocking orchestration / conflict warnings.
+    pub warnings: Vec<String>,
+}
+
+impl AmirPlan {
+    /// An empty, non-applicable plan (used before validation or on parse errors).
+    pub fn empty() -> Self {
+        Self {
+            steps: Vec::new(),
+            confidence: 0.0,
+            risk: AmirRisk::Low,
+            can_apply: false,
+            requires_confirmation: false,
+            warnings: Vec::new(),
+        }
+    }
+}
+
+/// Deterministic risk classification used to decide confirmation warnings.
+pub fn intent_risk(intent: &Intent) -> AmirRisk {
+    match intent {
+        Intent::CreateObject { .. }
+        | Intent::DefineComponent { .. }
+        | Intent::PublishComponent { .. }
+        | Intent::CreateSeries { .. }
+        | Intent::SelectFromSeries { .. }
+        | Intent::CreateSketch { .. }
+        | Intent::ExtrudeSketch { .. }
+        | Intent::RevolveSketch { .. }
+        | Intent::AddFeature { .. }
+        | Intent::CreateComponent { .. }
+        | Intent::ExportFile { .. }
+        | Intent::QueryModel { .. }
+        | Intent::Undo
+        | Intent::Redo => AmirRisk::Low,
+        Intent::ModifyObject { .. }
+        | Intent::MoveObject { .. }
+        | Intent::SetProperty { .. }
+        | Intent::AddContainment { .. }
+        | Intent::AddConnection { .. }
+        | Intent::CreateLifecycleRecord { .. }
+        | Intent::ModifyLifecycleRecord { .. }
+        | Intent::LinkRecordToObject { .. }
+        | Intent::UpdateSchedule { .. }
+        | Intent::UpdateCost { .. }
+        | Intent::UpdateProgress { .. }
+        | Intent::CreateWorkOrder { .. } => AmirRisk::Medium,
+        Intent::DeleteObject { .. }
+        | Intent::RemoveContainment { .. }
+        | Intent::DeleteLifecycleRecord { .. }
+        | Intent::BooleanOp { .. }
+        | Intent::ImportFile { .. }
+        | Intent::Unknown { .. } => AmirRisk::High,
+    }
+}
+
+// ============================================================
 // General helper types
 // ============================================================
 
@@ -390,19 +527,23 @@ pub struct AmirChatResponse {
     pub commands: Vec<serde_json::Value>,
     /// Human-readable summary of the commands
     pub summary: String,
+    /// Previewable execution plan with validation issues and risk/confidence
+    pub plan: AmirPlan,
 }
 
 /// Response from a translate request
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AmirTranslateResponse {
-    /// Whether the translation succeeded
+    /// Whether the translation succeeded and produced an applicable plan
     pub success: bool,
     /// Generated Omcom commands (as JSON values)
     pub commands: Vec<serde_json::Value>,
     /// Human-readable summary of the commands
     pub summary: String,
-    /// Any errors encountered during translation
+    /// Any errors encountered during translation or validation
     pub errors: Vec<String>,
+    /// Previewable execution plan with validation issues and risk/confidence
+    pub plan: AmirPlan,
 }
 
 /// Request: describe model objects in natural language

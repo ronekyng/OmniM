@@ -3412,6 +3412,37 @@ fn build_project_context(project: &omnim_model::Project) -> String {
     )
 }
 
+/// Validate every generated command in an AMIR plan against the current
+/// project (AMIR_SPEC §3.5/§3.6). AMIR never mutates while previewing.
+fn validate_amir_plan(plan: &mut omnim_amir::AmirPlan, project: &omnim_model::Project) {
+    for step in &mut plan.steps {
+        let mut issues = Vec::new();
+        for command_json in &step.commands {
+            match serde_json::from_value::<omnim_core::OmniCommand>(command_json.clone()) {
+                Ok(command) => {
+                    for error in omnim_omcom::Validator::validate(&command, project) {
+                        issues.push(omnim_amir::AmirPlanIssue {
+                            code: omnim_amir::feedback::classify_error(&error).to_string(),
+                            message: error,
+                        });
+                    }
+                }
+                Err(e) => issues.push(omnim_amir::AmirPlanIssue {
+                    code: "malformed_command".into(),
+                    message: e.to_string(),
+                }),
+            }
+        }
+        step.issues.extend(issues);
+    }
+    plan.can_apply = !plan.steps.is_empty()
+        && plan
+            .steps
+            .iter()
+            .all(|step| !step.commands.is_empty() && step.issues.is_empty());
+    plan.requires_confirmation = !plan.steps.is_empty();
+}
+
 /// POST /api/amir/translate — natural language → Omcom commands
 async fn amir_translate(
     State(state): State<SharedState>,
@@ -3428,11 +3459,22 @@ async fn amir_translate(
     };
 
     let selected = req.selected_ids.as_deref().unwrap_or(&[]);
-    engine
+    let mut response = engine
         .translate_with_context(&req.text, selected, Some(&context))
         .await
-        .map(Json)
-        .map_err(|e| map_amir_error(e))
+        .map_err(|e| map_amir_error(e))?;
+    {
+        let p = state.project.read().await;
+        validate_amir_plan(&mut response.plan, &p);
+    }
+    response.errors = response.plan.warnings.clone();
+    for step in &response.plan.steps {
+        for issue in &step.issues {
+            response.errors.push(issue.message.clone());
+        }
+    }
+    response.success = response.plan.can_apply && response.errors.is_empty();
+    Ok(Json(response))
 }
 
 /// POST /api/amir/chat — multi-turn conversation
@@ -3451,11 +3493,15 @@ async fn amir_chat(
     };
 
     let selected = req.selected_ids.as_deref().unwrap_or(&[]);
-    engine
+    let mut response = engine
         .chat_with_context(req.session_id, &req.text, selected, Some(&context))
         .await
-        .map(Json)
-        .map_err(|e| map_amir_error(e))
+        .map_err(|e| map_amir_error(e))?;
+    {
+        let p = state.project.read().await;
+        validate_amir_plan(&mut response.plan, &p);
+    }
+    Ok(Json(response))
 }
 
 /// POST /api/amir/describe — model objects → natural language description

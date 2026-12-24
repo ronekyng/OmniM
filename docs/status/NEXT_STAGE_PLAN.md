@@ -51,7 +51,7 @@ Complete these documentation and decision steps before opening feature branches:
 
 ## 5. Candidate Initial Slices (Proposed, Not Committed)
 
-If mainline A is chosen, suggested initial slices:
+Mainline A is selected; P9-S0..S3 are delivered (2026-12-24), P9-S4 is not started. The initial candidate slices are kept as a record:
 
 | Candidate slice | Content | Acceptance evidence |
 |---|---|---|

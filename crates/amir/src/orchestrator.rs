@@ -198,20 +198,29 @@ impl Orchestrator {
             all_intents.extend(decomposed.sub_intents);
         }
 
-        let conflicts = self.detect_conflicts(&all_intents);
+        self.orchestrate_explicit(&all_intents)
+    }
+
+    /// 显式多步计划编排：不对每个步骤做启发式领域拆分，保留 LLM 的步骤，
+    /// 只做冲突检测与计划排序（P9 多步规划）。
+    pub fn orchestrate_explicit(
+        &self,
+        intents: &[ParsedIntent],
+    ) -> Result<(Vec<ParsedIntent>, Vec<Conflict>, Plan), AmirError> {
+        let conflicts = self.detect_conflicts(intents);
         for c in &conflicts {
             if c.severity == ConflictSeverity::Error {
                 return Err(AmirError::ConflictError(c.message.clone()));
             }
         }
 
-        let plan = self.plan(&all_intents);
+        let plan = self.plan(intents);
 
         let mut ordered = Vec::new();
         for step in &plan.steps {
             if let PlanStepKind::Execute { intent_index } = step {
-                if *intent_index < all_intents.len() {
-                    ordered.push(all_intents[*intent_index].clone());
+                if *intent_index < intents.len() {
+                    ordered.push(intents[*intent_index].clone());
                 }
             }
         }

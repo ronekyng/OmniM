@@ -336,6 +336,32 @@ export type ExecutionResult = {
 };
 
 // AMIR AI types
+export type AmirRisk = 'low' | 'medium' | 'high';
+
+export type AmirPlanIssue = {
+  code: string;
+  message: string;
+};
+
+export type AmirPlanStep = {
+  index: number;
+  summary: string;
+  explanation?: string | null;
+  confidence: number;
+  risk: AmirRisk;
+  commands: unknown[];
+  issues: AmirPlanIssue[];
+};
+
+export type AmirPlan = {
+  steps: AmirPlanStep[];
+  confidence: number;
+  risk: AmirRisk;
+  can_apply: boolean;
+  requires_confirmation: boolean;
+  warnings: string[];
+};
+
 export type AmirTranslateRequest = {
   text: string;
   selected_ids?: string[] | null;
@@ -346,6 +372,7 @@ export type AmirTranslateResponse = {
   commands: unknown[];
   summary: string;
   errors: string[];
+  plan: AmirPlan;
 };
 
 export type AmirChatRequest = {
@@ -359,6 +386,7 @@ export type AmirChatResponse = {
   reply: string;
   commands: unknown[];
   summary: string;
+  plan: AmirPlan;
 };
 
 export type AmirDescribeRequest = {
