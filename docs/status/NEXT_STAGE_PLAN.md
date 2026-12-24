@@ -7,6 +7,8 @@ evidence: "phase-8 release baseline (main b0bfb5f / tag phase-8); gaps from ROAD
 ---
 # OmniM Next-Stage Kickoff Plan (Proposal)
 
+> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0 contract lands first ([AMIR_SPEC](../specification/AMIR_SPEC.md) §3.6), followed by P9-S1..S3. Q7 (stage-8 remainder) stays frozen; D2–D5 remain open.
+
 > **Status: proposal, not started.** This document collects phase-8 carry-over items, candidate mainlines and pre-start decisions for product/tech-lead selection. It does not claim any new capability is delivered or scheduled.
 
 ## 1. Purpose and Baseline

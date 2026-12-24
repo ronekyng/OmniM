@@ -148,7 +148,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
-**Next-stage preparation:** see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md) (carry-over items, candidate mainlines, initial slices and decision list); not selected or started.
+**Next-stage preparation:** mainline A (batch 9 AI compilation) is selected; see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md) (carry-over items, candidate mainlines, initial slices and decision list). The P9-S0 contract is in [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.6; Q7 stays frozen.
 
 ## 7. Dependencies, Parallelism, and Freeze Rules
 
@@ -221,7 +221,6 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Q5 | Do storey view, section, measure and 8-5 domain panels get requirement IDs? | Product / frontend | G1 / G2 |
 | Q6 | Should hard-coded English UI strings be scanned too? | Frontend | G2 |
 | Q7 | May 8-1 to 8-4 backend work proceed independently during the freeze? | Tech lead | 7b / 8 |
-| Q8 | Next-stage mainline: batch 9 AI, stage-8 remainder or something else? | Product / tech lead | Next stage |
 
 ## 11. Maintenance Rules
 
