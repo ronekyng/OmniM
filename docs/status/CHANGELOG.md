@@ -1,7 +1,7 @@
 ---
 title: "Changelog"
 status: history
-last_updated: 2026-11-27
+last_updated: 2026-12-24
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ All notable changes to the OmniM project are documented in this file. Substantiv
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project does not currently use semantic versioning; entries are organized by roadmap batch.
 
-**Last updated: 2026-11-27**
+**Last updated: 2026-12-24**
 
 ## Keep a Changelog legend
 
@@ -21,6 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Not implemented (known gaps)** — planned but absent capabilities, stated explicitly for honesty
 
 ---
+
+## [2026-12-24] — Phase 8 release close-out, release artifacts and next-stage preparation (G1 25/25 · G2 37/37 · G3 34/34)
+
+- **Phase-8 release and repository close-out**: `main b0bfb5f` merged `release/phase-8` and annotated tag `phase-8` was created/pushed; CI fixes synced to `develop` via PR #4 (`943b0aa`); merged task branches and the remote `release/phase-8` were deleted.
+- **Release-process artifacts**: per `RELEASE_CHECKLIST`, delivered the [phase-8 release notes](../process/RELEASE_NOTES_PHASE_8.md) (schema unchanged, no migration), [support runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md) (3 synthetic drills and KI-2026-01..04 register) and [ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md); `RELEASE_READINESS` §6 marks the three artifacts ✅ with links, while external ACR/VPAT sign-off remains pending (KI-2026-01).
+- **Roadmap and next-stage preparation**: `ROADMAP` synced 7b ✅ and G1–G3 gate state, keeping the stage-8 remainder 🔀 and frozen pending decision (Q7); added [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md) proposal listing carry-over items, candidate mainlines (suggesting batch 9 AI compilation closure, pending confirmation), initial candidate slices and decision list; no new code started.
+- **Doc cleanup**: removed entries already closed in phase-8 from the technical-debt ledger (hard-coded colours, hard-coded English scan, accessibility semantics, unemitted error codes, performance budgets missing from CI, no e2e/visual/performance baseline).
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 

@@ -1,9 +1,9 @@
 ---
 title: "OmniM Frontend Release Readiness"
 status: current
-last_updated: 2026-11-04
+last_updated: 2026-12-24
 applies_to: "web/"
-evidence: "gate status assessed against REQUIREMENTS_REGISTER and FRONTEND_MATURITY on 2026-10-30; includes the modeler UI/UX re-audit (G1 experience tier) scope note"
+evidence: "2026-12-24 re-checked against REQUIREMENTS_REGISTER, release artifacts and tagged phase-8 (main b0bfb5f); includes the modeler UI/UX re-audit (G1 experience tier) scope note"
 ---
 # OmniM Frontend Release Readiness
 
@@ -107,20 +107,24 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Security (5) | Disclosure, path roots, CSP, consent | ✅ 5/5 (SEC-01/02/03/04/05) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
 | Data integrity (final) | Conflict handling, dependencies, snapshots | ✅ 3/3 (DAT-08/09/10 ✅) |
-| Conformance artifact | ACR/VPAT draft | 📅 |
-| Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | 📅 |
-| Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | 📅 |
+| Conformance artifact | ACR/VPAT draft | ✅ [phase-8 ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md) (external review and sign-off pending, KI-2026-01) |
+| Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | ✅ [phase-8 release notes](../process/RELEASE_NOTES_PHASE_8.md) (schema unchanged, no migration required) |
+| Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | ✅ [phase-8 support runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md) (3 synthetic drills and KI-2026-01..04 register) |
 
-**G3 verdict:** ✅ **34/34 requirements complete** (`UI-A11Y-06/07/08`, `UI-CMP-01..06`, `UI-DS-05/07/10/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/02/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-05/07/08`). Release-process artifacts in the table above (ACR/VPAT draft, release notes/migration, support runbook) remain 📅 and are not part of the 34 requirement rows.
+**Release record:** `main b0bfb5f` / annotated tag `phase-8` (2026-12-24).
+
+**G3 verdict:** ✅ **34/34 requirements complete** (`UI-A11Y-06/07/08`, `UI-CMP-01..06`, `UI-DS-05/07/10/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/02/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-05/07/08`). Release-process artifacts are delivered and linked above; the ACR/VPAT remains a draft with external review and sign-off pending (KI-2026-01), and is not part of the 34 requirement rows.
 
 ## 7. Blocking Issues
 
-| # | Issue | Gate | Owner | Requirement |
-|---|---|---|---|---|
-| B7 | No i18n layer | G2 | Frontend | UI-I18N-01 |
-| B8 | No accessibility semantics | G2 | Frontend | UI-A11Y-04 |
-| B9 | Continuous render loop; no instancing | G2 | Frontend | UI-PRF-03/04 |
-| B10 | No compatibility or security disclosure policy | G3 | Product | UI-CMP-01, UI-SEC-01 |
+As of the phase-8 release (2026-12-24, `main b0bfb5f` / `tag phase-8`), G1–G3 have no open requirement-level blockers; historical blockers are closed:
+
+| # | Issue | Gate | Owner | Requirement | Status / evidence |
+|---|---|---|---|---|---|
+| B7 | No i18n layer | G2 | Frontend | UI-I18N-01 | ✅ Closed (all i18n requirements pass; see REQUIREMENTS_REGISTER) |
+| B8 | No accessibility semantics | G2 | Frontend | UI-A11Y-04 | ✅ Closed (all A11Y requirements pass, including manual screen-reader 10/10 sign-off) |
+| B9 | Continuous render loop; no instancing | G2 | Frontend | UI-PRF-03/04 | ✅ Closed (render-on-demand and budgets pass; the 5000-object static 22 fps gap to target is tracked as KI-2026-02) |
+| B10 | No compatibility or security disclosure policy | G3 | Product | UI-CMP-01, UI-SEC-01 | ✅ Closed (compatibility and security requirements all pass) |
 
 ## 8. Evidence Log
 
@@ -141,6 +145,7 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | 2026-11-02 | G2 (INT-08) | Undo/redo depth 60, cap 200, redo replay and grid update endpoint | `crates/server/tests/write_paths.rs`; `crates/server/tests/datum.rs` |
 | 2026-11-02 | G2 (SHL-12/A11Y-02 partial) | Command palette, F1 shortcut help, keyboard-only J1 (create storey + save) | `web/e2e/commands.spec.ts` |
 | 2026-11-03 | G2 (A11Y-02 close) | F2 inline rename, property-row arrows and Esc; tree double-click now renames | `web/e2e/a11y.spec.ts` |
+| 2026-12-24 | G1–G3 | Phase-8 release close-out: G1 25/25, G2 37/37, G3 34/34; release notes, support runbook (3 drills) and ACR/VPAT draft delivered | `main b0bfb5f` / `tag phase-8`; [release notes](../process/RELEASE_NOTES_PHASE_8.md), [runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md), [ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md) |
 
 ## 9. Non-Goals
 

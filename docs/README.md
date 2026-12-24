@@ -60,6 +60,7 @@ This is the entry point to the OmniM documentation. It is organized by audience 
 - [Compatibility](specification/ui/COMPATIBILITY.md) · [Security & Privacy](specification/ui/SECURITY_PRIVACY.md) · [Telemetry](specification/ui/TELEMETRY.md) — GA-scope contracts
 - [Definition of Done](process/DEFINITION_OF_DONE.md) · [Design Ops](process/DESIGN_OPS.md) · [Localization Workflow](guides/LOCALIZATION_WORKFLOW.md)
 - [Release & Support Checklist](process/RELEASE_CHECKLIST.md) — release notes, migration, runbook, known issues ([中文](process/RELEASE_CHECKLIST.zh-CN.md))
+- phase-8 release artifacts: [release notes](process/RELEASE_NOTES_PHASE_8.md) · [support runbook](process/SUPPORT_RUNBOOK_PHASE_8.md) · [ACR/VPAT draft](process/ACR_VPAT_PHASE_8_DRAFT.md) ([中文](process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md))
 - [G0 Review Record (2026-10-29)](process/G0_REVIEW_2026-10-29.md) — independent review findings and dispositions ([中文](process/G0_REVIEW_2026-10-29.zh-CN.md))
 - [Web Architecture](architecture/WEB_ARCHITECTURE.md) — what the frontend is today, with measured debt ([中文](architecture/WEB_ARCHITECTURE.zh-CN.md))
 - [Frontend Maturity](status/FRONTEND_MATURITY.md) · [Baseline](status/FRONTEND_BASELINE.md) · [Release Readiness](status/RELEASE_READINESS.md) ([中文](status/FRONTEND_MATURITY.zh-CN.md))
@@ -74,6 +75,7 @@ This is the entry point to the OmniM documentation. It is organized by audience 
 
 ### 📊 I want to know where the project really is
 - [Roadmap](status/ROADMAP.md) — workstream status, gates and dependencies with code evidence ([中文](status/ROADMAP.zh-CN.md))
+- [Next-stage kickoff plan](status/NEXT_STAGE_PLAN.md) — proposal after phase-8 ([中文](status/NEXT_STAGE_PLAN.zh-CN.md))
 - [Format Compatibility](status/FORMAT_COMPAT.md) — honest import/export matrix ([中文](status/FORMAT_COMPAT.zh-CN.md))
 - [Code Deviations](status/CODE_DEVIATIONS.md) — ledger of spec-vs-code gaps ([中文](status/CODE_DEVIATIONS.zh-CN.md))
 - [Audit & acceptance records (2026-10-30)](status/CODE_AUDIT_2026-10-30.zh-CN.md) — code audit; [modeler docs audit](status/MODELER_DOCS_AUDIT_2026-10-30.zh-CN.md) / [re-audit](status/MODELER_DOCS_REAUDIT_2026-10-30.zh-CN.md); [UI/UX audit](status/MODELER_UIUX_AUDIT_2026-10-30.zh-CN.md) / [re-audit](status/MODELER_UIUX_REAUDIT_2026-10-30.zh-CN.md) (zh-CN snapshots)

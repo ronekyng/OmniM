@@ -1,9 +1,9 @@
 ---
 title: "OmniM Release and Support Checklist"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-12-24
 applies_to: "web/, crates/server"
-evidence: "n/a (process contract)"
+evidence: "phase-8 首次按本清单整理发布制品（2026-12-24）；外部签核待办"
 ---
 # OmniM 发布与支持清单
 
@@ -11,7 +11,7 @@ evidence: "n/a (process contract)"
 >
 > **双轨维护义务**：`RELEASE_CHECKLIST.zh-CN.md` 是持续维护的译文。章节编号与清单项必须一致。
 >
-> **状态。** 设计契约。尚未有版本按本清单执行过发布。
+> **状态。** 设计契约。phase-8（2026-12-24）是首个按本清单整理发布流程制品的发布（发布说明、支持运行手册与 ACR/VPAT 草稿）；正式外部评审与门禁签字仍待完成（见 KI-2026-01）。
 
 ## 1. 目的与范围
 

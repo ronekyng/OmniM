@@ -1,7 +1,7 @@
 ---
 title: "变更日志（Changelog）"
 status: history
-last_updated: 2026-11-27
+last_updated: 2026-12-24
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ evidence: "audited against code 2026-10-27"
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；本项目暂不使用语义化版本，条目按路线图批次组织。
 
-**最后更新：2026-11-27**
+**最后更新：2026-12-24**
 
 ## Keep a Changelog 图例
 
@@ -21,6 +21,13 @@ evidence: "audited against code 2026-10-27"
 - **未实现（已知缺口）** — 已计划但缺失的能力，为诚实起见明确列出
 
 ---
+
+## [2026-12-24] — Phase 8 发布收尾、发布制品与下一阶段准备（G1 25/25 · G2 37/37 · G3 34/34）
+
+- **Phase-8 发布与仓库收尾**：`main b0bfb5f` 合并 `release/phase-8` 并创建/推送 annotated tag `phase-8`；CI 修复经 PR #4（`943b0aa`）同步到 `develop`；合并后的任务分支与远端 `release/phase-8` 已删除。
+- **发布流程制品**：按 `RELEASE_CHECKLIST` 交付 [phase-8 发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)（项目模式未变、无需迁移）、[支持运行手册](../process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md)（3 个合成场景演练与 KI-2026-01..04 登记）与 [ACR/VPAT 草稿](../process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md)；`RELEASE_READINESS` §6 三项制品置 ✅ 并链接，ACR/VPAT 外部签核仍待办（KI-2026-01）。
+- **路线图与下一阶段准备**：`ROADMAP` 同步 7b ✅ 与 G1–G3 门禁状态，明确阶段 8 剩余项仍为 🔀 且冻结待决（Q7）；新增 [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.zh-CN.md) 提案，列出结转项、候选主线（建议批次 9 AI 编译收口，待确认）、首批候选切片与决策清单；尚未启动新代码。
+- **文档清理**：从技术债账本移除已随 phase-8 关闭的条目（硬编码颜色、英文硬编码扫描、可访问性语义、未发射错误码、性能预算未进 CI、无 e2e/视觉/性能基线）。
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 
