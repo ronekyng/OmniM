@@ -3,7 +3,7 @@ title: "AMIR 规范 (AI 中间表示层)"
 status: design
 last_updated: 2026-12-24
 applies_to: "crates/amir, crates/server, web/, proto/"
-evidence: "设计契约；P9-S0 计划/预览/校验契约先行，P9-S1..S3 实现与测试随特性分支交付"
+evidence: "P9-S0..S3 已交付：crates/amir 计划/风险/置信度、crates/server 预览期校验、web AiPlanPreview/aiPlan；测试见 crates/server/tests/amir_plan.rs、web/src/__tests__/aiPlan.test.ts、web/e2e/aiPlan.spec.ts"
 ---
 # AMIR 规范 (AI 中间表示层)
 

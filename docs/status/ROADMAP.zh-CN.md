@@ -40,7 +40,7 @@ evidence: "对照 REQUIREMENTS_REGISTER、RELEASE_READINESS 与 phase-8 发布�
 | 工作台原型 | 7 | ✅ | 视口、草图编辑器、特征树、目录面板、属性面板、Omcom 控制台、AI 聊天、Library/Series Manager | 仅为功能原型，不是产品级界面；AI 命令预览归批次 9 | `web/src/`、[CHANGELOG](CHANGELOG.zh-CN.md) |
 | 前端产品化 | 7b | ✅ | 项目首页、停靠外壳、保存/另存为、错误边界、共享弹窗、自动命名、设计系统与主题、i18n、可访问性、性能预算、兼容性与安全披露 | ACR/VPAT 外部签核待办（KI-2026-01）；阶段 8 领域剩余项见下行 | [RELEASE_READINESS](RELEASE_READINESS.zh-CN.md) |
 | 领域扩展 | 8 | 🔀 | 生产级目录数据；楼层标高/轴网/楼层视图/洞口；装配容器；BOM 与运动副；N 点管道路由与连接器；地形/土方；领域面板切片 | 完整 IFC/MEP 与精确算量、路线/纵断面持久对象与等高线、管件模板/P&ID、8-5 筛选器与领域感知拖拽 | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md)、[CHANGELOG](CHANGELOG.zh-CN.md) |
-| AI 编译 | 9 | 🔀 | AMIR 提供方、自然语言→命令、多轮聊天、反向描述模型 | 多步规划、校验解释、置信度、人在回路预览、多智能体、RAG | `crates/amir/` |
+| AI 编译 | 9 | 🔀 | AMIR 提供方、自然语言→命令、多轮聊天、反向描述模型、多步计划预览、预览期校验、置信度与人在回路确认 | 自动修正重试、多智能体、RAG | `crates/amir/`、`web/src/app/components/AiPlanPreview.tsx` |
 | 格式互操作 | 11 | 🔀 | IFC 2x3 / IFC 4 子集导入导出（手写解析器/写出器） | 实体覆盖不完整；STEP/DXF/DWG/GIS/glTF/OBJ/FBX 未实现 | [FORMAT_COMPAT](FORMAT_COMPAT.zh-CN.md) |
 | 云与协作 | 10 | 🔀（仅子集） | Axum REST、JSON 文件持久化、全变更端点撤销/重做 | PostgreSQL/PostGIS、版本历史、WebSocket、多用户协作 | [API](../reference/API.zh-CN.md)、[WRITE_PATHS](../architecture/WRITE_PATHS.zh-CN.md) |
 | 分析与生态 | 12 | 📅 | 无 | 结构分析、碰撞检测、工程量、成本、插件生态 | — |
@@ -143,7 +143,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 ## 6. 其他工作流（9–12）
 
-- **9 AI 编译 🔀**：引擎、提供方、翻译与聊天已交付；缺多步规划、校验解释、置信度、人在回路与 RAG。
+- **9 AI 编译 🔀**：引擎、提供方、翻译与聊天已交付；P9-S0..S3 已交付（多步计划、预览期校验、置信度/风险与人在回路显式应用，[AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §3.6）；仍缺自动修正重试、多智能体与 RAG。
 - **11 格式互操作 🔀**：只有 IFC 子集；其余格式未实现，矩阵见 [FORMAT_COMPAT](FORMAT_COMPAT.zh-CN.md)。
 - **10 云与协作 🔀（仅子集）**：REST + JSON 文件已交付；数据库、版本历史、WebSocket、协作均未实现。
 - **12 分析与生态 📅**：结构分析、碰撞、算量、成本、插件均未开始。

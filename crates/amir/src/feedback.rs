@@ -2,6 +2,29 @@
 ///
 /// 将 Omcom Validator 产生的结构化错误翻译为用户友好的消息。
 
+/// 将验证器原始错误归为稳定 issue code（AMIR_SPEC §3.6）。
+pub fn classify_error(error: &str) -> &'static str {
+    let lower = error.to_lowercase();
+    if lower.contains("unknown action") || lower.contains("invalid") && lower.contains("type") {
+        "invalid_type"
+    } else if lower.contains("empty") && lower.contains("name") {
+        "empty_name"
+    } else if lower.contains("out of range") || lower.contains("index") && lower.contains("range") {
+        "out_of_range"
+    } else if lower.contains("permission")
+        || lower.contains("denied")
+        || lower.contains("forbidden")
+    {
+        "permission_denied"
+    } else if lower.contains("duplicate") || lower.contains("already exists") {
+        "duplicate"
+    } else if lower.contains("not found") || lower.contains("does not exist") {
+        "not_found"
+    } else {
+        "validation_failed"
+    }
+}
+
 /// 翻译单个验证错误为自然语言
 pub fn translate_error(error: &str, _context: &str) -> String {
     let lower = error.to_lowercase();
@@ -102,5 +125,19 @@ mod tests {
     fn test_translate_generic() {
         let result = translate_error("some unknown error happened", "");
         assert!(result.contains("操作失败"));
+    }
+
+    #[test]
+    fn test_classify_error_codes() {
+        assert_eq!(classify_error("target object 'x' not found"), "not_found");
+        assert_eq!(classify_error("object name is empty"), "empty_name");
+        assert_eq!(classify_error("unknown action: 999"), "invalid_type");
+        assert_eq!(
+            classify_error("constraint entity index 3 out of range"),
+            "out_of_range"
+        );
+        assert_eq!(classify_error("permission denied"), "permission_denied");
+        assert_eq!(classify_error("object already exists"), "duplicate");
+        assert_eq!(classify_error("something unusual"), "validation_failed");
     }
 }

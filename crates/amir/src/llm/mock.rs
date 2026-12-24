@@ -63,6 +63,21 @@ impl MockProvider {
         );
 
         responses.insert(
+            "create wall and column",
+            r#"{"steps":[
+              {"intent":"create_object","domain":"building","object_type":"wall","object_name":"PlanWall","parameters":{"length":5.0,"height":3.0,"thickness":0.2},"entities":[],"confidence":0.92,"explanation":"Create the requested wall first."},
+              {"intent":"create_object","domain":"building","object_type":"column","object_name":"PlanColumn","parameters":{"height":3.0,"width":0.4,"depth":0.4},"entities":[],"confidence":0.88,"explanation":"Add the requested column next."}
+            ]}"#.into(),
+        );
+        responses.insert(
+            "delete missing wall",
+            r#"{"intent":"delete_object","domain":"building","target_ref":"missing-wall","entities":[],"confidence":0.91,"explanation":"Delete the referenced wall."}"#.into(),
+        );
+        responses.insert(
+            "maybe create a wall",
+            r#"{"intent":"create_object","domain":"building","object_type":"wall","object_name":"UnsureWall","parameters":{"length":5.0,"height":3.0,"thickness":0.2},"entities":[],"confidence":0.45,"explanation":"The request is ambiguous."}"#.into(),
+        );
+        responses.insert(
             "user input: create a wall",
             r#"{"intent":"create_object","domain":"building","object_type":"wall","object_name":"MainWall","parameters":{"length":5.0,"height":3.0,"thickness":0.2},"entities":[{"entity_type":"object_type","value":"wall"}],"confidence":0.95}"#.into(),
         );
@@ -88,7 +103,48 @@ impl MockProvider {
         Self { responses }
     }
 
+    fn match_response(&self, variant: &str) -> Option<String> {
+        // Deterministic longest-key match: "create wall and column" must not
+        // be shadowed by the shorter "create wall" entry regardless of the
+        // HashMap iteration order.
+        self.responses
+            .iter()
+            .filter(|(key, _)| variant.contains(*key))
+            .max_by_key(|(key, _)| key.len())
+            .map(|(_, value)| value.clone())
+    }
+
+    fn current_user_input(prompt: &str) -> Option<&str> {
+        let lower = prompt.to_lowercase();
+        let idx = lower
+            .rfind("user input: ")
+            .or_else(|| lower.rfind("user: "))?;
+        let rest = prompt.get(idx..)?;
+        rest.split_once(": ").map(|(_, value)| value.trim())
+    }
+
     fn find_mock_response(&self, prompt: &str) -> Option<String> {
+        // Multi-turn chat prompts embed previous conversation + project context
+        // before the latest "User input:" line; match the latest input first so
+        // an older turn cannot shadow the current request.
+        if let Some(input) = Self::current_user_input(prompt) {
+            let lower_input = input.to_lowercase();
+            let normalized_input = lower_input
+                .replace(" a ", " ")
+                .replace(" an ", " ")
+                .replace(" the ", " ");
+            let normalized_input = normalized_input
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if let Some(found) = self
+                .match_response(&lower_input)
+                .or_else(|| self.match_response(&normalized_input))
+            {
+                return Some(found);
+            }
+        }
+
         let lower = prompt.to_lowercase();
         let normalized = lower
             .replace(" a ", " ")
@@ -96,12 +152,11 @@ impl MockProvider {
             .replace(" the ", " ");
         let normalized = normalized.split_whitespace().collect::<Vec<_>>().join(" ");
 
-        for variant in &[lower.as_str(), normalized.as_str()] {
-            for (key, value) in &self.responses {
-                if variant.contains(key) {
-                    return Some(value.clone());
-                }
-            }
+        if let Some(found) = self
+            .match_response(&lower)
+            .or_else(|| self.match_response(&normalized))
+        {
+            return Some(found);
         }
 
         for prefix in &["user input: ", "user: "] {
@@ -114,12 +169,11 @@ impl MockProvider {
                     .split_whitespace()
                     .collect::<Vec<_>>()
                     .join(" ");
-                for variant in &[rest, rest_normalized.as_str()] {
-                    for (key, value) in &self.responses {
-                        if variant.contains(key) {
-                            return Some(value.clone());
-                        }
-                    }
+                if let Some(found) = self
+                    .match_response(rest)
+                    .or_else(|| self.match_response(&rest_normalized))
+                {
+                    return Some(found);
                 }
             }
         }

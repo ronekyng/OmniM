@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-24] — P9-S1..S3 AI plan preview, validation and human-in-the-loop (batch 9)
+
+- **Multi-step plan and preview (P9-S1)**: AMIR parses `{"steps":[...]}` multi-step LLM responses; each step carries summary, explanation, confidence, risk and commands; `/api/amir/translate` and `/api/amir/chat` return `plan` (`steps/confidence/risk/can_apply/requires_confirmation/warnings`); the mock provider now matches longest keys first and prefers the latest user input, with multi-step/low-confidence/missing-target fixtures; new Rust unit tests and `crates/server/tests/amir_plan.rs`.
+- **Preview-time validation (P9-S2)**: the server runs the Omcom Validator against the current project before responding and maps raw errors to stable issue codes (`not_found`, `unsupported_intent`, etc.) plus the original message; any issue sets `can_apply=false`; preview never mutates the model.
+- **Trusted apply and human-in-the-loop (P9-S3)**: added `web/src/shared/aiPlan.ts` and `AiPlanPreview`: AI responses no longer auto-execute and first show steps/risk/confidence/validation issues/warnings; after explicit confirmation, Apply plan posts commands to `/api/omcom` in order and aggregates warnings, with discard/applied/error states and zh/en dictionaries; `AiChat` synced; 4 unit tests + e2e `aiPlan.spec.ts`; the AI plan preview passes `axe.spec.ts` in both light and dark themes.
+- **Contract and docs**: AMIR_SPEC §3.1/3.2/3.5/§3.6 and the API reference updated; roadmap batch 9 status synced; next-stage mainline set to batch 9 AI compilation while the stage-8 remainder stays frozen under Q7.
+
 ## [2026-12-24] — Phase 8 release close-out, release artifacts and next-stage preparation (G1 25/25 · G2 37/37 · G3 34/34)
 
 - **Phase-8 release and repository close-out**: `main b0bfb5f` merged `release/phase-8` and annotated tag `phase-8` was created/pushed; CI fixes synced to `develop` via PR #4 (`943b0aa`); merged task branches and the remote `release/phase-8` were deleted.

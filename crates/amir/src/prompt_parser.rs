@@ -13,14 +13,14 @@ impl PromptParser {
         Self { provider }
     }
 
-    /// 解析自然语言输入，返回结构化的 LLM 响应
-    pub async fn parse(
+    /// 解析自然语言输入，支持单意图对象或 `{ "steps": [...] }` 多步计划，
+    /// 返回一个或多个结构化意图响应。
+    pub async fn parse_plan(
         &self,
         text: &str,
         selected_ids: &[String],
         project_context: Option<&str>,
-    ) -> Result<LlmIntentResponse, AmirError> {
-        // 构建用户 prompt（包含上下文信息）
+    ) -> Result<Vec<LlmIntentResponse>, AmirError> {
         let user_prompt = self.build_user_prompt(text, selected_ids, project_context);
 
         let response_value = self
@@ -28,11 +28,21 @@ impl PromptParser {
             .structured_completion(templates::INTENT_CLASSIFICATION_SYSTEM, &user_prompt)
             .await?;
 
-        let response: LlmIntentResponse = serde_json::from_value(response_value).map_err(|e| {
-            AmirError::ParseError(format!("Failed to parse intent response: {}", e))
-        })?;
+        parse_plan_value(response_value)
+    }
 
-        Ok(response)
+    /// 解析单个意图（兼容旧调用；多步响应取第一步）。
+    pub async fn parse(
+        &self,
+        text: &str,
+        selected_ids: &[String],
+        project_context: Option<&str>,
+    ) -> Result<LlmIntentResponse, AmirError> {
+        let mut steps = self.parse_plan(text, selected_ids, project_context).await?;
+        if steps.is_empty() {
+            return Err(AmirError::ParseError("Empty plan response".into()));
+        }
+        Ok(steps.remove(0))
     }
 
     /// 构建用户 prompt，注入项目上下文 + 选中对象等信息
@@ -66,6 +76,34 @@ impl PromptParser {
 
         prompt
     }
+}
+
+/// Parse either a single intent object or `{ "steps": [ ... ] }` into steps.
+pub fn parse_plan_value(
+    response_value: serde_json::Value,
+) -> Result<Vec<LlmIntentResponse>, AmirError> {
+    if let Some(steps) = response_value.get("steps") {
+        let arr = steps.as_array().ok_or_else(|| {
+            AmirError::ParseError("Plan response 'steps' must be an array".into())
+        })?;
+        if arr.is_empty() {
+            return Err(AmirError::ParseError(
+                "Plan response 'steps' is empty".into(),
+            ));
+        }
+        return arr
+            .iter()
+            .cloned()
+            .map(|value| {
+                serde_json::from_value(value)
+                    .map_err(|e| AmirError::ParseError(format!("Failed to parse plan step: {}", e)))
+            })
+            .collect();
+    }
+
+    let response: LlmIntentResponse = serde_json::from_value(response_value)
+        .map_err(|e| AmirError::ParseError(format!("Failed to parse intent response: {}", e)))?;
+    Ok(vec![response])
 }
 
 #[cfg(test)]
@@ -152,5 +190,19 @@ mod tests {
         let result = parser.parse("create wall", &[], None).await;
         assert!(result.is_ok(), "Parse failed: {:?}", result.err());
         assert_eq!(result.unwrap().intent, "create_object");
+    }
+
+    #[tokio::test]
+    async fn test_parse_plan_multi_step() {
+        let parser = PromptParser::new(mock_provider());
+        let steps = parser
+            .parse_plan("create wall and column", &[], None)
+            .await
+            .expect("plan parse");
+        assert_eq!(steps.len(), 2);
+        assert_eq!(steps[0].intent, "create_object");
+        assert_eq!(steps[0].object_type.as_deref(), Some("wall"));
+        assert_eq!(steps[1].object_type.as_deref(), Some("column"));
+        assert!(steps[1].explanation.is_some());
     }
 }

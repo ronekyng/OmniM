@@ -22,6 +22,13 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-24] — P9-S1..S3 AI 计划预览、校验与人在回路（批次 9）
+
+- **多步计划与预览（P9-S1）**：AMIR 解析 `{"steps":[...]}` 多步 LLM 响应，每步携带摘要、解释、置信度、风险与命令；`/api/amir/translate` 与 `/api/amir/chat` 返回 `plan`（`steps/confidence/risk/can_apply/requires_confirmation/warnings`）；mock 供应商改为最长键匹配并优先当前用户输入，新增多步/低置信度/缺失目标夹具；新增 Rust 单测与 `crates/server/tests/amir_plan.rs`。
+- **预览期校验（P9-S2）**：服务端在返回前按当前项目调用 Omcom Validator，把错误映射为稳定 issue code（`not_found`、`unsupported_intent` 等）与原始消息；有 issue 时 `can_apply=false`；预览不修改模型。
+- **可信应用与人在回路（P9-S3）**：新增 `web/src/shared/aiPlan.ts` 与 `AiPlanPreview`：AI 响应不再自动执行，先展示步骤/风险/置信度/校验问题/警告；“应用计划”显式确认后逐条提交 `/api/omcom` 并汇总警告，支持放弃/已应用/失败状态与中英词典；`AiChat` 同步；单测 4 例 + e2e `aiPlan.spec.ts`；AI 计划预览通过 `axe.spec.ts` 浅/深双主题审计。
+- **契约与文档**：AMIR_SPEC §3.1/3.2/3.5/§3.6 与 API 参考已更新；路线图批次 9 状态同步；下一阶段主线已定批次 9 AI 编译，阶段 8 剩余项仍按 Q7 冻结。
+
 ## [2026-12-24] — Phase 8 发布收尾、发布制品与下一阶段准备（G1 25/25 · G2 37/37 · G3 34/34）
 
 - **Phase-8 发布与仓库收尾**：`main b0bfb5f` 合并 `release/phase-8` 并创建/推送 annotated tag `phase-8`；CI 修复经 PR #4（`943b0aa`）同步到 `develop`；合并后的任务分支与远端 `release/phase-8` 已删除。

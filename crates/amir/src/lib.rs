@@ -62,39 +62,29 @@ impl AmirEngine {
         selected_ids: &[String],
         project_context: Option<&str>,
     ) -> Result<AmirTranslateResponse, AmirError> {
-        let parsed = self
-            .prompt_parser
-            .parse(text, selected_ids, project_context)
+        let (commands, plan, warnings) = self
+            .build_plan_from_text(text, selected_ids, project_context)
             .await?;
-        let intents = self.intent_classifier.classify(parsed).await?;
 
-        let (ordered_intents, conflicts, _plan) = self
-            .orchestrator
-            .orchestrate(std::slice::from_ref(&intents))?;
-
-        let mut commands = Vec::new();
-        for intent in &ordered_intents {
-            let cmds = self.generator.generate(intent)?;
-            commands.extend(cmds);
+        let mut errors = warnings;
+        for step in &plan.steps {
+            for issue in &step.issues {
+                errors.push(issue.message.clone());
+            }
         }
 
-        let errors: Vec<String> = conflicts
-            .iter()
-            .map(|c| format!("[{}] {}", Into::<&str>::into(&c.severity), c.message))
-            .collect();
-
         let summary = self.reverse_parser.commands_to_nl(&commands).await?;
-
         let cmd_values: Vec<serde_json::Value> = commands
             .iter()
             .map(|c| serde_json::to_value(c).unwrap_or_default())
             .collect();
 
         Ok(AmirTranslateResponse {
-            success: errors.is_empty(),
+            success: plan.can_apply && errors.is_empty(),
             commands: cmd_values,
             summary,
             errors,
+            plan,
         })
     }
 
@@ -130,24 +120,11 @@ impl AmirEngine {
             _ => Some(format!("Previous conversation:\n{}", context_text)),
         };
 
-        let parsed = self
-            .prompt_parser
-            .parse(text, selected_ids, full_context.as_deref())
+        let (commands, plan, _warnings) = self
+            .build_plan_from_text(text, selected_ids, full_context.as_deref())
             .await?;
-        let intents = self.intent_classifier.classify(parsed).await?;
-
-        let (ordered_intents, _conflicts, _plan) = self
-            .orchestrator
-            .orchestrate(std::slice::from_ref(&intents))?;
-
-        let mut commands = Vec::new();
-        for intent in &ordered_intents {
-            let cmds = self.generator.generate(intent)?;
-            commands.extend(cmds);
-        }
 
         let summary = self.reverse_parser.commands_to_nl(&commands).await?;
-
         let cmd_values: Vec<serde_json::Value> = commands
             .iter()
             .map(|c| serde_json::to_value(c).unwrap_or_default())
@@ -161,7 +138,101 @@ impl AmirEngine {
             reply: summary.clone(),
             commands: cmd_values,
             summary,
+            plan,
         })
+    }
+
+    /// Parse (possibly multi-step) LLM output, classify intents, generate typed
+    /// commands, and assemble a previewable `AmirPlan` without executing it.
+    async fn build_plan_from_text(
+        &self,
+        text: &str,
+        selected_ids: &[String],
+        project_context: Option<&str>,
+    ) -> Result<(Vec<omnim_core::OmniCommand>, AmirPlan, Vec<String>), AmirError> {
+        let llm_steps = self
+            .prompt_parser
+            .parse_plan(text, selected_ids, project_context)
+            .await?;
+
+        let mut parsed_intents = Vec::with_capacity(llm_steps.len());
+        for llm_step in llm_steps {
+            let mut parsed = self.intent_classifier.classify(llm_step).await?;
+            parsed.original_text = text.to_string();
+            parsed_intents.push(parsed);
+        }
+
+        let (ordered_intents, conflicts, _plan) =
+            self.orchestrator.orchestrate_explicit(&parsed_intents)?;
+
+        let warnings: Vec<String> = conflicts
+            .iter()
+            .map(|c| format!("[{}] {}", Into::<&str>::into(&c.severity), c.message))
+            .collect();
+
+        let mut steps = Vec::new();
+        let mut all_commands = Vec::new();
+
+        for (i, intent) in ordered_intents.iter().enumerate() {
+            let risk = intent_risk(&intent.intent);
+            let mut issues = Vec::new();
+            let (commands, summary) = match self.generator.generate(intent) {
+                Ok(cmds) => {
+                    let summary = self.reverse_parser.commands_to_nl(&cmds).await?;
+                    (cmds, summary)
+                }
+                Err(AmirError::UnsupportedIntent(message)) => {
+                    issues.push(AmirPlanIssue {
+                        code: "unsupported_intent".into(),
+                        message,
+                    });
+                    (Vec::new(), "No operation".to_string())
+                }
+                Err(e) => return Err(e),
+            };
+
+            let command_values = commands
+                .iter()
+                .map(|c| serde_json::to_value(c).unwrap_or_default())
+                .collect::<Vec<_>>();
+            all_commands.extend(commands);
+
+            steps.push(AmirPlanStep {
+                index: i + 1,
+                summary,
+                explanation: intent.explanation.clone(),
+                confidence: intent.confidence.clamp(0.0, 1.0),
+                risk,
+                commands: command_values,
+                issues,
+            });
+        }
+
+        let confidence = if steps.is_empty() {
+            0.0
+        } else {
+            steps.iter().map(|s| s.confidence).fold(1.0_f64, f64::min)
+        };
+        let risk = steps
+            .iter()
+            .map(|s| s.risk)
+            .fold(AmirRisk::Low, AmirRisk::max);
+        let can_apply = !steps.is_empty()
+            && steps
+                .iter()
+                .all(|s| !s.commands.is_empty() && s.issues.is_empty());
+        let requires_confirmation = !steps.is_empty();
+
+        let plan = AmirPlan {
+            steps,
+            confidence,
+            risk,
+            can_apply,
+            requires_confirmation,
+            warnings: warnings.clone(),
+        };
+
+        Ok((all_commands, plan, warnings))
     }
 
     /// 反向描述：模型 → 自然语言
@@ -242,5 +313,82 @@ impl Default for AmirConfig {
             temperature: Some(0.1),
             max_tokens: Some(1024),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mock_engine() -> AmirEngine {
+        AmirEngine::new(AmirConfig::default()).expect("mock engine")
+    }
+
+    #[tokio::test]
+    async fn multi_step_chat_builds_previewable_plan_without_executing() {
+        let engine = mock_engine();
+        let resp = engine
+            .chat(None, "create wall and column", &[])
+            .await
+            .expect("chat plan");
+
+        assert_eq!(resp.plan.steps.len(), 2);
+        assert_eq!(resp.plan.steps[0].index, 1);
+        assert_eq!(resp.plan.steps[1].index, 2);
+        assert!(resp.plan.steps[0].summary.contains("Wall"));
+        assert!(resp.plan.steps[1].summary.contains("Column"));
+        assert_eq!(resp.plan.steps[0].commands.len(), 1);
+        assert_eq!(resp.plan.steps[1].commands.len(), 1);
+        assert!(resp.plan.steps[0].explanation.is_some());
+        assert!((resp.plan.confidence - 0.88).abs() < 1e-9);
+        assert_eq!(resp.plan.risk, AmirRisk::Low);
+        assert!(resp.plan.can_apply);
+        assert!(resp.plan.requires_confirmation);
+        assert!(resp.plan.warnings.is_empty());
+        assert_eq!(resp.commands.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn delete_plan_is_high_risk_and_explained() {
+        let engine = mock_engine();
+        let resp = engine
+            .translate("delete missing wall", &[])
+            .await
+            .expect("translate plan");
+
+        assert_eq!(resp.plan.steps.len(), 1);
+        assert_eq!(resp.plan.risk, AmirRisk::High);
+        assert_eq!(resp.plan.steps[0].risk, AmirRisk::High);
+        assert!((resp.plan.confidence - 0.91).abs() < 1e-9);
+        assert_eq!(resp.errors.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn low_confidence_plan_carries_model_confidence() {
+        let engine = mock_engine();
+        let resp = engine
+            .chat(None, "maybe create a wall", &[])
+            .await
+            .expect("low confidence plan");
+
+        assert!((resp.plan.confidence - 0.45).abs() < 1e-9);
+        assert_eq!(resp.plan.risk, AmirRisk::Low);
+        assert!(resp.plan.can_apply);
+        assert!(resp.plan.requires_confirmation);
+    }
+
+    #[tokio::test]
+    async fn unknown_intent_becomes_non_applicable_plan_issue() {
+        let engine = mock_engine();
+        let resp = engine
+            .translate("unrecognised gibberish request", &[])
+            .await
+            .expect("plan with issue");
+
+        assert_eq!(resp.plan.steps.len(), 1);
+        assert_eq!(resp.plan.steps[0].issues[0].code, "unsupported_intent");
+        assert!(!resp.plan.can_apply);
+        assert!(!resp.success);
+        assert!(!resp.errors.is_empty());
     }
 }
