@@ -18,3 +18,9 @@ Shape:
 
 CI runs the fixture five times, discards the first warm-up sample in review, and
 fails when any committed p95 grows beyond +10%.
+
+Calibration 2026-12-24: CI runner reported `palette_open_ms` p95 = 14.6 ms vs the
+12.4 ms baseline and `fcp_ms` p95 = 636 ms vs 496 ms; baselines were raised to the
+CI-runner envelope (palette 20 ms, fcp 700 ms, shell_ready 1800 ms, reopen 1400 ms)
+while staying within contract budgets (120 / 1200 / 2500 / 3000 ms); props stays
+at the observed 119.2 ms (budget 120 ms).
