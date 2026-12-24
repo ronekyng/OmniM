@@ -436,6 +436,21 @@ pub struct AmirSource {
     pub snippet: String,
 }
 
+/// Auto-correction record for a previewed plan (P9-S5).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AmirRepair {
+    /// 1-based plan step index containing the corrected command.
+    pub step: usize,
+    /// JSON path of the corrected reference field.
+    pub field: String,
+    /// Original reference value from the model.
+    pub from: String,
+    /// Resolved object ID.
+    pub to: String,
+    /// Stable reason code: `selected_ref` or `name_match`.
+    pub reason: String,
+}
+
 /// Previewable AMIR execution plan returned by translate/chat.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AmirPlan {
@@ -450,6 +465,9 @@ pub struct AmirPlan {
     pub requires_confirmation: bool,
     /// Non-blocking orchestration / conflict warnings.
     pub warnings: Vec<String>,
+    /// Deterministic reference repairs applied before validation (P9-S5).
+    #[serde(default)]
+    pub repairs: Vec<AmirRepair>,
     /// Matched local engineering guidance citations (P9-S4).
     #[serde(default)]
     pub sources: Vec<AmirSource>,
@@ -465,6 +483,7 @@ impl AmirPlan {
             can_apply: false,
             requires_confirmation: false,
             warnings: Vec::new(),
+            repairs: Vec::new(),
             sources: Vec::new(),
         }
     }

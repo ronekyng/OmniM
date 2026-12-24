@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { api } from '../../shared/api';
 import { notify } from '../../shared/toast';
 import type { AmirChatResponse, AmirPlan } from '../../shared/types';
+import { useAppStore } from '../store/appStore';
 import { applyAmirPlan } from '../../shared/aiPlan';
 import { AiPlanPreview, type AiPlanState } from './AiPlanPreview';
 import { IcoClose } from './Icons';
@@ -18,6 +19,7 @@ type ChatMessage = {
 
 export function AiChat({ onExecuted }: { onExecuted: () => void }) {
   const { t } = useI18n();
+  const selectedIds = useAppStore((s) => s.selectedIds);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,7 +52,7 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
       const response: AmirChatResponse = await api.amirChat({
         session_id: sessionId,
         text,
-        selected_ids: null,
+        selected_ids: selectedIds.length ? selectedIds : null,
       });
 
       if (!sessionId) {

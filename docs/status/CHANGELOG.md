@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-24] — P9-S5 reference auto-repair and re-validation (batch 9)
+
+- **Bounded deterministic reference repair**: before preview validation the server repairs references in AI plan commands (`crates/server/src/lib.rs`): `selected` resolves to `selected_ids[0]` for a single selection; reference fields (`object_id`/`parent_id`/`source_object_id`/`new_parent_id`/`target_object_id`/`from_id`/`to_id`/`child_id`) that are not existing IDs but uniquely match an object name (case-insensitive) resolve to that object ID; multiple selections or ambiguous names stay untouched and keep their issue.
+- **`plan.repairs[]` and re-validation**: records `{step, field, from, to, reason}` (`selected_ref` / `name_match`); the Omcom Validator runs again after repairs, and `can_apply` still requires zero issues; legacy `commands` are synced with the repaired references.
+- **Client selection context and notes**: `OmniPanel`/`AiChat` send current `selectedIds`; `AiPlanPreview` renders an accessible "References auto-corrected" section (localised reason + step/field/from→to) while keeping explicit Apply confirmation.
+- **Tests and docs**: `crates/server/tests/amir_plan.rs` covers selection resolution, unique-name match and multi-select no-guess; e2e `aiPlan.spec.ts` checks the UI repair note; AMIR_SPEC §3.5/§3.6, API reference, ROADMAP, NEXT_STAGE_PLAN and CHANGELOG synced (only multi-agent remains in batch 9).
+
 ## [2026-12-24] — Q7 freeze decision and P9-S4 local guidance retrieval citations (batch 9)
 
 - **Q7 decision recorded**: stage-8 remainder (8-1 to 8-5) stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first. Synced `ROADMAP §5/§7.2/§7.3/§10` and `NEXT_STAGE_PLAN D1/D2`.

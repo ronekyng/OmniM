@@ -262,6 +262,7 @@ impl AmirEngine {
             can_apply,
             requires_confirmation,
             warnings: warnings.clone(),
+            repairs: Vec::new(),
             sources,
         };
 

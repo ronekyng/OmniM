@@ -360,6 +360,14 @@ export type AmirSource = {
   snippet: string;
 };
 
+export type AmirRepair = {
+  step: number;
+  field: string;
+  from: string;
+  to: string;
+  reason: string;
+};
+
 export type AmirPlan = {
   steps: AmirPlanStep[];
   confidence: number;
@@ -367,6 +375,7 @@ export type AmirPlan = {
   can_apply: boolean;
   requires_confirmation: boolean;
   warnings: string[];
+  repairs: AmirRepair[];
   sources: AmirSource[];
 };
 
