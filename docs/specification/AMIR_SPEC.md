@@ -1,9 +1,9 @@
 ---
 title: "AMIR Specification (AI Intermediate Representation)"
 status: design
-last_updated: 2026-10-27
-applies_to: "proto/, crates/model"
-evidence: "n/a (design contract)"
+last_updated: 2026-12-24
+applies_to: "crates/amir, crates/server, web/, proto/"
+evidence: "design contract; P9-S0 plan/preview/validation contract first, P9-S1..S3 implementation and tests follow on the feature branch"
 ---
 # AMIR Specification (AI Intermediate Representation)
 
@@ -91,7 +91,8 @@ Executor → Model
 **Responsibilities**: Convert parsed intent into typed OmniCommand envelopes (`crates/amir/src/generator.rs`).
 
 - **Instruction Mapping**: Intent → corresponding Omcom action + operation messages
-- **Multi-Step Planning**: Decompose complex operations into a sequence ofOmniCommand envelopes
+- **Multi-Step Planning**: Decompose complex operations into OmniCommand envelopes; multi-step requests keep one plan step per operation, carrying summary, explanation, confidence and risk
+- **Plan Output and Preview**: Produce an `AmirPlan` (§3.6) that the server validates against the current project with the Omcom Validator before responding; **AMIR never executes commands automatically**
 - **Parameter Completion**: Fill in default parameters, compute implicit parameters
 - **Reference Resolution**: Resolve natural language object references ("that wall", "Floor 1") to object IDs
 
@@ -148,10 +149,44 @@ Output (OmniCommand):
 **Responsibilities**: When Omcom validation fails, translate error information back to natural language.
 
 - **Error Explanation**: Convert structured validator errors into user-friendly natural language
-- **Correction Suggestions**: Provide modification suggestions based on error type and context
-- **AI Retry**: For simple errors, AMIR can automatically correct and retry (the
-  `/api/amir/chat` endpoint replays corrected commands against the same Omcom pipeline)
-- **Human-in-the-Loop**: For complex or high-risk operations, request user confirmation
+- **Correction Suggestions**: Provide modification suggestions based on error type and context (frontend localises by issue code)
+- **Preview-Time Validation**: `/api/amir/translate` and `/api/amir/chat` run the Omcom Validator for every generated command against the current project before responding; problems go into the step's `issues`, and any issue sets `can_apply=false`
+- **AI Retry**: For simple errors, AMIR can correct and retry later (follow-up slice; today it reports issues without replaying)
+- **Human-in-the-Loop**: Every plan with commands is previewed first; the client submits `/api/omcom` per command only after the user explicitly clicks Apply; multi-step, high-risk or low-confidence (< 0.8) plans show an additional warning
+
+### 3.6 Plan and Preview Protocol
+
+Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/translate` and `/api/amir/chat` responses must carry `plan`: the execution plan produced by AMIR. See the [API reference](../reference/API.md#amir-endpoints) for the response shape.
+
+| Field | Meaning |
+|---|---|
+| `steps[]` | Ordered steps; `index` starts at 1 |
+| `steps[].summary` | Natural-language summary of the step's commands |
+| `steps[].explanation` | Model-provided rationale (optional) |
+| `steps[].confidence` | 0..1; defaults to 0.5 |
+| `steps[].risk` | `low` / `medium` / `high` |
+| `steps[].commands[]` | `OmniCommand` JSON array for the step |
+| `steps[].issues[]` | `{code, message}`; raw validator message plus stable code |
+| `confidence` | Minimum confidence across steps (conservative) |
+| `risk` | Highest risk across steps |
+| `can_apply` | `true` only when every step has at least one command and no issues |
+| `requires_confirmation` | `true` whenever the plan has steps; the UI must require explicit confirmation before applying |
+| `warnings` | Non-blocking orchestration/conflict warnings |
+
+**Risk classification:**
+
+- `low`: create object/sketch/feature, define/publish component, create series, export, query, undo/redo.
+- `medium`: modify, move, set property, relationship additions, lifecycle records, work orders, schedule/cost/progress updates.
+- `high`: delete object/lifecycle record, remove containment, boolean operation, import file, unknown intent.
+
+**Stable issue codes:** `not_found`, `empty_name`, `invalid_type`, `out_of_range`, `permission_denied`, `duplicate`, `unsupported_intent`, `malformed_command`, `validation_failed`.
+
+**Client obligations:**
+
+1. After receiving a response, render only the plan preview (steps, commands, confidence, risk, issues, warnings); **never auto-call `/api/omcom`**.
+2. Disable Apply and show issues when `can_apply=false`; when `requires_confirmation=true` the user must explicitly click Apply.
+3. Apply step commands in order and collect warnings; stop on the first failed command, show the error and refresh model state for commands that already succeeded.
+4. Show visible warnings with accessible text for low confidence (`confidence < 0.8`), high risk or multi-step plans (colour must not be the only signal).
 
 ## 4. AI Integration
 

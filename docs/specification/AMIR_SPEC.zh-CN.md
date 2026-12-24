@@ -1,9 +1,9 @@
 ---
 title: "AMIR 规范 (AI 中间表示层)"
 status: design
-last_updated: 2026-10-27
-applies_to: "proto/, crates/model"
-evidence: "n/a (design contract)"
+last_updated: 2026-12-24
+applies_to: "crates/amir, crates/server, web/, proto/"
+evidence: "设计契约；P9-S0 计划/预览/校验契约先行，P9-S1..S3 实现与测试随特性分支交付"
 ---
 # AMIR 规范 (AI 中间表示层)
 
@@ -91,7 +91,8 @@ Executor → 模型
 **职责**：将解析后的意图转换为类型化 OmniCommand 信封（`crates/amir/src/generator.rs`）。
 
 - **指令映射**：意图 → 对应的 Omcom 动作与操作消息
-- **多步规划**：复杂操作拆分为一组 OmniCommand 信封
+- **多步规划**：复杂操作拆分为一组 OmniCommand 信封；多步请求按计划顺序保留为独立步骤，每步携带摘要、解释、置信度与风险等级
+- **计划输出与预览**：生成 `AmirPlan`（见 §3.6），由服务端在返回前针对当前项目运行 Omcom Validator；**AMIR 绝不自动执行命令**
 - **参数补全**：补充默认参数、计算隐含参数
 - **引用解析**：将自然语言中的对象引用（"那堵墙"、"楼层1"）解析为对象 ID
 
@@ -150,9 +151,45 @@ Executor → 模型
 **职责**：当 Omcom 验证失败时，将错误信息翻译回自然语言。
 
 - **错误解释**：将验证器的结构化错误转换为用户易懂的自然语言
-- **修正建议**：基于错误类型和上下文，给出修改建议
-- **AI 重试**：在简单错误情况下，AMIR 可自动修正后重试
-- **人在回路**：复杂或高风险操作，提请用户确认
+- **修正建议**：基于错误类型和上下文，给出修改建议（前端按 issue code 本地化展示）
+- **预览期校验**：`/api/amir/translate` 与 `/api/amir/chat` 在返回计划前，对每条生成命令针对当前项目调用 Omcom Validator；问题写入对应步骤的 `issues`，有 issue 时 `can_apply=false`
+- **AI 重试**：在简单错误情况下，AMIR 可自动修正后重试（后续切片；当前只报告问题，不自动重放）
+- **人在回路**：所有含命令的计划必须先预览；由用户在界面显式点击“应用”后，客户端才逐条提交 `/api/omcom`；多步、高风险或低置信度（< 0.8）计划额外显示警示
+
+### 3.6 计划与预览协议
+
+`/api/amir/translate` 与 `/api/amir/chat` 的响应除兼容字段 `commands`/`summary`/`reply` 外，必须携带 `plan`：
+AMIR 生成的执行计划。响应结构形状见 [API 参考](../reference/API.zh-CN.md#amir-端点)。
+
+| 字段 | 含义 |
+|---|---|
+| `steps[]` | 有序步骤；`index` 从 1 开始 |
+| `steps[].summary` | 该步骤命令的自然语言摘要 |
+| `steps[].explanation` | 来自模型的理由（可选） |
+| `steps[].confidence` | 0..1；缺省 0.5 |
+| `steps[].risk` | `low` / `medium` / `high` |
+| `steps[].commands[]` | 该步骤的 `OmniCommand` JSON 数组 |
+| `steps[].issues[]` | `{code, message}`；校验器原始信息与稳定错误码 |
+| `confidence` | 所有步骤置信度的最小值（保守取法） |
+| `risk` | 所有步骤风险的最高值 |
+| `can_apply` | 仅当每步至少一条命令且所有步骤均无 issue 时为 `true` |
+| `requires_confirmation` | 计划含步骤即为 `true`；界面必须显式确认后才能应用 |
+| `warnings` | 编排/冲突检测产生的非阻断警告 |
+
+**风险分级规则：**
+
+- `low`：创建对象/草图/特征、定义与发布构件、创建系列、导出、查询、撤销/重做。
+- `medium`：修改、移动、设置属性、新增包含关系/连接、生命周期记录、工单、排程/成本/进度更新。
+- `high`：删除对象/生命周期记录、移除包含关系、布尔运算、导入文件、未知意图。
+
+**稳定 issue code：** `not_found`、`empty_name`、`invalid_type`、`out_of_range`、`permission_denied`、`duplicate`、`unsupported_intent`、`malformed_command`、`validation_failed`。
+
+**客户端义务：**
+
+1. 收到响应后只渲染计划预览（步骤、命令、置信度、风险、issue、警告），**不得自动调用 `/api/omcom`**。
+2. `can_apply=false` 时禁用“应用”按钮并展示问题；`requires_confirmation=true` 时必须由用户显式点击“应用”。
+3. 应用后逐条执行并汇总 warnings；任一命令失败即停止并显示错误，同时刷新模型状态以反映已成功的前置命令。
+4. 低置信度（`confidence < 0.8`）、高风险或多步计划需显示可见警示与可访问文本（颜色不是唯一信号）。
 
 ## 4. AI 集成
 
