@@ -133,16 +133,14 @@ Output (OmniCommand):
 
 ### 3.4 Multi-Agent Orchestrator
 
-**Responsibilities**: Coordinate multiple domain-specific agents to complete complex cross-domain tasks.
+**Responsibilities**: Coordinate domain-specific agents for cross-domain tasks (P9-S6 baseline).
 
-- **Domain Agents**:
-  - Building Agent (familiar with walls, beams, slabs, doors, windows)
-  - Civil Agent (familiar with roads, bridges, tunnels)
-  - Plant Agent (familiar with tanks, pipes, valves)
-  - Mechanical Agent (familiar with parts, assemblies, gears)
-- **Orchestration Logic**: Route to the appropriate agent based on user input domain
-- **Result Merging**: Integrate cross-domain operation results into unified Omcom command sequences
-- **Conflict Resolution**: Resolve conflicts when different agent outputs disagree
+- **Domain Agents**: five agents — Building (`building`), Civil (`civil`), Plant (`plant`), Mechanical (`mechanical`) and General (`general`) — each with its own domain system prompt and keyword routing.
+- **Domain Detection**: detect domains mentioned in the user input (English/Chinese keywords). Zero or one detected domain keeps the single-pass parse (existing behavior); multiple domains run one agent pass per domain.
+- **Scope Constraint**: each domain agent's system prompt carries an `[agent:<domain>]` marker plus domain instructions and must return only that domain's steps; if nothing applies it returns `{"steps":[]}`, which is skipped during merging.
+- **Merging and Ordering**: merge steps in fixed domain order (building → civil → plant → mechanical), then run conflict detection, plan ordering, preview-time validation and reference repair on the merged set.
+- **Attribution**: `plan.steps[].agent` records the producing domain agent (`building` / `civil` / `plant` / `mechanical` / `general`).
+- **Conflict Resolution**: conflicts are detected and ordered over the merged steps; human-in-the-loop and no-auto-execution rules in §3.5/§3.6 still apply.
 
 ### 3.5 Validation Feedback
 
@@ -161,7 +159,8 @@ Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/tran
 
 | Field | Meaning |
 |---|---|
-| `steps[]` | Ordered steps; `index` starts at 1 |
+| `steps[].index` | Step number (1-based) |
+| `steps[].agent` | Producing domain agent: `building` / `civil` / `plant` / `mechanical` / `general` |
 | `steps[].summary` | Natural-language summary of the step's commands |
 | `steps[].explanation` | Model-provided rationale (optional) |
 | `steps[].confidence` | 0..1; defaults to 0.5 |
@@ -186,7 +185,7 @@ Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/tran
 
 **Client obligations:**
 
-1. After receiving a response, render only the plan preview (steps, commands, confidence, risk, issues, warnings, auto-correction records, cited sources); **never auto-call `/api/omcom`**.
+1. After receiving a response, render only the plan preview (steps with agent attribution, commands, confidence, risk, issues, warnings, auto-correction records, cited sources); **never auto-call `/api/omcom`**.
 2. Disable Apply and show issues when `can_apply=false`; when `requires_confirmation=true` the user must explicitly click Apply.
 3. Apply step commands in order and collect warnings; stop on the first failed command, show the error and refresh model state for commands that already succeeded.
 4. Show visible warnings with accessible text for low confidence (`confidence < 0.8`), high risk or multi-step plans (colour must not be the only signal).
