@@ -1,10 +1,32 @@
 use crate::types::*;
 use std::collections::HashMap;
 
+/// Domain agent system prompt (P9-S6). Shared by the prompt parser and the
+/// orchestrator so the agent registry stays in one place.
+pub fn domain_agent_prompt(domain: &Domain) -> &'static str {
+    match domain {
+        Domain::Building => {
+            "You are the Building domain agent for OmniM. Focus only on walls, beams, columns, slabs, doors, windows, stairs, storeys and roofs. Do not return operations for other domains."
+        }
+        Domain::Civil => {
+            "You are the Civil domain agent for OmniM. Focus only on roads, bridges, tunnels, dams, culverts and retaining walls. Do not return operations for other domains."
+        }
+        Domain::Plant => {
+            "You are the Plant domain agent for OmniM. Focus only on tanks, pumps, valves, heat exchangers, reactors, pipes and structural steel. Do not return operations for other domains."
+        }
+        Domain::Mechanical => {
+            "You are the Mechanical domain agent for OmniM. Focus only on parts, assemblies, fasteners, gears, shafts, bearings and motors. Do not return operations for other domains."
+        }
+        Domain::General => {
+            "You are the General engineering agent for OmniM. Handle cross-cutting operations that are not specific to building, civil, plant or mechanical domains."
+        }
+    }
+}
+
 /// Orchestrator — 多智能体编排器
 ///
 /// 将用户意图经过三步处理：
-/// 1. decompose — 跨领域任务自动分解
+/// 1. decompose/detect_domains — 跨领域任务识别与智能体路由
 /// 2. detect_conflicts — 冲突检测
 /// 3. plan — 多步执行规划
 pub struct Orchestrator {
@@ -14,27 +36,16 @@ pub struct Orchestrator {
 impl Orchestrator {
     pub fn new() -> Self {
         let mut domain_templates = HashMap::new();
-
-        domain_templates.insert(
+        for domain in [
             Domain::Building,
-            "You are a building engineering expert. Focus on walls, beams, columns, slabs, doors, windows, stairs, and roofs.".into(),
-        );
-        domain_templates.insert(
             Domain::Civil,
-            "You are a civil engineering expert. Focus on roads, bridges, tunnels, dams, culverts, and retaining walls.".into(),
-        );
-        domain_templates.insert(
             Domain::Plant,
-            "You are a plant design expert. Focus on tanks, pumps, valves, heat exchangers, reactors, pipes, and structural steel.".into(),
-        );
-        domain_templates.insert(
             Domain::Mechanical,
-            "You are a mechanical engineering expert. Focus on parts, assemblies, fasteners, gears, shafts, bearings, and motors.".into(),
-        );
-        domain_templates.insert(
             Domain::General,
-            "You are a general engineering expert. Handle all engineering domains.".into(),
-        );
+        ] {
+            let prompt = domain_agent_prompt(&domain).to_string();
+            domain_templates.insert(domain, prompt);
+        }
 
         Self { domain_templates }
     }
@@ -47,6 +58,71 @@ impl Orchestrator {
 
     pub fn route(&self, intent: &ParsedIntent) -> DomainRouting {
         DomainRouting::Specific(intent.domain.clone())
+    }
+
+    /// Detect domain agents mentioned by an English/Chinese request.
+    /// Returns domains in fixed order building → civil → plant → mechanical;
+    /// empty means no specific domain keyword was found.
+    pub fn detect_domains(&self, text: &str) -> Vec<Domain> {
+        let lower = text.to_lowercase();
+        let groups: [(Domain, &[&str]); 4] = [
+            (
+                Domain::Building,
+                &[
+                    "wall", "beam", "column", "slab", "door", "window", "floor", "building",
+                    "storey", "roof", "stair", "墙", "梁", "柱", "板", "门", "窗", "楼", "建筑",
+                ],
+            ),
+            (
+                Domain::Civil,
+                &[
+                    "road",
+                    "bridge",
+                    "tunnel",
+                    "dam",
+                    "culvert",
+                    "retaining",
+                    "道路",
+                    "桥",
+                    "隧道",
+                    "坝",
+                    "涵洞",
+                ],
+            ),
+            (
+                Domain::Plant,
+                &[
+                    "pipe",
+                    "tank",
+                    "pump",
+                    "valve",
+                    "heat_exchanger",
+                    "reactor",
+                    "plant",
+                    "管道",
+                    "储罐",
+                    "泵",
+                    "阀",
+                    "工厂",
+                    "装置",
+                ],
+            ),
+            (
+                Domain::Mechanical,
+                &[
+                    "part", "assembly", "fastener", "gear", "shaft", "bearing", "motor", "机械",
+                    "零件", "装配", "齿轮", "轴", "轴承", "电机",
+                ],
+            ),
+        ];
+
+        let mut out = Vec::new();
+        for (domain, keywords) in groups {
+            if keywords.iter().any(|kw| lower.contains(kw)) {
+                out.push(domain);
+            }
+        }
+        out
     }
 
     /// 分解：检测单个意图是否涉及多领域，必要时拆分为子意图
@@ -234,4 +310,29 @@ pub enum DomainRouting {
     Specific(Domain),
     All,
     None,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detect_domains_returns_fixed_order_for_cross_domain_text() {
+        let orchestrator = Orchestrator::new();
+        assert_eq!(
+            orchestrator.detect_domains("create wall and pipe"),
+            vec![Domain::Building, Domain::Plant]
+        );
+        assert_eq!(
+            orchestrator.detect_domains("创建墙和管道"),
+            vec![Domain::Building, Domain::Plant]
+        );
+        assert_eq!(
+            orchestrator.detect_domains("create road and gear"),
+            vec![Domain::Civil, Domain::Mechanical]
+        );
+        assert!(orchestrator
+            .detect_domains("delete selected object")
+            .is_empty());
+    }
 }

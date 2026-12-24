@@ -26,6 +26,14 @@ const REPAIR_KEYS: Record<string, string> = {
   name_match: 'ai.plan.repair.name_match',
 };
 
+const AGENT_KEYS: Record<string, string> = {
+  building: 'ai.plan.agent.building',
+  civil: 'ai.plan.agent.civil',
+  plant: 'ai.plan.agent.plant',
+  mechanical: 'ai.plan.agent.mechanical',
+  general: 'ai.plan.agent.general',
+};
+
 type Props = {
   plan: AmirPlan;
   state: AiPlanState;
@@ -111,11 +119,16 @@ export function AiPlanPreview({ plan, state, error, applying, onApply, onDiscard
       <ol className="ai-plan-steps">
         {plan.steps.map((step) => {
           const stepPercent = Math.round(step.confidence * 100);
+          const agentKey = AGENT_KEYS[step.agent];
+          const agentLabel = agentKey ? t(agentKey as never) : step.agent;
           return (
             <li key={step.index} className={`ai-plan-step risk-${step.risk}`}>
               <div className="ai-plan-step-head">
                 <span className="ai-plan-step-summary">{step.summary}</span>
                 <span className="ai-plan-step-meta">
+                  <span className="ai-plan-agent">
+                    {t('ai.plan.agent', { agent: agentLabel })}
+                  </span>
                   <span className={`ai-plan-badge risk-${step.risk}`}>
                     {t(RISK_KEYS[step.risk] as never)}
                   </span>

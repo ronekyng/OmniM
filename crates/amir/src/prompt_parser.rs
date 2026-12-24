@@ -31,6 +31,31 @@ impl PromptParser {
         parse_plan_value(response_value)
     }
 
+    /// Run one domain agent pass (P9-S6): the system prompt carries the
+    /// `[agent:<domain>]` marker and scope instruction; the mock provider uses
+    /// the marker for deterministic tests while real providers get the prompt.
+    pub async fn parse_plan_for_agent(
+        &self,
+        domain: &Domain,
+        text: &str,
+        selected_ids: &[String],
+        project_context: Option<&str>,
+    ) -> Result<Vec<LlmIntentResponse>, AmirError> {
+        let system_prompt = format!(
+            "{}\n\n[agent:{}]\n{}\nScope: only return operations for the {} domain. If the request contains no operations for this domain, return {{\"steps\":[]}}.",
+            templates::INTENT_CLASSIFICATION_SYSTEM,
+            domain.as_str(),
+            crate::orchestrator::domain_agent_prompt(domain),
+            domain.as_str(),
+        );
+        let user_prompt = self.build_user_prompt(text, selected_ids, project_context);
+        let response_value = self
+            .provider
+            .structured_completion(&system_prompt, &user_prompt)
+            .await?;
+        parse_plan_value_inner(response_value, true)
+    }
+
     /// 解析单个意图（兼容旧调用；多步响应取第一步）。
     pub async fn parse(
         &self,
@@ -82,11 +107,18 @@ impl PromptParser {
 pub fn parse_plan_value(
     response_value: serde_json::Value,
 ) -> Result<Vec<LlmIntentResponse>, AmirError> {
+    parse_plan_value_inner(response_value, false)
+}
+
+fn parse_plan_value_inner(
+    response_value: serde_json::Value,
+    allow_empty_steps: bool,
+) -> Result<Vec<LlmIntentResponse>, AmirError> {
     if let Some(steps) = response_value.get("steps") {
         let arr = steps.as_array().ok_or_else(|| {
             AmirError::ParseError("Plan response 'steps' must be an array".into())
         })?;
-        if arr.is_empty() {
+        if arr.is_empty() && !allow_empty_steps {
             return Err(AmirError::ParseError(
                 "Plan response 'steps' is empty".into(),
             ));
@@ -190,6 +222,30 @@ mod tests {
         let result = parser.parse("create wall", &[], None).await;
         assert!(result.is_ok(), "Parse failed: {:?}", result.err());
         assert_eq!(result.unwrap().intent, "create_object");
+    }
+
+    #[tokio::test]
+    async fn test_parse_plan_for_agent_and_empty_scope() {
+        let parser = PromptParser::new(mock_provider());
+
+        let building = parser
+            .parse_plan_for_agent(&Domain::Building, "create wall and pipe", &[], None)
+            .await
+            .expect("building agent plan");
+        assert_eq!(building.len(), 1);
+        assert_eq!(building[0].object_name.as_deref(), Some("AgentWall"));
+
+        let plant = parser
+            .parse_plan_for_agent(&Domain::Plant, "create wall and pipe", &[], None)
+            .await
+            .expect("plant agent plan");
+        assert_eq!(plant.len(), 1);
+        assert_eq!(plant[0].object_name.as_deref(), Some("AgentPipe"));
+
+        let empty = parse_plan_value_inner(serde_json::json!({"steps": []}), true)
+            .expect("agent empty scope");
+        assert!(empty.is_empty());
+        assert!(parse_plan_value_inner(serde_json::json!({"steps": []}), false).is_err());
     }
 
     #[tokio::test]

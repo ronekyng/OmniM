@@ -345,6 +345,7 @@ export type AmirPlanIssue = {
 
 export type AmirPlanStep = {
   index: number;
+  agent: string;
   summary: string;
   explanation?: string | null;
   confidence: number;

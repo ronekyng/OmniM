@@ -182,10 +182,27 @@ impl AmirEngine {
             Some(prompt_context.as_str())
         };
 
-        let llm_steps = self
-            .prompt_parser
-            .parse_plan(text, selected_ids, prompt_context_ref)
-            .await?;
+        let detected_domains = self.orchestrator.detect_domains(text);
+        let llm_steps = if detected_domains.len() > 1 {
+            // P9-S6: cross-domain request — one scoped agent pass per detected
+            // domain, merged in the orchestrator's fixed domain order.
+            let mut merged = Vec::new();
+            for domain in &detected_domains {
+                let mut agent_steps = self
+                    .prompt_parser
+                    .parse_plan_for_agent(domain, text, selected_ids, prompt_context_ref)
+                    .await?;
+                for step in &mut agent_steps {
+                    step.domain = domain.as_str().to_string();
+                }
+                merged.extend(agent_steps);
+            }
+            merged
+        } else {
+            self.prompt_parser
+                .parse_plan(text, selected_ids, prompt_context_ref)
+                .await?
+        };
 
         let mut parsed_intents = Vec::with_capacity(llm_steps.len());
         for llm_step in llm_steps {
@@ -231,6 +248,7 @@ impl AmirEngine {
 
             steps.push(AmirPlanStep {
                 index: i + 1,
+                agent: intent.domain.as_str().to_string(),
                 summary,
                 explanation: intent.explanation.clone(),
                 confidence: intent.confidence.clamp(0.0, 1.0),
@@ -379,6 +397,8 @@ mod tests {
             .expect("chat plan");
 
         assert_eq!(resp.plan.steps.len(), 2);
+        assert_eq!(resp.plan.steps[0].agent, "building");
+        assert_eq!(resp.plan.steps[1].agent, "building");
         assert_eq!(resp.plan.steps[0].index, 1);
         assert_eq!(resp.plan.steps[1].index, 2);
         assert!(resp.plan.steps[0].summary.contains("Wall"));
@@ -422,6 +442,36 @@ mod tests {
             .await
             .expect("plan without rag");
         assert!(resp.plan.sources.is_empty());
+    }
+
+    #[tokio::test]
+    async fn cross_domain_request_uses_domain_agents() {
+        let engine = mock_engine();
+        let resp = engine
+            .chat(None, "create wall and pipe", &[])
+            .await
+            .expect("multi-agent plan");
+
+        assert_eq!(resp.plan.steps.len(), 2);
+        assert_eq!(resp.plan.steps[0].agent, "building");
+        assert_eq!(resp.plan.steps[1].agent, "plant");
+        assert!(resp.plan.steps[0].summary.contains("AgentWall"));
+        assert!(resp.plan.steps[1].summary.contains("AgentPipe"));
+        assert!(resp.plan.steps[0]
+            .explanation
+            .as_deref()
+            .unwrap_or("")
+            .contains("Building agent"));
+        assert!(resp.plan.steps[1]
+            .explanation
+            .as_deref()
+            .unwrap_or("")
+            .contains("Plant agent"));
+        assert!((resp.plan.confidence - 0.9).abs() < 1e-9);
+        assert_eq!(resp.plan.risk, AmirRisk::Low);
+        assert!(resp.plan.can_apply);
+        assert!(resp.plan.requires_confirmation);
+        assert_eq!(resp.commands.len(), 2);
     }
 
     #[tokio::test]

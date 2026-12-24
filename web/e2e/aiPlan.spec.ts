@@ -124,3 +124,30 @@ test('AI preview shows auto-corrected selected reference', async ({ page }) => {
   await plan.getByRole('button', { name: 'Discard' }).click();
   await expect(plan).toContainText('Plan discarded');
 });
+
+// P9-S6: cross-domain requests fan out to domain agents and merge steps.
+test('cross-domain AI request uses domain agents', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/projects');
+  await page.locator('.sample-button').click();
+  await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+
+  const dock = page.locator('.bottom-panel');
+  await dock.locator('.omni-toggles button', { hasText: '>_ Console' }).click();
+  const panel = dock.locator('.omni-panel');
+  await panel.locator('.omni-tab', { hasText: 'AI' }).click();
+  const input = panel.locator('textarea.aichat-input');
+
+  await input.fill('create wall and pipe');
+  await panel.locator('button.aichat-send').click();
+  const plan = panel.locator('.ai-plan').last();
+  await expect(plan).toBeVisible();
+  await expect(plan.locator('.ai-plan-step')).toHaveCount(2);
+  await expect(plan.locator('.ai-plan-step').nth(0)).toContainText('AgentWall');
+  await expect(plan.locator('.ai-plan-step').nth(0)).toContainText('Agent: Building');
+  await expect(plan.locator('.ai-plan-step').nth(1)).toContainText('AgentPipe');
+  await expect(plan.locator('.ai-plan-step').nth(1)).toContainText('Agent: Plant');
+  await expect(plan.getByRole('button', { name: 'Apply plan' })).toBeEnabled();
+  await plan.getByRole('button', { name: 'Discard' }).click();
+  await expect(plan).toContainText('Plan discarded');
+});

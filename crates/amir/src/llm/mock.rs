@@ -5,6 +5,8 @@ use std::collections::HashMap;
 
 pub struct MockProvider {
     responses: HashMap<&'static str, String>,
+    /// Per-domain agent responses keyed by (agent domain, lower-case phrase).
+    agent_responses: HashMap<(&'static str, &'static str), String>,
 }
 
 impl MockProvider {
@@ -112,7 +114,20 @@ impl MockProvider {
             r#"{"intent":"query_model","domain":"general","parameters":{"query":"count all objects"},"entities":[],"confidence":0.8}"#.into(),
         );
 
-        Self { responses }
+        let mut agent_responses = HashMap::new();
+        agent_responses.insert(
+            ("building", "create wall and pipe"),
+            r#"{"intent":"create_object","domain":"building","object_type":"wall","object_name":"AgentWall","parameters":{"length":5.0,"height":3.0,"thickness":0.2},"entities":[],"confidence":0.92,"explanation":"Building agent: create the requested wall."}"#.into(),
+        );
+        agent_responses.insert(
+            ("plant", "create wall and pipe"),
+            r#"{"intent":"create_object","domain":"plant","object_type":"pipe","object_name":"AgentPipe","parameters":{"length":10.0,"radius":0.15},"entities":[],"confidence":0.9,"explanation":"Plant agent: route the requested pipe."}"#.into(),
+        );
+
+        Self {
+            responses,
+            agent_responses,
+        }
     }
 
     fn match_response(&self, variant: &str) -> Option<String> {
@@ -126,6 +141,34 @@ impl MockProvider {
             .map(|(_, value)| value.clone())
     }
 
+    fn agent_domain(system_prompt: &str) -> Option<&str> {
+        let inner = system_prompt.split("[agent:").nth(1)?;
+        inner.split(']').next().map(str::trim)
+    }
+
+    fn match_agent_response(&self, domain: &str, variant: &str) -> Option<String> {
+        self.agent_responses
+            .iter()
+            .filter(|((d, key), _)| *d == domain && variant.contains(*key))
+            .max_by_key(|((_, key), _)| key.len())
+            .map(|(_, value)| value.clone())
+    }
+
+    fn find_agent_response(&self, domain: &str, prompt: &str) -> Option<String> {
+        let input = Self::current_user_input(prompt).unwrap_or(prompt);
+        let lower_input = input.to_lowercase();
+        let normalized_input = lower_input
+            .replace(" a ", " ")
+            .replace(" an ", " ")
+            .replace(" the ", " ");
+        let normalized_input = normalized_input
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        self.match_agent_response(domain, &lower_input)
+            .or_else(|| self.match_agent_response(domain, &normalized_input))
+    }
+
     fn current_user_input(prompt: &str) -> Option<&str> {
         let lower = prompt.to_lowercase();
         let idx = lower
@@ -135,7 +178,12 @@ impl MockProvider {
         rest.split_once(": ").map(|(_, value)| value.trim())
     }
 
-    fn find_mock_response(&self, prompt: &str) -> Option<String> {
+    fn find_mock_response(&self, system_prompt: &str, prompt: &str) -> Option<String> {
+        if let Some(domain) = Self::agent_domain(system_prompt) {
+            if let Some(found) = self.find_agent_response(domain, prompt) {
+                return Some(found);
+            }
+        }
         // Multi-turn chat prompts embed previous conversation + project context
         // before the latest "User input:" line; match the latest input first so
         // an older turn cannot shadow the current request.
@@ -211,11 +259,11 @@ impl MockProvider {
 impl LlmProvider for MockProvider {
     async fn structured_completion(
         &self,
-        _system_prompt: &str,
+        system_prompt: &str,
         user_prompt: &str,
     ) -> Result<serde_json::Value, AmirError> {
         let response = self
-            .find_mock_response(user_prompt)
+            .find_mock_response(system_prompt, user_prompt)
             .unwrap_or_else(|| self.fallback_response(user_prompt));
 
         serde_json::from_str(&response)
@@ -224,11 +272,11 @@ impl LlmProvider for MockProvider {
 
     async fn completion(
         &self,
-        _system_prompt: &str,
+        system_prompt: &str,
         user_prompt: &str,
     ) -> Result<String, AmirError> {
         Ok(self
-            .find_mock_response(user_prompt)
+            .find_mock_response(system_prompt, user_prompt)
             .unwrap_or_else(|| format!("Mock response for: {}", user_prompt)))
     }
 
