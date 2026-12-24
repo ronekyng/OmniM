@@ -22,6 +22,13 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-24] — 批次 9 收口评审与 8-5 领域面板筛选/领域感知拖拽
+
+- **批次 9 收口评审**：新增 [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)（中英）记录 P9-S0..S6 交付与验证、边界与非目标、结论；定向解冻 8-5 领域面板筛选与领域感知拖拽切片。
+- **领域面板筛选器（8-5）**：`DomainPanels` 内置构件列表增加搜索（名称/分类/标签/标准引用/参数名）与分类下拉（`shared/domainFilter.ts`），显示 `过滤后/总数`、无匹配空态与“清除筛选”；控件带 `aria-label` 与可见焦点。
+- **领域感知拖拽（8-5）**：`activeDomain` 提升至共享 store 并由丝带开关激活/切换；领域面板拖拽载荷携带 `domain`；`ThreeViewer` 仅接受与当前活动领域一致的放置，不匹配时 warning 提示且不创建（`shared/domainDrop.ts`）；`+` 按钮仍为键盘/触屏替代。
+- **测试与文档**：单测 `web/src/__tests__/domainFilters.test.ts`（筛选/分类/拖放校验）、e2e `web/e2e/domainFilters.spec.ts`（筛选/空态/清除与拖放匹配/拒绝）；IA_SHELL §3.6、ROADMAP（8-5 ✅、Q7 更新）、NEXT_STAGE_PLAN、MODELER_HANDBOOK、CHANGELOG 同步。
+
 ## [2026-12-24] — P9-S6 多智能体编排（批次 9 基线完成）
 
 - **领域智能体路由**：`Orchestrator::detect_domains` 支持中英文关键词检测建筑/土木/工厂/机械领域（固定顺序）；0 或 1 个领域保持单次解析，多领域请求逐领域调用专用智能体。

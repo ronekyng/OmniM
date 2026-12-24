@@ -3,7 +3,7 @@ title: "OmniM 界面外壳与信息架构"
 status: design
 last_updated: 2026-12-24
 applies_to: "web/"
-evidence: "2026-12-24 补充 8-5 领域面板筛选器与领域感知拖拽切片契约；其余条款 n/a (design contract)"
+evidence: "实现：web/src/shared/{domainFilter,domainDrop}.ts、appStore activeDomain、DomainPanels/ThreeViewer；测试 web/src/__tests__/domainFilters.test.ts、web/e2e/domainFilters.spec.ts；其余条款 n/a (design contract)"
 ---
 # OmniM 界面外壳与信息架构
 

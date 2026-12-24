@@ -3,7 +3,7 @@ title: "OmniM UI Shell and Information Architecture"
 status: design
 last_updated: 2026-12-24
 applies_to: "web/"
-evidence: "2026-12-24 adds the 8-5 domain-panel filters and domain-aware drag slice contract; other clauses n/a (design contract)"
+evidence: "implemented in web/src/shared/{domainFilter,domainDrop}.ts, appStore activeDomain, DomainPanels/ThreeViewer; tests web/src/__tests__/domainFilters.test.ts, web/e2e/domainFilters.spec.ts; other clauses n/a (design contract)"
 ---
 # OmniM UI Shell and Information Architecture
 

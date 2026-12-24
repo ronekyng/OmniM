@@ -8,6 +8,7 @@ import type { ComponentDef, JointItem, OpeningsScheduleRow } from '../../shared/
 import { Glyph, IcoClose, type GlyphName } from '../components/Icons';
 import { SkeletonLines } from '../components/Loading';
 import { useDelayedLoading } from '../../shared/useDelayedLoading';
+import { filterDomainComponents, domainCategoryOptions } from '../../shared/domainFilter';
 
 // Domain quick-create always bypasses the series gate (components are built-in).
 function quickInstantiate(body: { component_def_id: string; instance_name: string; params: Record<string, number> }) {
@@ -45,6 +46,8 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
   const showSkeleton = useDelayedLoading(loading);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
 
   useEffect(() => {
     Promise.all([api.listCatalog(), api.listObjects().catch(() => [])])
@@ -56,7 +59,12 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
       .finally(() => setLoading(false));
   }, [reloadKey]);
 
-  const filtered = useMemo(() => catalog.filter((c) => c.domain === domain), [catalog, domain]);
+  const domainCatalog = useMemo(() => catalog.filter((c) => c.domain === domain), [catalog, domain]);
+  const categories = useMemo(() => domainCategoryOptions(domainCatalog), [domainCatalog]);
+  const filtered = useMemo(
+    () => filterDomainComponents(domainCatalog, query, category),
+    [domainCatalog, query, category],
+  );
 
   const quickActions = useMemo((): QuickCreateAction[] => {
     const actions: QuickCreateAction[] = [];
@@ -189,6 +197,7 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
       component_def_id: comp.id,
       instance_name: nextAutoName(comp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), objectNames),
       params,
+      domain: comp.domain || domain,
     }));
     e.dataTransfer.effectAllowed = 'copy';
   }
@@ -245,11 +254,32 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
 
       {extra}
 
-      {/* Domain component list */}
+      {/* Domain component list with search + category filters */}
       <div className="domain-panel-section">
         <label className="domain-panel-section-label">
-          {t('shell.panel.domain.builtins')} ({filtered.length})
+          {t('shell.panel.domain.builtins')} ({filtered.length}/{domainCatalog.length})
         </label>
+        <div className="domain-panel-filters">
+          <input
+            type="search"
+            className="domain-panel-filter-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('shell.panel.domain.filter_ph')}
+            aria-label={t('shell.panel.domain.filter_label')}
+          />
+          <select
+            className="domain-panel-filter-select"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label={t('shell.panel.domain.filter_category')}
+          >
+            <option value="all">{t('shell.panel.domain.filter_all_categories')}</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </div>
         <div className="domain-panel-list">
           {loading && showSkeleton && (
             <div aria-busy="true" aria-label={t('shell.domain.loading_components')}>
@@ -262,10 +292,21 @@ function DomainPanelContent({ domain, extra }: { domain: string; extra?: React.R
               <button type="button" onClick={() => setReloadKey((n) => n + 1)}>{t('shell.domain.retry')}</button>
             </div>
           )}
-          {!loading && !error && filtered.length === 0 && (
+          {!loading && !error && domainCatalog.length === 0 && (
             <div className="panel-state">
-                        {t('shell.panel.domain.builtins_none')}
-
+              {t('shell.panel.domain.builtins_none')}
+            </div>
+          )}
+          {!loading && !error && domainCatalog.length > 0 && filtered.length === 0 && (
+            <div className="panel-state domain-panel-no-matches" role="status">
+              <p>{t('shell.panel.domain.filter_empty')}</p>
+              <button
+                type="button"
+                className="domain-panel-clear"
+                onClick={() => { setQuery(''); setCategory('all'); }}
+              >
+                {t('shell.panel.domain.filter_clear')}
+              </button>
             </div>
           )}
           {filtered.map((c) => (

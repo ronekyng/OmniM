@@ -61,21 +61,20 @@ export function MainToolbar({
   // cancellation is a registered backlog note in the contract).
   const [importProgress, setImportProgress] = useState<{ file: string; elapsed: number } | null>(null);
   const importAbortRef = useRef<{ controller: AbortController; timer: ReturnType<typeof setInterval> } | null>(null);
-  const [activeDomain, setActiveDomain] = useState<string | null>(null);
-  // Phase 8-5: a domain switch also opens the matching domain panel
-  // (registered in defaultPanels; panels live in the right dock).
+  // Phase 8-5: a domain switch activates the discipline and toggles its panel
+  // (registered in defaultPanels; panels live in the right dock). Shared
+  // store state also gates domain-aware drag-to-place in the viewport.
+  const activeDomain = useAppStore((s) => s.activeDomain);
+  const setActiveDomain = useAppStore((s) => s.setActiveDomain);
+  const domainPanelOpen = useAppStore((s) => s.domainPanelOpen);
   const setDomainPanelOpen = useAppStore((s) => s.setDomainPanelOpen);
   const handleDomainSwitch = (domain: string) => {
-    const next = activeDomain === domain ? null : domain;
-    setActiveDomain(next);
-    setDomainPanelOpen('building', domain === 'building');
-    setDomainPanelOpen('civil', domain === 'civil');
-    setDomainPanelOpen('plant', domain === 'plant');
-    setDomainPanelOpen('mechanical', domain === 'mechanical');
+    const willOpen = activeDomain !== domain || !domainPanelOpen[domain];
+    setActiveDomain(domain);
+    for (const d of ['building', 'civil', 'plant', 'mechanical']) {
+      setDomainPanelOpen(d, willOpen && d === domain);
+    }
   };
-  // Ribbon contract (IA_SHELL §3.3): start scoped to the building discipline
-  // so the contextual command row is real from the first second.
-  useEffect(() => { setActiveDomain((d) => d ?? 'building'); }, []);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const catalogOpen = useAppStore((s) => s.catalogPanelOpen);

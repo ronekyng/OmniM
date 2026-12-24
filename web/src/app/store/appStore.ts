@@ -68,6 +68,9 @@ export type AppState = {
   canRedo: boolean;
   catalogPanelOpen: boolean;
   domainPanelOpen: Record<string, boolean>;
+  /** Current discipline (ribbon + domain-aware drag target), e.g. building. */
+  activeDomain: string;
+  setActiveDomain: (domain: string) => void;
   creatingExtra: { ifcClass: string; desc: string };
   creationPhase: CreationPhase;
   creationObjectType: ObjectType | null;
@@ -220,6 +223,8 @@ export const useAppStore = create<AppState & AppActions>((set, get) => {
     canRedo: false,
     catalogPanelOpen: false,
     domainPanelOpen: {},
+    activeDomain: 'building',
+    setActiveDomain: (domain) => set({ activeDomain: domain }),
     creatingExtra: { ifcClass: '', desc: '' },
     creationPhase: 'idle' as CreationPhase,
     creationObjectType: null,
