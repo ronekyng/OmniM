@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-24] — Batch-9 closure review and 8-5 domain panel filters/domain-aware drag
+
+- **Batch-9 closure review**: added [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md) (zh/en) recording P9-S0..S6 delivery and verification, boundaries/non-goals and verdict; selectively unfroze the 8-5 domain-panel filters and domain-aware drag slice.
+- **Domain panel filters (8-5)**: the built-in component list in `DomainPanels` gains text search (name/category/tags/standard reference/param names) and a category select (`shared/domainFilter.ts`), filtered/total count, a no-match empty state and Clear filters; controls carry `aria-label` and visible focus.
+- **Domain-aware drag (8-5)**: `activeDomain` moved to the shared store and activated/toggled by ribbon switches; domain panel drag payloads carry `domain`; `ThreeViewer` accepts drops only for the current active domain, warns and creates nothing on mismatch (`shared/domainDrop.ts`); the `+` button remains the keyboard/touch alternative.
+- **Tests and docs**: unit tests `web/src/__tests__/domainFilters.test.ts` (filter/category/drop guard), e2e `web/e2e/domainFilters.spec.ts` (filter/empty/clear and drop match/reject); IA_SHELL §3.6, ROADMAP (8-5 ✅, Q7 update), NEXT_STAGE_PLAN, MODELER_HANDBOOK and CHANGELOG synced.
+
 ## [2026-12-24] — P9-S6 multi-agent orchestration (batch-9 baseline complete)
 
 - **Domain agent routing**: `Orchestrator::detect_domains` detects building/civil/plant/mechanical domains from English/Chinese keywords in fixed order; 0 or 1 domain keeps single-pass parsing, while multi-domain requests fan out to dedicated domain agents.

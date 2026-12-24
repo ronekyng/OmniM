@@ -39,7 +39,7 @@ evidence: "Reconciled against REQUIREMENTS_REGISTER, RELEASE_READINESS and the p
 | Kernel & geometry | 1–6 | ✅ main body (batch 1 🔀) | Unified data model, typed commands with undo/redo, sketch + slvs, features + truck-BRep, catalog/series, GenRule and default templates | The nom-based Omcom text DSL ([RFC-0001](../RFC/README.md)) | `crates/model/`, `crates/omcom/`, [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md) |
 | Workspace prototype | 7 | ✅ | Viewport, sketch editor, feature tree, catalog panel, properties panel, Omcom console, AI chat, Library/Series Manager | A functional prototype only, not a product-grade UI; AI command preview belongs to batch 9 | `web/src/`, [CHANGELOG](CHANGELOG.md) |
 | Frontend productization | 7b | ✅ | Project home, docked shell, save/save-as, error boundaries, shared dialogs, auto-naming, design system and themes, i18n, accessibility, performance budgets, compatibility and security disclosure | External ACR/VPAT sign-off pending (KI-2026-01); stage-8 domain remainder in the next row | [RELEASE_READINESS](RELEASE_READINESS.md) |
-| Domain extensions | 8 | 🔀 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; BOM and kinematic joints; N-point pipe routing and connectors; terrain/earthwork; domain-panel slice | Full IFC/MEP and precise quantities, persistent alignment/profile and contours, fitting templates/P&ID, 8-5 filters and domain-aware drag | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md) |
+| Domain extensions | 8 | 🔀 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; BOM and kinematic joints; N-point pipe routing and connectors; terrain/earthwork; domain-panel slice (with search/category filters and domain-aware drag) | Full IFC/MEP and precise quantities, persistent alignment/profile and contours, fitting templates/P&ID | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md) |
 | AI compilation | 9 | ✅ | AMIR providers, natural language→command, multi-turn chat, reverse model description, multi-step plan preview, multi-agent attribution, reference auto-repair and preview-time validation, confidence and human-in-the-loop confirm, local guidance retrieval with citations | Baseline scope complete (P9-S0..S6; general LLM rewrite is out of baseline, see [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.5) | `crates/amir/`, `crates/amir/src/{orchestrator,rag}.rs`, `web/src/app/components/AiPlanPreview.tsx` |
 | Format interoperability | 11 | 🔀 | IFC 2x3 / IFC 4 subset import/export (hand-written parser/writer) | Incomplete entity coverage; STEP/DXF/DWG/GIS/glTF/OBJ/FBX unimplemented | [FORMAT_COMPAT](FORMAT_COMPAT.md) |
 | Cloud & collaboration | 10 | 🔀 (subset only) | Axum REST, JSON-file persistence, undo/redo on every mutating endpoint | PostgreSQL/PostGIS, version history, WebSocket, multi-user collaboration | [API](../reference/API.md), [WRITE_PATHS](../architecture/WRITE_PATHS.md) |
@@ -130,14 +130,14 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 | 8-2 Civil: terrain fitting, earthwork, alignment/profile | 🔀 | Kernel ✅ | TIN fitting + elevation query + grid earthwork + full-alignment bridges/tunnels delivered (Phase 8-2); persistent alignment/profile objects and contours not started |
 | 8-3 Plant: branch piping, P&ID | 🔀 | Pipe routing ✅ | Branches (tee + branch pipe) delivered (Phase 8-3); fitting feature templates, element series and P&ID uncovered |
 | 8-4 Mechanical: BOM, quantities, kinematic joints | 🔀 | Assembly container ✅ | BOM/quantities and motion joints delivered (§9); quantities are bbox-based estimates only — precise takeoff/mass properties not started |
-| 8-5 Frontend: domain panels, filters, domain-aware drag-to-place | 🔀 | **7b G2** | Domain panels open from the ribbon switches and read the domain endpoints (mechanical = joints, building = doors/windows schedule, Phase 8-5 slice); after the batch-9 closure review (2026-12-24) the "filters + domain-aware drag" slice is selectively unfrozen, while the rest of 8-5 and 8-1 to 8-4 stay frozen |
+| 8-5 Frontend: domain panels, filters, domain-aware drag-to-place | ✅ | **7b G2** | Domain panels open and read domain endpoints (mechanical = joints, building = doors/windows schedule); built-in search/category filters with count, empty state and clear; drag payload carries domain and drops require matching active domain; `activeDomain` shared store (delivered 2026-12-24) |
 
 ### 5.3 Dependency on 7b
 
 [ADR-0008](../architecture/DECISIONS.md) states explicitly that "the shell rewrite must precede panel polish"; [ADR-0009](../architecture/DECISIONS.md)'s panel registry exists precisely as the extension point for domain panels. Therefore:
 
 - **8-5 does not start before 7b G2.**
-  - Phase-8 satisfies G2; after the batch-9 closure review (2026-12-24) the 8-5 "filters + domain-aware drag" slice is selectively unfrozen while the rest stays frozen.
+  - Phase-8 satisfies G2; 8-5 was delivered on 2026-12-24; 8-1 to 8-4 stay frozen pending later business-value evaluation.
 - 8-5 must use `PanelRegistration`, semantic tokens, `t(key)` and the unified command registry; otherwise it is booked as new debt.
 - 8-1 to 8-4 are backend/geometry work; whether they may run alongside 7b is covered in §7.2.
 
@@ -148,7 +148,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
-**Next-stage preparation:** mainline A (batch 9 AI compilation) baseline delivered and passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); the 8-5 "filters + domain-aware drag" slice is selectively unfrozen while the rest of stage 8 stays frozen.
+**Next-stage preparation:** mainline A (batch 9 AI compilation) passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); the selectively unfrozen 8-5 domain-panel filters and domain-aware drag slice is delivered (8-5 ✅); 8-1 to 8-4 stay frozen for later evaluation.
 
 ## 7. Dependencies, Parallelism, and Freeze Rules
 
@@ -157,23 +157,22 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - Kernel (1–6) → 9, 11, 8-1…8-4.
 - 7b (shell, design system, command registry, i18n) → 8-5 domain frontend.
 - 7b → the collaboration UI of 10.
-- 8-5 may not precede 7b G2 (satisfied by phase-8; the filters + domain-aware drag slice is unfrozen, the rest remains frozen); the other domain backend items have no code dependency on 7b.
+- 8-5 may not precede 7b G2 (satisfied by phase-8; 8-5 is delivered); the other domain backend items have no code dependency on 7b.
 
 ### 7.2 Parallelism Rules
 
 1. **One writing stream per file domain at a time.** `web/src/` belongs to 7b; `crates/` belongs to the backend stream.
 2. Cross-stream changes land the contract first, then the code.
 3. New UI must use the panel registry, semantic tokens, `t(key)` and the unified command registry; bypassing them is booked as new debt.
-4. 7b closed with phase-8; batch 9 passed its closure review, the 8-5 "filters + domain-aware drag" slice is selectively unfrozen, and the rest of stage 8 stays frozen under §7.3.
+4. 7b closed with phase-8; batch 9 passed its closure review and 8-5 is delivered; 8-1 to 8-4 stay frozen under §7.3.
 
 ### 7.3 Current Freeze & Exceptions
 
-> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **updated 2026-12-24: the batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); the 8-5 "domain panel filters + domain-aware drag" slice is selectively unfrozen as the next workstream, while 8-1 to 8-4 and the rest of 8-5 stay frozen, with only security/data-loss/regression fixes excepted for later business-value evaluation.**
+> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **updated 2026-12-24: the batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)) and the 8-5 domain-panel filters and domain-aware drag slice is delivered (8-5 ✅); 8-1 to 8-4 stay frozen, with only security/data-loss/regression fixes excepted for later business-value evaluation.**
 
 | Frozen | Exception |
 |---|---|
 | New features in 8-1 to 8-4 | Regression fixes for already-delivered capabilities |
-| Remaining 8-5 domain frontend (only filters/domain-aware drag unfrozen) | — |
 | New object types, new REST routes | Security or data-loss fixes |
 
 **Closed regression fixes (not 8-1 feature work):**
@@ -220,7 +219,7 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Q4 | Is 7b's engineering exit confirmed as G1+G2, with G3 at release? | Product | 7b / G2 |
 | Q5 | Do storey view, section, measure and 8-5 domain panels get requirement IDs? | Product / frontend | G1 / G2 |
 | Q6 | Should hard-coded English UI strings be scanned too? | Frontend | G2 |
-| Q7 | Decided (2026-12-24): batch-9 closure review complete; selectively unfreeze the 8-5 "filters + domain-aware drag" slice; 8-1 to 8-4 and the rest of 8-5 stay frozen for later business-value evaluation | Tech lead / Product | 7b / 8 |
+| Q7 | Decided (2026-12-24): batch-9 closure review complete; 8-5 delivered; 8-1 to 8-4 stay frozen for later business-value evaluation | Tech lead / Product | 7b / 8 |
 
 ## 11. Maintenance Rules
 

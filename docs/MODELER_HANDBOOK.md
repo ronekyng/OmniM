@@ -89,7 +89,7 @@ This path creates real `Component` objects with a feature tree; it is not the sa
 3. Parameters in the catalog panel are **mm**; position is **m**. The **系列** selector narrows the list by domain.
 4. `skip_series_gate` is true when no series is selected; with a series, the gate checks only reachability.
 
-Domain panels (**建筑/土木/工厂/机械**) also offer one-click quick actions that bypass the series gate and instantiate catalog components. They create `Component` objects, so do not expect a semantic `Tank`/`Beam`/`Door` object from them.
+Domain panels (**建筑/土木/工厂/机械**) also offer one-click quick actions that bypass the series gate and instantiate catalog components. They create `Component` objects, so do not expect a semantic `Tank`/`Beam`/`Door` object from them. The built-in list supports search and category filters (filtered count, empty state and clear action); components can be dragged into the viewport only when the drag source domain matches the active domain, otherwise a warning is shown and nothing is created.
 
 ### 2.6 What is not available in Building
 - **Levels/elevation**: a storey is a **datum-only container** created with an `elevation` in metres (mapped to `IfcBuildingStorey.Elevation`, P8-S1) and generates no geometry; vertical extents cascade one step via `bottom_level_id`/`top_level_id` on path-driven objects (P8-S2); the floor view selector (P8-S4) filters meshes by level and places the section plane. Levels are managed in the left-dock **Grids** tab. Still missing: `level_id` attachment for ordinary geometry is API-only.

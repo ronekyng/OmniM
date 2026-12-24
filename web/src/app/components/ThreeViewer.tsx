@@ -6,7 +6,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { ViewCubeGizmo, ObjectPosition } from '@mlightcad/three-viewcube';
 import { api } from '../../shared/api';
 import { notify } from '../../shared/toast';
-import { t } from '../../shared/i18n';
+import { t, hasMessage } from '../../shared/i18n';
+import { isDomainDropAllowed } from '../../shared/domainDrop';
 import type { MeshObject, Measurement } from '../../shared/types';
 import type { TransformMode } from './MainToolbar';
 import { useAppStore } from '../store/appStore';
@@ -1162,8 +1163,20 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(funct
       host.classList.remove('drag-over');
       const raw = event.dataTransfer?.getData('application/x-omnim-catalog');
       if (!raw) return;
-      let data: { component_def_id: string; instance_name: string; params: Record<string, number> };
+      let data: { component_def_id: string; instance_name: string; params: Record<string, number>; domain?: string };
       try { data = JSON.parse(raw); } catch { return; }
+      const activeDomain = useAppStore.getState().activeDomain;
+      if (!isDomainDropAllowed(data.domain, activeDomain)) {
+        const label = (domain: string) => {
+          const key = `shell.domain.${domain}`;
+          return hasMessage(key) ? t(key as never) : domain;
+        };
+        notify.warning(t('shell.domain.drag_mismatch', {
+          source: label(data.domain ?? ''),
+          active: label(activeDomain),
+        }));
+        return;
+      }
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
