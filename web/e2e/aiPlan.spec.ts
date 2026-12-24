@@ -67,3 +67,32 @@ test('AI plan preview requires confirmation and blocks invalid commands', async 
   await expect(lowPlan).toContainText('Plan discarded');
   expect(await hasObject(page, 'UnsureWall')).toBe(false);
 });
+
+// P9-S4: local guidance retrieval shows citations without mutating the model.
+test('RAG standards retrieval shows local citations without applying', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/projects');
+  await page.locator('.sample-button').click();
+  await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
+
+  const dock = page.locator('.bottom-panel');
+  await dock.locator('.omni-toggles button', { hasText: '>_ Console' }).click();
+  const panel = dock.locator('.omni-panel');
+  await panel.locator('.omni-tab', { hasText: 'AI' }).click();
+  const input = panel.locator('textarea.aichat-input');
+
+  await input.fill('fire rated wall guidance');
+  await panel.locator('button.aichat-send').click();
+  const plan = panel.locator('.ai-plan').last();
+  await expect(plan).toBeVisible();
+  await expect(plan).toContainText('RatedWall');
+
+  const sources = plan.locator('.ai-plan-sources');
+  await expect(sources).toBeVisible();
+  await expect(sources.locator('.ai-plan-source-id').first()).toHaveText('STD-WALL-01');
+  await sources.locator('summary').click();
+  await expect(sources).toContainText('Local guidance citations');
+  await expect(sources).toContainText('fixtures/standards/');
+  await expect(sources).toContainText('200 mm');
+  expect(await hasObject(page, 'RatedWall')).toBe(false);
+});

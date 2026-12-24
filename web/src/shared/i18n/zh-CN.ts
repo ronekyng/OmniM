@@ -38,6 +38,8 @@ export const zhCN = {
   'ai.plan.issue.malformed_command': '生成的命令格式无效。',
   'ai.plan.issue.validation_failed': '命令未通过建模校验。',
   'ai.plan.issue.generic': '校验失败。',
+  'ai.plan.sources': '引用来源（{count}）',
+  'ai.plan.sources_note': '本地工程指南引用，非强制标准正文。',
   'console.ai_assistant': 'AI 助手',
   'console.ask_amir_something': '向 AMIR 提问…',
   'console.bottom_panel': '底部面板',

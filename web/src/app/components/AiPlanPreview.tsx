@@ -66,6 +66,25 @@ export function AiPlanPreview({ plan, state, error, applying, onApply, onDiscard
         <div className="ai-plan-warning" role="note">{t('ai.plan.multi_step_warning')}</div>
       )}
 
+      {plan.sources.length > 0 && (
+        <details className="ai-plan-sources">
+          <summary>{t('ai.plan.sources', { count: plan.sources.length })}</summary>
+          <p className="ai-plan-sources-note">{t('ai.plan.sources_note')}</p>
+          <ul>
+            {plan.sources.map((source, i) => (
+              <li key={`${source.id}-${i}`} className="ai-plan-source">
+                <div className="ai-plan-source-head">
+                  <code className="ai-plan-source-id">{source.id}</code>
+                  <span className="ai-plan-source-title">{source.title}</span>
+                </div>
+                <p className="ai-plan-source-snippet">{source.snippet}</p>
+                <code className="ai-plan-source-path">{source.source}</code>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <ol className="ai-plan-steps">
         {plan.steps.map((step) => {
           const stepPercent = Math.round(step.confidence * 100);

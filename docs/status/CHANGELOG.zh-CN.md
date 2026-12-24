@@ -22,6 +22,13 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-24] — Q7 冻结决定与 P9-S4 本地规范检索引用（批次 9）
+
+- **Q7 决策落地**：阶段 8 剩余项（8-1 至 8-5）冻结至批次 9 收口评审，仅保留安全/数据丢失/回归修复例外；评审后按业务价值选切片解冻，优先评估 8-5；同步 `ROADMAP §5/§7.2/§7.3/§10` 与 `NEXT_STAGE_PLAN D1/D2`。
+- **本地规范检索（P9-S4）**：新增 `fixtures/standards/omnim-engineering-guidance.md`（项目自编非规范指南，不含外部标准正文）与 `crates/amir/src/rag.rs`：进程内确定性 BM25 风格词法检索（ASCII + 中文关键词，top 3、最低分 2.0），不联网/不调用嵌入服务；命中条款按 `[ID] 标题` 注入 prompt 上下文，`AMIR_RAG=0|false|off` 可关闭。
+- **引用呈现与隐私边界**：`AmirPlan.sources[]` 输出 `{id, title, source, snippet}`；`AiPlanPreview` 新增可展开“引用来源”区块并标注非强制标准正文；文本按不可信内容转义渲染；不新增遥测/日志；有 `AMIR_RAG` 环境开关说明（BUILDING/API/AMIR_SPEC §4.3 同步）。
+- **测试**：`crates/amir/src/rag.rs` 单测（英文/中文关键词、无关查询空结果、排序确定、prompt 上下文）、`crates/amir` RAG 开关单测、`crates/server/tests/amir_plan.rs` 服务端引用断言、e2e `aiPlan.spec.ts` RAG 引用与不自动应用 + `axe.spec.ts` 浅/深主题审计。
+
 ## [2026-12-24] — P9-S1..S3 AI 计划预览、校验与人在回路（批次 9）
 
 - **多步计划与预览（P9-S1）**：AMIR 解析 `{"steps":[...]}` 多步 LLM 响应，每步携带摘要、解释、置信度、风险与命令；`/api/amir/translate` 与 `/api/amir/chat` 返回 `plan`（`steps/confidence/risk/can_apply/requires_confirmation/warnings`）；mock 供应商改为最长键匹配并优先当前用户输入，新增多步/低置信度/缺失目标夹具；新增 Rust 单测与 `crates/server/tests/amir_plan.rs`。

@@ -3,7 +3,7 @@ title: "AMIR Specification (AI Intermediate Representation)"
 status: design
 last_updated: 2026-12-24
 applies_to: "crates/amir, crates/server, web/, proto/"
-evidence: "P9-S0..S3 delivered: crates/amir plan/risk/confidence, crates/server preview validation, web AiPlanPreview/aiPlan; tests in crates/server/tests/amir_plan.rs, web/src/__tests__/aiPlan.test.ts, web/e2e/aiPlan.spec.ts"
+evidence: "P9-S0..S4 delivered: crates/amir plan/risk/confidence and local RAG, crates/server preview validation, web AiPlanPreview/aiPlan; tests in crates/amir/src/rag.rs, crates/server/tests/amir_plan.rs, web/src/__tests__/aiPlan.test.ts, web/e2e/aiPlan.spec.ts"
 ---
 # AMIR Specification (AI Intermediate Representation)
 

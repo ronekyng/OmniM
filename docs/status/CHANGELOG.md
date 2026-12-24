@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-24] — Q7 freeze decision and P9-S4 local guidance retrieval citations (batch 9)
+
+- **Q7 decision recorded**: stage-8 remainder (8-1 to 8-5) stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first. Synced `ROADMAP §5/§7.2/§7.3/§10` and `NEXT_STAGE_PLAN D1/D2`.
+- **Local guidance retrieval (P9-S4)**: added `fixtures/standards/omnim-engineering-guidance.md` (project-authored non-normative guidance, no external standard text) and `crates/amir/src/rag.rs`: deterministic in-process BM25-style lexical search (ASCII + Chinese keyword tokens, top 3, minimum score 2.0), no network or embedding service; matched clauses are injected into the prompt context as `[ID] title`; `AMIR_RAG=0|false|off` disables it.
+- **Citations and privacy boundary**: `AmirPlan.sources[]` returns `{id, title, source, snippet}`; `AiPlanPreview` adds an expandable Sources section labelled as non-normative local guidance; text is rendered escaped as untrusted content; no new telemetry or logs; `AMIR_RAG` documented in BUILDING/API/AMIR_SPEC §4.3.
+- **Tests**: `crates/amir/src/rag.rs` unit tests (English/CJK keywords, unrelated empty results, deterministic order, prompt context), AMIR RAG toggle test, `crates/server/tests/amir_plan.rs` server citation assertions, e2e `aiPlan.spec.ts` RAG citation/no auto-apply and `axe.spec.ts` light/dark audits.
+
 ## [2026-12-24] — P9-S1..S3 AI plan preview, validation and human-in-the-loop (batch 9)
 
 - **Multi-step plan and preview (P9-S1)**: AMIR parses `{"steps":[...]}` multi-step LLM responses; each step carries summary, explanation, confidence, risk and commands; `/api/amir/translate` and `/api/amir/chat` return `plan` (`steps/confidence/risk/can_apply/requires_confirmation/warnings`); the mock provider now matches longest keys first and prefers the latest user input, with multi-step/low-confidence/missing-target fixtures; new Rust unit tests and `crates/server/tests/amir_plan.rs`.

@@ -424,6 +424,18 @@ pub struct AmirPlanStep {
     pub issues: Vec<AmirPlanIssue>,
 }
 
+/// A matched clause from the bundled local engineering guidance corpus.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AmirSource {
+    /// Stable clause ID, e.g. `STD-WALL-01`.
+    pub id: String,
+    pub title: String,
+    /// Corpus path plus clause anchor.
+    pub source: String,
+    /// Short excerpt for user-facing citation.
+    pub snippet: String,
+}
+
 /// Previewable AMIR execution plan returned by translate/chat.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AmirPlan {
@@ -438,6 +450,9 @@ pub struct AmirPlan {
     pub requires_confirmation: bool,
     /// Non-blocking orchestration / conflict warnings.
     pub warnings: Vec<String>,
+    /// Matched local engineering guidance citations (P9-S4).
+    #[serde(default)]
+    pub sources: Vec<AmirSource>,
 }
 
 impl AmirPlan {
@@ -450,6 +465,7 @@ impl AmirPlan {
             can_apply: false,
             requires_confirmation: false,
             warnings: Vec::new(),
+            sources: Vec::new(),
         }
     }
 }

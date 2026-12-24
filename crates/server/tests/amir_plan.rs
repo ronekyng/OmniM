@@ -88,6 +88,29 @@ async fn amir_plan_preview_validates_without_executing() {
         .unwrap()
         .contains("not found"));
 
+    // RAG preview: citations come from the bundled local guidance corpus.
+    let resp = client
+        .post(api_url(port, "/api/amir/chat"))
+        .json(&serde_json::json!({
+            "session_id": null,
+            "text": "fire rated wall guidance",
+            "selected_ids": null
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let rag: serde_json::Value = resp.json().await.unwrap();
+    let sources = rag["plan"]["sources"].as_array().unwrap();
+    assert!(!sources.is_empty());
+    assert_eq!(sources[0]["id"], "STD-WALL-01");
+    assert!(sources[0]["source"]
+        .as_str()
+        .unwrap()
+        .starts_with("fixtures/standards/"));
+    assert!(sources[0]["snippet"].as_str().unwrap().contains("200 mm"));
+    assert_eq!(rag["plan"]["can_apply"], true);
+
     // Translate keeps legacy fields plus the same plan contract.
     let resp = client
         .post(api_url(port, "/api/amir/translate"))

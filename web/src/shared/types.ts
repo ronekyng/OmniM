@@ -353,6 +353,13 @@ export type AmirPlanStep = {
   issues: AmirPlanIssue[];
 };
 
+export type AmirSource = {
+  id: string;
+  title: string;
+  source: string;
+  snippet: string;
+};
+
 export type AmirPlan = {
   steps: AmirPlanStep[];
   confidence: number;
@@ -360,6 +367,7 @@ export type AmirPlan = {
   can_apply: boolean;
   requires_confirmation: boolean;
   warnings: string[];
+  sources: AmirSource[];
 };
 
 export type AmirTranslateRequest = {
