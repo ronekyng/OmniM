@@ -130,14 +130,14 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 | 8-2 Civil: terrain fitting, earthwork, alignment/profile | 🔀 | Kernel ✅ | TIN fitting + elevation query + grid earthwork + full-alignment bridges/tunnels delivered (Phase 8-2); persistent alignment/profile objects and contours not started |
 | 8-3 Plant: branch piping, P&ID | 🔀 | Pipe routing ✅ | Branches (tee + branch pipe) delivered (Phase 8-3); fitting feature templates, element series and P&ID uncovered |
 | 8-4 Mechanical: BOM, quantities, kinematic joints | 🔀 | Assembly container ✅ | BOM/quantities and motion joints delivered (§9); quantities are bbox-based estimates only — precise takeoff/mass properties not started |
-| 8-5 Frontend: domain panels, filters, domain-aware drag-to-place | 🔀 | **7b G2** | Domain panels open from the ribbon switches and read the domain endpoints (mechanical = joints, building = doors/windows schedule, Phase 8-5 slice); filters and domain-aware drag-to-place remain incomplete and stay under the 7b G2 freeze |
+| 8-5 Frontend: domain panels, filters, domain-aware drag-to-place | 🔀 | **7b G2** | Domain panels open from the ribbon switches and read the domain endpoints (mechanical = joints, building = doors/windows schedule, Phase 8-5 slice); after the batch-9 closure review (2026-12-24) the "filters + domain-aware drag" slice is selectively unfrozen, while the rest of 8-5 and 8-1 to 8-4 stay frozen |
 
 ### 5.3 Dependency on 7b
 
 [ADR-0008](../architecture/DECISIONS.md) states explicitly that "the shell rewrite must precede panel polish"; [ADR-0009](../architecture/DECISIONS.md)'s panel registry exists precisely as the extension point for domain panels. Therefore:
 
 - **8-5 does not start before 7b G2.**
-  - Phase-8 satisfies G2; decision (2026-12-24): 8-5 stays frozen until the batch-9 closure review, then evaluate by business value (§7.3, §10 Q7).
+  - Phase-8 satisfies G2; after the batch-9 closure review (2026-12-24) the 8-5 "filters + domain-aware drag" slice is selectively unfrozen while the rest stays frozen.
 - 8-5 must use `PanelRegistration`, semantic tokens, `t(key)` and the unified command registry; otherwise it is booked as new debt.
 - 8-1 to 8-4 are backend/geometry work; whether they may run alongside 7b is covered in §7.2.
 
@@ -148,7 +148,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
-**Next-stage preparation:** mainline A (batch 9 AI compilation) is selected; see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md). P9-S0..S6 baseline delivered, batch-9 closure review pending; the stage-8 remainder stays frozen until that review.
+**Next-stage preparation:** mainline A (batch 9 AI compilation) baseline delivered and passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); the 8-5 "filters + domain-aware drag" slice is selectively unfrozen while the rest of stage 8 stays frozen.
 
 ## 7. Dependencies, Parallelism, and Freeze Rules
 
@@ -157,23 +157,23 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - Kernel (1–6) → 9, 11, 8-1…8-4.
 - 7b (shell, design system, command registry, i18n) → 8-5 domain frontend.
 - 7b → the collaboration UI of 10.
-- 8-5 may not precede 7b G2 (satisfied by phase-8; remains frozen until the scope decision); the other domain backend items have no code dependency on 7b.
+- 8-5 may not precede 7b G2 (satisfied by phase-8; the filters + domain-aware drag slice is unfrozen, the rest remains frozen); the other domain backend items have no code dependency on 7b.
 
 ### 7.2 Parallelism Rules
 
 1. **One writing stream per file domain at a time.** `web/src/` belongs to 7b; `crates/` belongs to the backend stream.
 2. Cross-stream changes land the contract first, then the code.
 3. New UI must use the panel registry, semantic tokens, `t(key)` and the unified command registry; bypassing them is booked as new debt.
-4. 7b closed with phase-8; the stage-8 remainder stays frozen under §7.3 until the batch-9 closure review (Q7 decided), then slices are evaluated.
+4. 7b closed with phase-8; batch 9 passed its closure review, the 8-5 "filters + domain-aware drag" slice is selectively unfrozen, and the rest of stage 8 stays frozen under §7.3.
 
 ### 7.3 Current Freeze & Exceptions
 
-> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **decision (2026-12-24): 8-1 to 8-5 stay frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; after that review, unfreeze slices by business value, evaluating 8-5 first.**
+> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **updated 2026-12-24: the batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); the 8-5 "domain panel filters + domain-aware drag" slice is selectively unfrozen as the next workstream, while 8-1 to 8-4 and the rest of 8-5 stay frozen, with only security/data-loss/regression fixes excepted for later business-value evaluation.**
 
 | Frozen | Exception |
 |---|---|
 | New features in 8-1 to 8-4 | Regression fixes for already-delivered capabilities |
-| 8-5 domain frontend | — |
+| Remaining 8-5 domain frontend (only filters/domain-aware drag unfrozen) | — |
 | New object types, new REST routes | Security or data-loss fixes |
 
 **Closed regression fixes (not 8-1 feature work):**
@@ -220,7 +220,7 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Q4 | Is 7b's engineering exit confirmed as G1+G2, with G3 at release? | Product | 7b / G2 |
 | Q5 | Do storey view, section, measure and 8-5 domain panels get requirement IDs? | Product / frontend | G1 / G2 |
 | Q6 | Should hard-coded English UI strings be scanned too? | Frontend | G2 |
-| Q7 | Decided (2026-12-24): 8-1 to 8-5 stay frozen until the batch-9 closure review; then unfreeze slices by business value, evaluating 8-5 first | Tech lead / Product | 7b / 8 |
+| Q7 | Decided (2026-12-24): batch-9 closure review complete; selectively unfreeze the 8-5 "filters + domain-aware drag" slice; 8-1 to 8-4 and the rest of 8-5 stay frozen for later business-value evaluation | Tech lead / Product | 7b / 8 |
 
 ## 11. Maintenance Rules
 
