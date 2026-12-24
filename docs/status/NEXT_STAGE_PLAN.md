@@ -1,21 +1,21 @@
 ---
 title: "OmniM Next-Stage Kickoff Plan (Proposal)"
-status: design
+status: current
 last_updated: 2026-12-24
 applies_to: "repo"
-evidence: "phase-8 release baseline (main b0bfb5f / tag phase-8); gaps from ROADMAP and RELEASE_READINESS; not selected or started"
+evidence: "phase-8 release baseline; mainline A selected, P9-S0..S3 delivered, P9-S4 contract first; Q7 decision recorded"
 ---
 # OmniM Next-Stage Kickoff Plan (Proposal)
 
-> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0 contract lands first ([AMIR_SPEC](../specification/AMIR_SPEC.md) §3.6), followed by P9-S1..S3. Q7 (stage-8 remainder) stays frozen; D2–D5 remain open.
+> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0..S3 are delivered and P9-S4 starts with its contract ([AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3). **Q7 is decided: the stage-8 remainder stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first.** D3–D5 remain open.
 
-> **Status: proposal, not started.** This document collects phase-8 carry-over items, candidate mainlines and pre-start decisions for product/tech-lead selection. It does not claim any new capability is delivered or scheduled.
+> **Status: active.** This document tracks phase-8 carry-over items, the selected mainline and remaining decisions; capability delivery state is tracked in [ROADMAP](ROADMAP.md) and [CHANGELOG](CHANGELOG.md).
 
 ## 1. Purpose and Baseline
 
 - **Release baseline:** `main b0bfb5f` / annotated tag `phase-8` (2026-12-24).
 - **Gate state:** G1 25/25, G2 37/37, G3 34/34 requirements complete; phase-8 release artifacts (release notes, support runbook, ACR/VPAT draft) delivered, with external ACR/VPAT sign-off pending.
-- **Freeze state:** remaining stage-8 items (8-1 to 8-5) stay frozen under [ROADMAP §7.3](ROADMAP.md) pending an explicit decision (Q7).
+- **Freeze state:** stage-8 remainder (8-1 to 8-5) stays frozen under the Q7 decision until the batch-9 closure review, then slices are chosen by business value (evaluating 8-5 first); only security/data-loss/regression fixes are excepted.
 - **Goal:** pick the next mainline and complete docs-first preparation without regressing passed gates.
 
 ## 2. Carry-over Items
@@ -24,15 +24,15 @@ evidence: "phase-8 release baseline (main b0bfb5f / tag phase-8); gaps from ROAD
 |---|---|---|---|
 | KI-2026-01 | External ACR/VPAT review and sign-off incomplete (draft delivered) | Formal conformance statement | Release follow-up (Product / Legal / Accessibility) |
 | KI-2026-02 | 5000-object static is 22 fps (≥20 contract floor, below 30 target) | Large-scene performance | Optional performance slice (instancing/render batching) |
-| KI-2026-03 | Remaining stage-8 domain scope: 8-1 full IFC/MEP/precise quantities, 8-2 persistent alignment/profile and contours, 8-3 fitting templates/P&ID, 8-4 precise takeoff/mass properties, 8-5 filters and domain-aware drag | Domain capability coverage | Candidate mainline B; decide Q7 unfreeze scope first |
+| KI-2026-03 | Remaining stage-8 domain scope: 8-1 full IFC/MEP/precise quantities, 8-2 persistent alignment/profile and contours, 8-3 fitting templates/P&ID, 8-4 precise takeoff/mass properties, 8-5 filters and domain-aware drag | Domain capability coverage | Frozen until the batch-9 closure review; then pick slices by business value, evaluating 8-5 first |
 | KI-2026-04 | Perf baseline captured on CI software rendering; hardware GPU re-test covers frame rate only | Budget headroom varies by machine | Release follow-up (B9 reference-machine re-test) |
 
 ## 3. Candidate Workstreams
 
 | Option | Scope | Current base and gaps | Prerequisite | Recommendation |
 |---|---|---|---|---|
-| A: Batch 9 AI compilation closure | Multi-step planning, validation-feedback loop, confidence and human-in-the-loop preview, RAG standards retrieval | AMIR engine, providers, natural-language→command, multi-turn chat, reverse description and `/api/amir/*` endpoints exist; multi-step planning, human-in-the-loop and RAG described in [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.4/§3.5/§4.3 are not closed yet | Contract update; decision on AI panel scope | **Suggested candidate mainline**, pending product/tech-lead confirmation |
-| B: Stage-8 domain closure | Remaining 8-1 to 8-5 items (see §2 KI-2026-03) | Catalog/datum/openings/assembly/routing/branches/BOM/kinematic joints/domain-panel slice delivered; gaps concentrate in kernel/geometry precision, persistent objects and full P&ID | Explicit unfreeze of 8-1 to 8-5 (Q7) | Large, backend/geometry-heavy; choose if product prioritises domain depth |
+| A: Batch 9 AI compilation closure | Multi-step planning, validation-feedback loop, confidence and human-in-the-loop preview, RAG standards retrieval | AMIR engine, providers, natural-language→command, multi-turn chat, reverse description and `/api/amir/*` endpoints exist; P9-S0..S3 delivered, RAG contract in [AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3 | Contract update; decision on AI panel scope | **Selected mainline A** |
+| B: Stage-8 domain closure | Remaining 8-1 to 8-5 items (see §2 KI-2026-03) | Catalog/datum/openings/assembly/routing/branches/BOM/kinematic joints/domain-panel slice delivered; gaps concentrate in kernel/geometry precision, persistent objects and full P&ID | Frozen until the batch-9 closure review (Q7 decided) | Evaluate by business value after batch 9, 8-5 first |
 | C: Other workstreams | Batch 10 collaboration, batch 11 format interoperability, batch 12 analysis and ecosystem | Subset or not started ([ROADMAP §6](ROADMAP.md)) | Separate architecture decisions and scope split | Not recommended as the near-term mainline |
 
 Whichever mainline is chosen, release follow-ups (KI-2026-01/04) should be tracked separately and not consume feature capacity silently.
@@ -43,15 +43,15 @@ Complete these documentation and decision steps before opening feature branches:
 
 | Step | Content | Output |
 |---|---|---|
-| 1 | Confirm next mainline (option A / B / C) and owner | Decision record; update [ROADMAP](ROADMAP.md) |
-| 2 | Clarify Q7 unfreeze scope (if choosing B or 8-5) | Update ROADMAP §7.3 freeze table |
+| 1 | Confirm next mainline (option A / B / C) and owner | ✅ Done: mainline A (batch 9) |
+| 2 | Clarify Q7 unfreeze scope (if choosing B or 8-5) | ✅ Done: frozen until the batch-9 closure review, then evaluate 8-5 first |
 | 3 | Contract review for the chosen mainline: update AMIR_SPEC for A; DOMAINS/IFC_EXTENSION etc. for B | `docs/*` branch merged into `develop` |
 | 4 | Define acceptance scenarios and requirement traceability (whether new requirement IDs are needed: §7 D5) | Acceptance checklist and test plan |
 | 5 | Split initial slices and order by dependency | Task list and branch names |
 
 ## 5. Candidate Initial Slices (Proposed, Not Committed)
 
-Mainline A is selected; P9-S0..S3 are delivered (2026-12-24), P9-S4 is not started. The initial candidate slices are kept as a record:
+Mainline A is selected; P9-S0..S3 are delivered (2026-12-24); P9-S4 RAG contract first ([AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3), implementation follows. The initial candidate slices are kept as a record:
 
 | Candidate slice | Content | Acceptance evidence |
 |---|---|---|
@@ -75,8 +75,8 @@ If mainline B is chosen, open one slice per distinct gap in 8-1 to 8-5 and desig
 
 | # | Question | Owner | Impact |
 |---|---|---|---|
-| D1 | Next-stage mainline: A (AI compilation), B (stage-8 remainder) or C? | Product / Tech lead | All subsequent scheduling |
-| D2 | Q7: do 8-1 to 8-4 and 8-5 unfreeze, and how much scope? | Tech lead / Product | Stage-8 carry-over |
+| D1 | Next-stage mainline: A (AI compilation), B (stage-8 remainder) or C? | Product / Tech lead | ✅ Decided (2026-12-24): mainline A (batch 9) |
+| D2 | Q7: do 8-1 to 8-4 and 8-5 unfreeze, and how much scope? | Tech lead / Product | ✅ Decided (2026-12-24): frozen until the batch-9 closure review, then evaluate 8-5 first |
 | D3 | Owner and timing for external ACR/VPAT review and sign-off? | Product / Legal | KI-2026-01 |
 | D4 | Which slice owns the B9 reference-machine baseline and the 5000-object 30 fps target? | Frontend / Performance | KI-2026-02/04 |
 | D5 | Does the next stage need new requirement IDs in the register and gate board? | Product | Traceability and acceptance |

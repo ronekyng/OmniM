@@ -172,6 +172,7 @@ Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/tran
 | `can_apply` | `true` only when every step has at least one command and no issues |
 | `requires_confirmation` | `true` whenever the plan has steps; the UI must require explicit confirmation before applying |
 | `warnings` | Non-blocking orchestration/conflict warnings |
+| `sources[]` | Matched local guidance citations: `{id, title, source, snippet}`; empty when nothing matches (§4.3) |
 
 **Risk classification:**
 
@@ -183,7 +184,7 @@ Alongside the compatibility fields `commands`/`summary`/`reply`, `/api/amir/tran
 
 **Client obligations:**
 
-1. After receiving a response, render only the plan preview (steps, commands, confidence, risk, issues, warnings); **never auto-call `/api/omcom`**.
+1. After receiving a response, render only the plan preview (steps, commands, confidence, risk, issues, warnings, cited sources); **never auto-call `/api/omcom`**.
 2. Disable Apply and show issues when `can_apply=false`; when `requires_confirmation=true` the user must explicitly click Apply.
 3. Apply step commands in order and collect warnings; stop on the first failed command, show the error and refresh model state for commands that already succeeded.
 4. Show visible warnings with accessible text for low confidence (`confidence < 0.8`), high risk or multi-step plans (colour must not be the only signal).
@@ -221,11 +222,14 @@ AMIR Output (OmniCommand envelopes, JSON):
 
 ### 4.3 RAG Enhancement
 
-For engineering standards and specification queries, AMIR supports Retrieval-Augmented Generation:
+For engineering standards and specification queries, AMIR uses a **local, opt-out lexical retrieval baseline** (P9-S4):
 
-- Embed engineering specifications and standards documents
-- When users query about standards, retrieve relevant clauses as prompt context
-- Ensure AI-generated modeling instructions comply with engineering standards
+- **Local corpus**: bundled project-authored guidance at `fixtures/standards/omnim-engineering-guidance.md`, split into chunks by `## [ID] Title` with keyword lines; it is non-normative example guidance and does not reproduce or replace copyrighted standard text. Deployers may replace the corpus and rebuild the index.
+- **Retrieval**: deterministic in-process BM25-style lexical search (ASCII words + CJK character/keyword tokens), top 3 with a minimum relevance threshold; no external embedding service, network access or vector database.
+- **Injection and citations**: matched clauses are injected into the LLM prompt context by ID/title/source/text; the response's `plan.sources[] = [{id, title, source, snippet}]` contains only matched clauses for UI attribution.
+- **Privacy boundary**: retrieval and corpus reads stay local in the server process; no new telemetry or logs record queries/clauses. With a cloud LLM provider, matched clauses are sent to that provider as part of the prompt context (same as project context). Set `AMIR_RAG=0|false|off` to disable retrieval completely.
+- **UI obligations**: the plan preview lists cited sources (ID, title, path, snippet), renders all text escaped as untrusted content (no `dangerouslySetInnerHTML`), and labels them as local guidance rather than normative code text.
+- **Non-goals**: no vector embeddings, reranking, external standard crawling or compliance certification in this baseline; retrieved hits do not weaken Omcom Validator checks.
 
 ## 5. Reverse Parsing (Model → Commands)
 

@@ -110,7 +110,7 @@ Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgeme
 
 ## 5. Main Line B: Domain Extensions (8) 🔄
 
-> The phase-8 tag includes the delivered stage-8 slices; items under "Not Delivered" below stay 🔀 and are not promoted to ✅ by the release tag. Whether the remainder enters the next stage is §6 and §10 Q7.
+> The phase-8 tag includes the delivered stage-8 slices; items under "Not Delivered" below stay 🔀 and are not promoted to ✅ by the release tag. Decision (2026-12-24): the remainder stays frozen until the batch-9 closure review (§7.3, §10 Q7).
 
 ### 5.1 Delivered Slices
 
@@ -137,7 +137,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 [ADR-0008](../architecture/DECISIONS.md) states explicitly that "the shell rewrite must precede panel polish"; [ADR-0009](../architecture/DECISIONS.md)'s panel registry exists precisely as the extension point for domain panels. Therefore:
 
 - **8-5 does not start before 7b G2.**
-  - Phase-8 satisfies G2; 8-5 remains frozen until the next-stage scope decision (§10 Q7 and D2 in [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md)).
+  - Phase-8 satisfies G2; decision (2026-12-24): 8-5 stays frozen until the batch-9 closure review, then evaluate by business value (§7.3, §10 Q7).
 - 8-5 must use `PanelRegistration`, semantic tokens, `t(key)` and the unified command registry; otherwise it is booked as new debt.
 - 8-1 to 8-4 are backend/geometry work; whether they may run alongside 7b is covered in §7.2.
 
@@ -148,7 +148,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
-**Next-stage preparation:** mainline A (batch 9 AI compilation) is selected; see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md) (carry-over items, candidate mainlines, initial slices and decision list). The P9-S0 contract is in [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.6; Q7 stays frozen.
+**Next-stage preparation:** mainline A (batch 9 AI compilation) is selected; see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md). P9-S0..S3 are delivered; the P9-S4 RAG contract is in [AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3. The stage-8 remainder stays frozen until the batch-9 closure review.
 
 ## 7. Dependencies, Parallelism, and Freeze Rules
 
@@ -164,11 +164,11 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 1. **One writing stream per file domain at a time.** `web/src/` belongs to 7b; `crates/` belongs to the backend stream.
 2. Cross-stream changes land the contract first, then the code.
 3. New UI must use the panel registry, semantic tokens, `t(key)` and the unified command registry; bypassing them is booked as new debt.
-4. 7b closed with phase-8; the stage-8 remainder stays frozen under §7.3, with the unfreeze scope covered by §10 Q7 and D2 in [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md).
+4. 7b closed with phase-8; the stage-8 remainder stays frozen under §7.3 until the batch-9 closure review (Q7 decided), then slices are evaluated.
 
 ### 7.3 Current Freeze & Exceptions
 
-> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; new features in 8-1 to 8-4 and the 8-5 domain frontend remain frozen under this table until the next-stage scope decision.
+> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **decision (2026-12-24): 8-1 to 8-5 stay frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; after that review, unfreeze slices by business value, evaluating 8-5 first.**
 
 | Frozen | Exception |
 |---|---|
@@ -220,7 +220,7 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Q4 | Is 7b's engineering exit confirmed as G1+G2, with G3 at release? | Product | 7b / G2 |
 | Q5 | Do storey view, section, measure and 8-5 domain panels get requirement IDs? | Product / frontend | G1 / G2 |
 | Q6 | Should hard-coded English UI strings be scanned too? | Frontend | G2 |
-| Q7 | May 8-1 to 8-4 backend work proceed independently during the freeze? | Tech lead | 7b / 8 |
+| Q7 | Decided (2026-12-24): 8-1 to 8-5 stay frozen until the batch-9 closure review; then unfreeze slices by business value, evaluating 8-5 first | Tech lead / Product | 7b / 8 |
 
 ## 11. Maintenance Rules
 
