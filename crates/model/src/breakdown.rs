@@ -18,7 +18,11 @@ pub struct BreakdownNode {
 }
 
 impl BreakdownNode {
-    pub fn new(level: c::BreakdownLevel, name: impl Into<String>, convention: c::BreakdownConvention) -> Self {
+    pub fn new(
+        level: c::BreakdownLevel,
+        name: impl Into<String>,
+        convention: c::BreakdownConvention,
+    ) -> Self {
         Self {
             id: Uuid::new_v4().to_string(),
             level: level as i32,
@@ -132,7 +136,10 @@ impl BreakdownStore {
                 .push(id.clone());
         }
         self.by_level.entry(level).or_default().push(id.clone());
-        self.by_convention.entry(convention).or_default().push(id.clone());
+        self.by_convention
+            .entry(convention)
+            .or_default()
+            .push(id.clone());
         self.nodes.insert(id.clone(), node);
         id
     }
@@ -165,6 +172,24 @@ impl BreakdownStore {
         self.nodes.values().collect()
     }
 
+    /// Detach every reference to `object_id` from nodes, returning the
+    /// (node id, object id) pairs removed so undo can re-attach them.
+    pub fn detach_object(&mut self, object_id: &str) -> Vec<(String, String)> {
+        let mut detached = Vec::new();
+        let affected: Vec<String> = self
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.related_object_ids.iter().any(|o| o == object_id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in affected {
+            let node = self.nodes.get_mut(&id).unwrap();
+            node.related_object_ids.retain(|o| o != object_id);
+            detached.push((id, object_id.to_string()));
+        }
+        detached
+    }
+
     pub fn find_by_level(&self, level: c::BreakdownLevel) -> Vec<&BreakdownNode> {
         self.by_level
             .get(&(level as i32))
@@ -188,8 +213,14 @@ impl BreakdownStore {
 
     pub fn ancestors_of(&self, id: &str) -> Vec<&BreakdownNode> {
         let mut result = Vec::new();
+        let mut visited = std::collections::HashSet::new();
         let mut current = id;
         while let Some(node) = self.nodes.get(current) {
+            // Cycle guard (audit 2026-10-30): a parent loop in hand-edited or
+            // imported data must not spin forever.
+            if !visited.insert(current.to_string()) {
+                break;
+            }
             if let Some(ref pid) = node.parent_id {
                 if let Some(parent) = self.nodes.get(pid) {
                     result.push(parent);
@@ -207,7 +238,12 @@ impl BreakdownStore {
     pub fn descendants_of(&self, id: &str) -> Vec<&BreakdownNode> {
         let mut result = Vec::new();
         let mut stack = vec![id];
+        // Cycle guard: only visit each node once (audit 2026-10-30).
+        let mut visited = std::collections::HashSet::new();
         while let Some(current) = stack.pop() {
+            if !visited.insert(current.to_string()) {
+                continue;
+            }
             if let Some(children) = self.by_parent.get(current) {
                 for child_id in children {
                     if let Some(child) = self.nodes.get(child_id) {
@@ -243,7 +279,11 @@ mod tests {
     #[test]
     fn test_insert_and_get() {
         let mut store = BreakdownStore::new();
-        let node = BreakdownNode::new(c::BreakdownLevel::Project, "MyProject", c::BreakdownConvention::Building);
+        let node = BreakdownNode::new(
+            c::BreakdownLevel::Project,
+            "MyProject",
+            c::BreakdownConvention::Building,
+        );
         let id = store.insert(node);
         assert!(store.get(&id).is_some());
         assert_eq!(store.len(), 1);
@@ -252,12 +292,20 @@ mod tests {
     #[test]
     fn test_parent_child() {
         let mut store = BreakdownStore::new();
-        let proj = BreakdownNode::new(c::BreakdownLevel::Project, "P1", c::BreakdownConvention::Building);
+        let proj = BreakdownNode::new(
+            c::BreakdownLevel::Project,
+            "P1",
+            c::BreakdownConvention::Building,
+        );
         let proj_id = proj.id.clone();
         store.insert(proj);
 
-        let bldg = BreakdownNode::new(c::BreakdownLevel::Building, "B1", c::BreakdownConvention::Building)
-            .with_parent(proj_id.clone());
+        let bldg = BreakdownNode::new(
+            c::BreakdownLevel::Building,
+            "B1",
+            c::BreakdownConvention::Building,
+        )
+        .with_parent(proj_id.clone());
         let bldg_id = bldg.id.clone();
         store.insert(bldg);
 
@@ -269,17 +317,29 @@ mod tests {
     #[test]
     fn test_ancestors() {
         let mut store = BreakdownStore::new();
-        let prog = BreakdownNode::new(c::BreakdownLevel::Program, "Program1", c::BreakdownConvention::Plant);
+        let prog = BreakdownNode::new(
+            c::BreakdownLevel::Program,
+            "Program1",
+            c::BreakdownConvention::Plant,
+        );
         let prog_id = prog.id.clone();
         store.insert(prog);
 
-        let proj = BreakdownNode::new(c::BreakdownLevel::Project, "Project1", c::BreakdownConvention::Plant)
-            .with_parent(prog_id.clone());
+        let proj = BreakdownNode::new(
+            c::BreakdownLevel::Project,
+            "Project1",
+            c::BreakdownConvention::Plant,
+        )
+        .with_parent(prog_id.clone());
         let proj_id = proj.id.clone();
         store.insert(proj);
 
-        let unit = BreakdownNode::new(c::BreakdownLevel::Unit, "Unit1", c::BreakdownConvention::Plant)
-            .with_parent(proj_id.clone());
+        let unit = BreakdownNode::new(
+            c::BreakdownLevel::Unit,
+            "Unit1",
+            c::BreakdownConvention::Plant,
+        )
+        .with_parent(proj_id.clone());
         let unit_id = unit.id.clone();
         store.insert(unit);
 
@@ -292,15 +352,27 @@ mod tests {
     #[test]
     fn test_descendants() {
         let mut store = BreakdownStore::new();
-        let proj = BreakdownNode::new(c::BreakdownLevel::Project, "P1", c::BreakdownConvention::Civil);
+        let proj = BreakdownNode::new(
+            c::BreakdownLevel::Project,
+            "P1",
+            c::BreakdownConvention::Civil,
+        );
         let proj_id = proj.id.clone();
         store.insert(proj);
 
-        let b1 = BreakdownNode::new(c::BreakdownLevel::Building, "B1", c::BreakdownConvention::Civil)
-            .with_parent(proj_id.clone());
+        let b1 = BreakdownNode::new(
+            c::BreakdownLevel::Building,
+            "B1",
+            c::BreakdownConvention::Civil,
+        )
+        .with_parent(proj_id.clone());
         store.insert(b1);
-        let b2 = BreakdownNode::new(c::BreakdownLevel::Building, "B2", c::BreakdownConvention::Civil)
-            .with_parent(proj_id.clone());
+        let b2 = BreakdownNode::new(
+            c::BreakdownLevel::Building,
+            "B2",
+            c::BreakdownConvention::Civil,
+        )
+        .with_parent(proj_id.clone());
         store.insert(b2);
 
         let descendants = store.descendants_of(&proj_id);
@@ -310,8 +382,16 @@ mod tests {
     #[test]
     fn test_roots() {
         let mut store = BreakdownStore::new();
-        store.insert(BreakdownNode::new(c::BreakdownLevel::Program, "P1", c::BreakdownConvention::Building));
-        store.insert(BreakdownNode::new(c::BreakdownLevel::Program, "P2", c::BreakdownConvention::Building));
+        store.insert(BreakdownNode::new(
+            c::BreakdownLevel::Program,
+            "P1",
+            c::BreakdownConvention::Building,
+        ));
+        store.insert(BreakdownNode::new(
+            c::BreakdownLevel::Program,
+            "P2",
+            c::BreakdownConvention::Building,
+        ));
 
         let roots = store.roots();
         assert_eq!(roots.len(), 2);
@@ -320,7 +400,11 @@ mod tests {
     #[test]
     fn test_link_objects() {
         let mut store = BreakdownStore::new();
-        let id = store.insert(BreakdownNode::new(c::BreakdownLevel::Building, "B1", c::BreakdownConvention::Building));
+        let id = store.insert(BreakdownNode::new(
+            c::BreakdownLevel::Building,
+            "B1",
+            c::BreakdownConvention::Building,
+        ));
         let node = store.get_mut(&id).unwrap();
         node.link_object("obj-1");
         node.link_object("obj-2");
@@ -333,8 +417,16 @@ mod tests {
     #[test]
     fn test_convention_filter() {
         let mut store = BreakdownStore::new();
-        store.insert(BreakdownNode::new(c::BreakdownLevel::Building, "B1", c::BreakdownConvention::Building));
-        store.insert(BreakdownNode::new(c::BreakdownLevel::Building, "B2", c::BreakdownConvention::Plant));
+        store.insert(BreakdownNode::new(
+            c::BreakdownLevel::Building,
+            "B1",
+            c::BreakdownConvention::Building,
+        ));
+        store.insert(BreakdownNode::new(
+            c::BreakdownLevel::Building,
+            "B2",
+            c::BreakdownConvention::Plant,
+        ));
 
         let building_nodes = store.find_by_convention(c::BreakdownConvention::Building);
         assert_eq!(building_nodes.len(), 1);
@@ -345,7 +437,11 @@ mod tests {
     #[test]
     fn test_remove() {
         let mut store = BreakdownStore::new();
-        let id = store.insert(BreakdownNode::new(c::BreakdownLevel::Project, "P1", c::BreakdownConvention::Building));
+        let id = store.insert(BreakdownNode::new(
+            c::BreakdownLevel::Project,
+            "P1",
+            c::BreakdownConvention::Building,
+        ));
         store.remove(&id);
         assert!(store.get(&id).is_none());
         assert!(store.is_empty());

@@ -1,0 +1,133 @@
+/* DESIGN_SYSTEM §9 (UI-DS-10): reusable component state primitives.
+ * Every component in the minimum inventory declares the eight states
+ * (default / hover / active / selected / disabled / focus / loading / error)
+ * against the semantic state tokens of DESIGN_SYSTEM §4. Shell surfaces keep
+ * their feature styles; this layer is the shared contract for new work. */
+
+.ui-button, .ui-icon-button, .ui-split-button, .ui-select, .ui-combobox,
+.ui-number-field, .ui-text-field, .ui-checkbox, .ui-radio, .ui-switch,
+.ui-slider, .ui-tabs, .ui-tree, .ui-table, .ui-panel, .ui-tooltip,
+.ui-popover, .ui-context-menu, .ui-dialog, .ui-confirm-dialog, .ui-toast,
+.ui-skeleton, .ui-empty-state, .ui-progress, .ui-banner, .ui-status-bar,
+.ui-badge {
+  color: var(--state-text-default);
+  background: var(--state-surface-default);
+  border: 1px solid var(--state-border-default);
+  border-radius: var(--radius-md);
+}
+
+.ui-button, .ui-icon-button, .ui-split-button, .ui-select, .ui-combobox,
+.ui-number-field, .ui-text-field, .ui-checkbox, .ui-radio, .ui-switch,
+.ui-slider, .ui-tabs, .ui-tree, .ui-table, .ui-panel, .ui-tooltip,
+.ui-popover, .ui-context-menu, .ui-dialog, .ui-confirm-dialog, .ui-toast,
+.ui-banner, .ui-status-bar, .ui-badge {
+  padding: var(--space-1) var(--space-2);
+}
+
+.ui-button:hover, .ui-icon-button:hover, .ui-split-button:hover,
+.ui-select:hover, .ui-combobox:hover, .ui-number-field:hover,
+.ui-text-field:hover, .ui-checkbox:hover, .ui-radio:hover, .ui-switch:hover,
+.ui-slider:hover, .ui-tabs:hover, .ui-tree:hover, .ui-table:hover,
+.ui-panel:hover, .ui-tooltip:hover, .ui-popover:hover,
+.ui-context-menu:hover, .ui-dialog:hover, .ui-confirm-dialog:hover,
+.ui-toast:hover, .ui-banner:hover, .ui-status-bar:hover, .ui-badge:hover {
+  background: var(--state-surface-hover);
+  border-color: var(--state-border-hover);
+  color: var(--state-text-hover);
+}
+
+.ui-button:active, .ui-icon-button:active, .ui-split-button:active,
+.ui-select:active, .ui-combobox:active, .ui-number-field:active,
+.ui-text-field:active, .ui-checkbox:active, .ui-radio:active,
+.ui-switch:active, .ui-slider:active, .ui-tabs:active, .ui-tree:active,
+.ui-table:active, .ui-panel:active, .ui-tooltip:active, .ui-popover:active,
+.ui-context-menu:active, .ui-dialog:active, .ui-confirm-dialog:active,
+.ui-toast:active, .ui-banner:active, .ui-status-bar:active, .ui-badge:active {
+  background: var(--state-surface-active);
+  border-color: var(--state-border-active);
+  color: var(--state-accent-active);
+}
+
+.ui-button[aria-pressed='true'], .ui-icon-button[aria-pressed='true'],
+.ui-split-button[aria-pressed='true'], .ui-select[aria-selected='true'],
+.ui-combobox[aria-selected='true'], .ui-tabs [aria-selected='true'],
+.ui-tree [aria-selected='true'], .ui-table [aria-selected='true'],
+.ui-checkbox[aria-checked='true'], .ui-radio[aria-checked='true'],
+.ui-switch[aria-checked='true'], .ui-panel.selected {
+  background: var(--state-surface-selected);
+  border-color: var(--state-border-selected);
+  color: var(--state-text-selected);
+}
+
+.ui-button:disabled, .ui-icon-button:disabled, .ui-split-button:disabled,
+.ui-select:disabled, .ui-combobox:disabled, .ui-number-field:disabled,
+.ui-text-field:disabled, .ui-checkbox:disabled, .ui-radio:disabled,
+.ui-switch:disabled, .ui-slider:disabled, .ui-tabs:disabled,
+.ui-tree[aria-disabled='true'], .ui-table[aria-disabled='true'],
+.ui-panel[aria-disabled='true'], .ui-button[aria-disabled='true'],
+.ui-icon-button[aria-disabled='true'], .ui-split-button[aria-disabled='true'],
+.ui-badge[aria-disabled='true'] {
+  background: var(--state-surface-disabled);
+  border-color: var(--state-border-disabled);
+  color: var(--state-text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-button:focus-visible, .ui-icon-button:focus-visible,
+.ui-split-button:focus-visible, .ui-select:focus-visible,
+.ui-combobox:focus-visible, .ui-number-field:focus-visible,
+.ui-text-field:focus-visible, .ui-checkbox:focus-visible,
+.ui-radio:focus-visible, .ui-switch:focus-visible, .ui-slider:focus-visible,
+.ui-tabs:focus-visible, .ui-tree:focus-visible, .ui-table:focus-visible,
+.ui-panel:focus-visible, .ui-tooltip:focus-visible, .ui-popover:focus-visible,
+.ui-context-menu:focus-visible, .ui-dialog:focus-visible,
+.ui-confirm-dialog:focus-visible, .ui-toast:focus-visible,
+.ui-banner:focus-visible, .ui-status-bar:focus-visible, .ui-badge:focus-visible {
+  outline: 2px solid var(--state-border-focus);
+  outline-offset: 2px;
+}
+
+.ui-button[aria-busy='true'], .ui-icon-button[aria-busy='true'],
+.ui-split-button[aria-busy='true'], .ui-select[aria-busy='true'],
+.ui-combobox[aria-busy='true'], .ui-number-field[aria-busy='true'],
+.ui-text-field[aria-busy='true'], .ui-panel[aria-busy='true'],
+.ui-table[aria-busy='true'], .ui-dialog[aria-busy='true'],
+.ui-confirm-dialog[aria-busy='true'], .ui-toast[aria-busy='true'],
+.ui-banner[aria-busy='true'] {
+  cursor: progress;
+  background: var(--state-surface-focus);
+  color: var(--state-text-focus);
+}
+
+.ui-button[aria-invalid='true'], .ui-select[aria-invalid='true'],
+.ui-combobox[aria-invalid='true'], .ui-number-field[aria-invalid='true'],
+.ui-text-field[aria-invalid='true'], .ui-checkbox[aria-invalid='true'],
+.ui-radio[aria-invalid='true'], .ui-switch[aria-invalid='true'],
+.ui-slider[aria-invalid='true'], .ui-panel[aria-invalid='true'],
+.ui-dialog[aria-invalid='true'], .ui-banner[aria-invalid='true'] {
+  border-color: var(--state-danger-default);
+  background: var(--danger-surface);
+  color: var(--state-danger-default);
+}
+
+.ui-icon-button { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+.ui-checkbox, .ui-radio, .ui-switch, .ui-slider { accent-color: var(--state-accent-default); }
+.ui-slider:hover, .ui-switch:hover { accent-color: var(--state-accent-hover); }
+.ui-slider:active, .ui-switch:active { accent-color: var(--state-accent-active); }
+.ui-slider:disabled, .ui-switch:disabled { accent-color: var(--state-accent-disabled); }
+.ui-skeleton {
+  min-height: 16px;
+  background: var(--state-surface-hover);
+  color: transparent;
+}
+.ui-skeleton[aria-busy='true'] { background: var(--state-surface-focus); }
+.ui-empty-state { padding: var(--space-4); text-align: center; color: var(--state-text-disabled); }
+.ui-progress { height: 4px; background: var(--state-surface-disabled); overflow: hidden; }
+.ui-progress[aria-valuenow] { background: var(--state-accent-default); }
+.ui-progress[aria-busy='true'] { background: var(--state-accent-hover); }
+.ui-badge { border-radius: var(--radius-sm); font-size: var(--fs-xs); }
+.ui-badge[aria-invalid='true'] { border-color: var(--state-danger-default); color: var(--state-danger-default); }
+.ui-tooltip, .ui-popover, .ui-context-menu { box-shadow: var(--shadow-md); }
+.ui-dialog, .ui-confirm-dialog { box-shadow: var(--shadow-lg); }
+.ui-banner[role='alert'] { border-color: var(--state-danger-default); }
+.ui-status-bar { font-size: var(--fs-xs); }

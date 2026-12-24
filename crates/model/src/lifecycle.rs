@@ -64,6 +64,27 @@ impl LifecycleStore {
         self.records.values().collect()
     }
 
+    /// Detach every reference to `object_id` from records, returning the
+    /// (record id, object id) pairs removed so undo can re-attach them.
+    pub fn detach_object(&mut self, object_id: &str) -> Vec<(String, String)> {
+        let mut detached = Vec::new();
+        let affected: Vec<String> = self
+            .records
+            .iter()
+            .filter(|(_, r)| r.related_object_ids.iter().any(|o| o == object_id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in affected {
+            let record = self.records.get_mut(&id).unwrap();
+            record.related_object_ids.retain(|o| o != object_id);
+            if let Some(list) = self.by_object.get_mut(object_id) {
+                list.retain(|i| i != &id);
+            }
+            detached.push((id, object_id.to_string()));
+        }
+        detached
+    }
+
     pub fn find_by_phase(&self, phase: c::LifecyclePhase) -> Vec<&c::ProjectLifecycleRecord> {
         self.by_phase
             .get(&(phase as i32))
@@ -91,7 +112,11 @@ impl LifecycleStore {
 mod tests {
     use super::*;
 
-    fn make_record(phase: c::LifecyclePhase, name: &str, obj_ids: Vec<&str>) -> c::ProjectLifecycleRecord {
+    fn make_record(
+        phase: c::LifecyclePhase,
+        name: &str,
+        obj_ids: Vec<&str>,
+    ) -> c::ProjectLifecycleRecord {
         c::ProjectLifecycleRecord {
             id: name.to_string(),
             phase: phase as i32,
@@ -116,8 +141,16 @@ mod tests {
     #[test]
     fn test_lifecycle_store() {
         let mut store = LifecycleStore::new();
-        store.insert(make_record(c::LifecyclePhase::Planning, "r1", vec!["obj-1"]));
-        store.insert(make_record(c::LifecyclePhase::Design, "r2", vec!["obj-1", "obj-2"]));
+        store.insert(make_record(
+            c::LifecyclePhase::Planning,
+            "r1",
+            vec!["obj-1"],
+        ));
+        store.insert(make_record(
+            c::LifecyclePhase::Design,
+            "r2",
+            vec!["obj-1", "obj-2"],
+        ));
 
         assert_eq!(store.len(), 2);
         let planning = store.find_by_phase(c::LifecyclePhase::Planning);
@@ -129,8 +162,16 @@ mod tests {
     #[test]
     fn test_remove_record() {
         let mut store = LifecycleStore::new();
-        store.insert(make_record(c::LifecyclePhase::Construction, "cr1", vec!["site-1"]));
-        store.insert(make_record(c::LifecyclePhase::Construction, "cr2", vec!["site-1"]));
+        store.insert(make_record(
+            c::LifecyclePhase::Construction,
+            "cr1",
+            vec!["site-1"],
+        ));
+        store.insert(make_record(
+            c::LifecyclePhase::Construction,
+            "cr2",
+            vec!["site-1"],
+        ));
 
         assert_eq!(store.len(), 2);
         store.remove("cr1");
@@ -166,7 +207,11 @@ mod tests {
     fn test_remove_updates_indexes() {
         let mut store = LifecycleStore::new();
         store.insert(make_record(c::LifecyclePhase::Design, "d1", vec!["obj-a"]));
-        store.insert(make_record(c::LifecyclePhase::Design, "d2", vec!["obj-a", "obj-b"]));
+        store.insert(make_record(
+            c::LifecyclePhase::Design,
+            "d2",
+            vec!["obj-a", "obj-b"],
+        ));
 
         store.remove("d1");
         assert_eq!(store.find_by_phase(c::LifecyclePhase::Design).len(), 1);

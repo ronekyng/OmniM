@@ -18,14 +18,31 @@ export function canComplete(mode: PickMode, count: number): boolean {
   return count >= 2;
 }
 
+import { t } from '../../../../shared/i18n';
+
 export function pickingHint(objectType: ObjectType, points: Point3D[], mode?: PickMode): string {
   const pm = mode ?? defaultPickModeForType(objectType);
   const count = points.length;
-  if (points.length > 0 && points.length >= requiredClicks(pm)) {
+  const min = requiredClicks(pm);
+  if (count >= min) {
     // Polygon: closing the loop is the last click; polyline can keep going.
-    return pm.mode === 'polygon'
-      ? '单击封闭轮廓完成，双击/回车完成'
-      : '继续选点，双击/回车完成';
+    switch (pm.mode) {
+      case 'polygon':
+        return t('create.pick.state.poly_close', { count, min });
+      case 'polyline':
+        return t('create.pick.state.poly_done', { count, min });
+      case 'segment':
+        return t('create.pick.state.seg_done');
+      case 'place':
+        return t('create.pick.state.place');
+    }
+  }
+  if (count > 0) {
+    switch (pm.mode) {
+      case 'polyline': return t('create.pick.state.polyline', { count, min });
+      case 'polygon': return t('create.pick.state.polygon', { count, min });
+      case 'segment': return t('create.pick.state.segment', { count, min });
+    }
   }
   const steps = PICK_TEXT[pm.mode] ?? [];
   const label = steps[count] ?? steps[steps.length - 1];

@@ -1,3 +1,10 @@
+---
+title: "OmniM — 架构决策记录(Architecture Decision Records)"
+status: current
+last_updated: 2026-11-02
+applies_to: "crates/, web/"
+evidence: "audited against crates/server/src/lib.rs 2026-10-27"
+---
 # OmniM — 架构决策记录(Architecture Decision Records)
 
  OmniM 的架构决策记录(ADR)索引。
@@ -33,8 +40,14 @@
 | [ADR-0002](#adr-0002-二维草图约束采用-slvs-库) | 二维草图约束采用 slvs 库 | Accepted |
 | [ADR-0003](#adr-0003-brep-建模采用-truck-内核) | BRep 建模采用 truck 内核 | Accepted |
 | [ADR-0004](#adr-0004-json-文件持久化单-project-rwlock) | JSON 文件持久化(单 Project,RwLock)及其已知局限 | Accepted |
-| [ADR-0005](#adr-0005-手写-ifc-解析器而非-ifc-crate) | 手写 IFC 解析器,而非 ifc crate | Accepted |
-| [ADR-0006](#adr-0006-所有变更路径统一走-executorvalidator) | 所有变更路径统一走 Executor/Validator | Accepted |
+| [ADR-0005](#adr-0005-手写-ifc-解析器而非-ifc-crate) | 手写 IFC 解析器,而非 ifc crate | Accepted（含一条实现说明） |
+| [ADR-0006](#adr-0006-所有变更路径统一走-executorvalidator) | 所有变更路径统一走 Executor/Validator | Accepted — Implemented (2026-10-28) |
+| [ADR-0007](#adr-0007-双主题令牌分层) | 双主题令牌分层（原始 → 语义 → 组件） | 已实现（2026-11-02） |
+| [ADR-0008](#adr-0008-停靠式外壳优先于浮动面板) | 停靠式外壳优先于浮动面板 | Accepted（设计） |
+| [ADR-0009](#adr-0009-可扩展的面板注册表) | 可扩展的面板注册表（标签元数据） | Accepted（设计） |
+| [ADR-0010](#adr-0010-基于键的-i18n-与-icu) | 基于键的 i18n 与 ICU 格式化 | Accepted（设计） |
+| [ADR-0011](#adr-0011-单一命令注册表) | 单一命令注册表作为快捷键与菜单真值 | Accepted（设计） |
+| [ADR-0012](#adr-0012-界面契约的文档即代码) | 界面契约的文档即代码 | Accepted（设计） |
 
 ---
 
@@ -120,15 +133,16 @@ OmniM 不重写 CSG 或 NURBS 数学。
 
 **决策**
 把**整个 `Project`** 持久化为单个 `.omnim` JSON 文件。启动时从 `OMNIM_PROJECT`(默认仓库根目录的
-`project.omnim`)读取。每次被接受的变更后,服务器再次整体落盘(`save_path` 调 `Project::save`);
+`project.omnim`)读取。保存**默认开启**（2026-10-28）：除非 `OMNIM_EPHEMERAL=1`，否则
+`save_path = Some(project_file)`。**每次接受的变更都会自动保存**，经 `mutation::persist`；
+`Project::save` 为原子写（`{path}.tmp` → rename），`POST /api/project/save` 可显式落盘。
 没有增量日志、没有 WAL、没有快照轮转。`Arc<RwLock<Project>>` 守护状态
-(见 `server/src/lib.rs`, `model/src/project.rs`)。使用默认占位文件时 `save_path` 为 `None`,
-即运行中的服务器可以不自动保存。
+(见 `server/src/lib.rs`, `model/src/project.rs`)。见 [WRITE_PATHS.zh-CN.md](WRITE_PATHS.zh-CN.md)。
 
 **后果**
 - (+) 极易检查、diff、拷贝,甚至手工编辑;零基础设施。
 - (+) 即使版本不匹配,状态也可读取(serde 默认值填补空缺)。
-- (−) 每次变更整体重写文件是 O(项目大小);写盘中途崩溃可能留下截断文件 ——
+- (−) 每次保存整体重写文件是 O(项目大小);原子 tmp+rename 防止截断,但大项目保存仍可能阻塞请求 ——
   目前尚未使用原子重命名的落盘模式。
 - (−) 没有多进程安全:两个服务器共享同一文件会互相破坏。
 - (−) 没有真正的历史。撤销/重做只存在于 `Executor` 的内存状态。
@@ -148,7 +162,8 @@ OmniM 必须读入并产出 IFC/STEP 文件(IFC 2x3 / IFC 4 子集)。生态里�
 **决策**
 在 `omnim-ifc` 中**手工编写**解析器与序列化器(不依赖任何 IFC crate)。解析器映射我们选定的
 IFC 2x3/4 记录与几何子集,在 `lib.rs`/`geometry.rs` 中显式控制。不支持的实体被**跳过**,
-而不是整体失败。导入内容被转换成 `OmniCommand`,不会绕过变更管线(见 ADR-0006)。
+而不是整体失败。ADR 的原意是让导入内容被转换成 `OmniCommand`,
+从而不绕过变更管线(见 ADR-0006);**当前实现并未这样做**(见下方实现说明)。
 
 **后果**
 - (+) 零外部 IFC 依赖;对产生/消费哪个子集有精确控制。
@@ -158,11 +173,19 @@ IFC 2x3/4 记录与几何子集,在 `lib.rs`/`geometry.rs` 中显式控制。不
   如 `simple.ifc`, `test_building.ifc`, `part.ifc`)。
 - 若 schema 覆盖需求超出可手工维护的范围,应重新审视此决策。
 
+> **实现说明(2026-10-27)。** `POST /api/import/ifc` **不会**把文件转换成 `OmniCommand`。
+> `import_ifc`(`crates/server/src/lib.rs`)解析 IFC 文本后,把得到的对象、材料、生命周期记录
+> **更新（2026-10-28）：** 导入仍解析 IFC 文本并直接插入对象/材料/生命周期记录（`mode=replace` 整体覆盖），
+> 但现在会记录 `Command::ReplaceProject { before, after }`：导入是**单步可撤销事务**，且会落盘。
+> 它仍是批量例外，而不是逐实体命令流。见 [WRITE_PATHS.zh-CN.md](WRITE_PATHS.zh-CN.md)。
+> 该偏差记录于 [CODE_DEVIATIONS.zh-CN.md §6](../status/CODE_DEVIATIONS.zh-CN.md#6-写入路径持久化与几何路径偏差--known2026-10-27),
+> 端点矩阵见 [WRITE_PATHS.zh-CN.md](WRITE_PATHS.zh-CN.md)。
+
 ---
 
 ### ADR-0006. 所有变更路径统一走 Executor/Validator
 
-**状态:** Accepted
+**状态:** Accepted — Implemented（2026-10-28）
 
 **背景**
 变更的来源有多个:REST 处理器、web UI 中的 Omcom 控制台、以及 AI 意图引擎(AMIR 生成的
@@ -182,3 +205,116 @@ IFC 2x3/4 记录与几何子集,在 `lib.rs`/`geometry.rs` 中显式控制。不
 - (+) 以后添加业务规则或审计钩子只需要改一处。
 - (−) 每次变更多一次命令构造 + 校验的开销 —— 在单 Project 内存模型的尺度上可接受。
 - (−) 服务器处理器代码更啰嗦(要构造命令结构体);为正确性接受的取舍。
+
+**偏差(2026-10-27)——状态是目标,不是现状。**
+
+对 `crates/server/src/lib.rs` 的静态扫描([DOC_AUDIT_2026-10-27](../status/DOC_AUDIT_2026-10-27.zh-CN.md)附录 A)发现:
+
+- **55** 个 handler 持有 `project.write()`;
+- 其中只有 **13** 个出现 executor;
+- 约 **42** 个直接修改 `Project`,不产生撤销条目;
+- 只有 **5** 个调用 `Project::save(...)` —— 且没有任何 executor 路径的 handler 保存。默认
+  `project.omnim` 路径下 `save_path` 为 `None`,因此默认启动完全不落盘。
+
+代表性的直接写端点:`update_object`、`transform_object`、`set_parent`、`connect`、`create_material` /
+`assign_material`、`update_sketch` / `solve_sketch`、`update_sketch_entity`、`import_ifc`、
+`instantiate_from_catalog`,以及全部系列编辑 handler。完整矩阵见 [WRITE_PATHS.zh-CN.md](WRITE_PATHS.zh-CN.md);
+偏差记录于 [CODE_DEVIATIONS.zh-CN.md §6](../status/CODE_DEVIATIONS.zh-CN.md#6-写入路径持久化与几何路径偏差--known2026-10-27)。
+恢复该不变量是路线图事项,本条 ADR 目前不能把它当作既成事实。
+
+**实现（2026-10-28）——偏差已关闭。**
+
+Wave 1 已恢复该不变量。所有变更 REST handler 现在构造 `OmniCommand` 并调用
+`mutation::apply`（少数自持锁的 handler 直接委托 `Executor::execute` / `record_*`）。
+`mutation::persist` 在每次成功变更后原子落盘。`scripts/check_write_paths.py` 报告
+**0** 个白名单外的 `project.write()`，并已接入 CI。
+
+仍有两处已记录例外，但都不在管线之外写 `Project`：
+`import_ifc` 记录单条 `Command::ReplaceProject { before, after }`（整项目事务）；
+`POST /api/catalog/import` 修改的是会话级全局 `LIBRARY`（`.omnimlib` 批量导入），不是 `Project`。
+当前矩阵见 [WRITE_PATHS.zh-CN.md](WRITE_PATHS.zh-CN.md)。
+
+
+### ADR-0007. 双主题令牌分层
+
+**状态**：Accepted（2026-11-02 实现：令牌收敛到 `globals.css`，组件字面量颜色为 0）。
+
+**背景**：`styles.css` 有 712 处硬编码颜色，令牌块在 `globals.css` 中重复。产品需要深色与浅色主题，但不能有两套视觉语言。
+
+**决策**：三层令牌（原始 → 语义 → 组件）。主题是 `<html>` 上 `[data-theme]` 对语义层的重定义。组件只能消费语义或组件令牌。3D 场景从同一主题派生的 `ViewerPalette` 取值。
+
+**后果**：一次性迁移约 4,000 行 CSS；扫描（`check_ui_contracts.py --tokens`）阻止字面量回流；高对比成为第三套语义映射，而不是第三套设计。
+
+**替代方案**：CSS-in-JS 主题（引入大依赖）；只做深色（否决：投影与打印需要浅色）。
+
+### ADR-0008. 停靠式外壳优先于浮动面板
+
+**状态**：Accepted（设计）——尚未实现。
+
+**背景**：属性面板默认是居中浮层（`appStore.ts:89`），选中对象就遮住视口。布局是组件局部状态，刷新即丢失。
+
+**决策**：七个固定区域，停靠与视口是兄弟关系，可调宽、可折叠。浮动模式保留为逃生通道。布局按用户存入 `localStorage`，绝不写入项目文件。
+
+**后果**：壳体重写必须先于面板美化；`layoutStore` 取代临时状态。
+
+**替代方案**：美化浮动面板（解决不了遮挡）；可拆浏览器窗口（超出范围）。
+
+### ADR-0009. 可扩展的面板注册表
+
+**状态**：Accepted（设计）——部分实现。
+
+**背景**：`PanelRegistry` 已能按位置与顺序注册面板，但没有标签、图标、默认宽度或持久化钩子。
+
+**决策**：为 `PanelRegistration` 增加 `icon`、`tabGroup`、`defaultWidth`、`minWidth`、`collapsible`、`keepMounted`，并保持既有注册向后兼容。
+
+**后果**：面板作者只声明一次意图；外壳负责标签、分隔条与恢复逻辑。
+
+**替代方案**：在外壳中硬编码面板（否决：阻挡领域面板）；插件 API（为时过早）。
+
+### ADR-0010. 基于键的 i18n 与 ICU
+
+**状态**：Accepted（设计）——尚未实现。
+
+**背景**：31 个文件中有 858 段内联中文；没有语言切换，也没有回退。
+
+**决策**：把所有用户可见字符串外置到按语言划分的词典，通过 `t(key)` 访问。复数、数字、日期与单位使用 ICU MessageFormat。默认 `zh-CN`，回退 `en-US`。
+
+**后果**：大规模机械迁移；扫描阻止新增字面量；伪本地化成为发布检查；对象名前缀按契约保持 ASCII。
+
+**替代方案**：运行时翻译（不可靠）；第三方 i18n 库（可以，但词典契约比库更重要）。
+
+### ADR-0011. 单一命令注册表
+
+**状态**：Accepted（设计）——尚未实现。
+
+**背景**：快捷键在 `App.tsx` 用 `switch` 处理，控制台、草图编辑器、对象树与 AI 面板各自实现按键处理。菜单、功能区、上下文菜单重复实现可用性判断。
+
+**决策**：一个注册表定义命令（`id`、`labelKey`、`group`、`shortcut`、`enabled`、`run`）。菜单、功能区、命令面板、上下文菜单都从它渲染。KEYBOARD_MAP 镜像它并在 CI 校验。
+
+**后果**：文档无法静默漂移；加载时即可发现冲突；草图编辑器必须迁移到同一注册表。
+
+**替代方案**：组件各自监听（当前状态，易漂移）；第三方热键库（仍然需要命令模型）。
+
+### ADR-0012. 界面契约的文档即代码
+
+**状态**：Accepted（设计）——部分实现。
+
+**背景**：此前的文档描述过不存在的功能（见 2026-10-27 审计），并引用过已删除的文件。
+
+**决策**：每条界面需求都有 ID、契约锚点、验证物、门禁与状态。`check_docs.py` 强制结构与双语对齐；`check_ui_contracts.py` 强制 ID 与债务规则；`gen_keymap.py --check` 强制快捷键表一致。
+
+**后果**：CI 成为文档真值的仲裁者；新增需求有固定成本；债务计数可见且必须下降。
+
+**替代方案**：仅靠评审纪律的散文文档（已经失败过一次）。
+
+### ADR-0013. 3D 鼠标明确不支持（v1）
+
+**状态**：Accepted。
+
+**背景**：3Dconnexion 等 3D 鼠标需要专用导航适配器与设备测试矩阵；本版本没有设备可测，也不应在试错中让用户发现缺口（COMPATIBILITY §5）。
+
+**决策**：本版本明确不支持 3D 鼠标。关于对话框始终声明该策略；若浏览器已授予 WebHID/WebUSB 且能识别 3Dconnexion 厂商标识（`0x256f`），额外显示"检测到设备但不支持"的说明。视口导航保持鼠标/触控板/键盘三通道。
+
+**后果**：无静默失败；未来接入需新增导航适配器、设备矩阵与失焦/多设备仲裁测试。
+
+**替代方案**：等待浏览器原生 3D 输入 API（尚不存在且无法测试）。

@@ -1,21 +1,33 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../../shared/api';
+import { notify } from '../../shared/toast';
+import { nextAutoName } from '../../shared/naming';
 import type { ComponentDef, ParamDef, Series } from '../../shared/types';
 import { IcoClose } from './Icons';
+import { IcoStar } from './Icons';
 import { useAppStore } from '../store/appStore';
+import { useI18n } from '../../shared/i18n';
 import { useCatalog, ensureCatalogLoaded, isFavorite, toggleFavorite } from '../../shared/catalog';
 import { ComponentParamPanel } from './create/ComponentParamPanel';
 import { MaterialBrowser } from './create/MaterialBrowser';
+import { SkeletonLines } from './Loading';
+import { useDelayedLoading } from '../../shared/useDelayedLoading';
 
 type ParamValues = Record<string, number>;
 
-export function AvailableComponentsPanel() {
+export function AvailableComponentsPanel({ embedded = false }: { embedded?: boolean } = {}) {
   const setCatalogPanelOpen = useAppStore((s) => s.setCatalogPanelOpen);
   const panelMode = useAppStore((s) => s.panelMode);
+  const markDirty = useAppStore((s) => s.markDirty);
+  const refresh = useAppStore((s) => s.refresh);
+  const reloadScene = useAppStore((s) => s.reloadScene);
 
-  const [seriesList, setSeriesList] = useState<Series[]>([]);
+    const { t } = useI18n();
+const [seriesList, setSeriesList] = useState<Series[]>([]);
   const { status, catalog, error: catalogError } = useCatalog();
   const [loading, setLoading] = useState(true);
+  const [catalogReload, setCatalogReload] = useState(0);
+  const showSkeleton = useDelayedLoading(loading);
   const [error, setError] = useState('');
   const [selectedSeries, setSelectedSeries] = useState<string>('');
   const [searchText, setSearchText] = useState('');
@@ -28,23 +40,30 @@ export function AvailableComponentsPanel() {
   const [favVersion, setFavVersion] = useState(0);
   const [showMaterials, setShowMaterials] = useState(false);
 
+  const [objectNames, setObjectNames] = useState<string[]>([]);
   useEffect(() => {
-    ensureCatalogLoaded()
+    api.listObjects()
+      .then((list) => setObjectNames(list.map((o) => o.name)))
+      .catch(() => { /* names only power auto-naming; keep last list */ });
+    ensureCatalogLoaded(catalogReload > 0)
       .then(() => setLoading(false))
       .catch(() => setLoading(false));
     api.listSeries()
       .then((list) => setSeriesList(list))
-      .catch(() => {});
-  }, []);
+      .catch((err: unknown) =>
+        notify.error(`${t('catalog.avail.series.load_failed')}: ${err instanceof Error ? err.message : String(err)}`),
+      );
+  }, [catalogReload]);
 
-  const DOMAIN_LABELS: Record<string, string> = {
-    structural: '建筑结构',
-    building: '建筑',
-    civil: '土木',
-    plant: '工厂',
-    mechanical: '机械',
-    piping: '管道',
+  const DOMAIN_KEYS: Record<string, string> = {
+    structural: 'shell.domain.structural',
+    building: 'shell.domain.building',
+    civil: 'shell.domain.civil',
+    plant: 'shell.domain.plant',
+    mechanical: 'shell.domain.mechanical',
+    piping: 'shell.domain.piping',
   };
+  const domainLabel = (d: string): string => (DOMAIN_KEYS[d] ? t(DOMAIN_KEYS[d] as never) : d);
 
   const domains = [...new Set(catalog.map((c) => c.domain))].sort();
 
@@ -89,7 +108,7 @@ export function AvailableComponentsPanel() {
     comp.params.forEach((p) => { params[p.name] = p.default_value; });
     e.dataTransfer.setData('application/x-omnim-catalog', JSON.stringify({
       component_def_id: comp.id,
-      instance_name: comp.name + '-' + Date.now(),
+      instance_name: nextAutoName(comp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), objectNames),
       params,
     }));
     e.dataTransfer.effectAllowed = 'copy';
@@ -101,33 +120,40 @@ export function AvailableComponentsPanel() {
     try {
       await api.instantiateFromCatalog({
         component_def_id: selectedComp.id,
-        instance_name: selectedComp.name + '-' + Date.now(),
+        instance_name: nextAutoName(selectedComp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), objectNames),
         params: paramValues,
         skip_series_gate: !selectedSeries,
       });
+      markDirty();
+      refresh();
+      reloadScene();
       setCatalogPanelOpen(false);
     } catch (e) {
-      alert('实例化失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('catalog.avail.instantiate_failed')}: ${e instanceof Error ? e.message : String(e)}`);
     }
     setInstantiating(false);
   };
 
-  const modeClass = panelMode === 'floating' ? 'avail-comp--floating' : 'avail-comp--docked';
+  const modeClass = embedded
+    ? 'avail-comp--embedded'
+    : panelMode === 'floating' ? 'avail-comp--floating' : 'avail-comp--docked';
   const loadError = error || catalogError || '';
 
   return (
     <div className={`avail-comp-panel ${modeClass}`}>
       <div className="avail-comp-header">
-        <h2>可用构件</h2>
+        <h2>{t('shell.panel.domain.available')}</h2>
         <div className="avail-comp-header-actions">
           <button
             className={showMaterials ? 'active' : ''}
             onClick={() => setShowMaterials((v) => !v)}
-            title="材料库"
+            title={t('lib.mat.title')}
           >
-            材料库
+            {t('lib.mat.title')}
           </button>
-          <button onClick={() => setCatalogPanelOpen(false)}><IcoClose /></button>
+          {!embedded && (
+            <button onClick={() => setCatalogPanelOpen(false)}><IcoClose /></button>
+          )}
         </div>
       </div>
 
@@ -137,8 +163,17 @@ export function AvailableComponentsPanel() {
         />
       ) : (
         <>
-          {loading && <div className="avail-comp-loading">加载中...</div>}
-          {loadError && <div className="avail-comp-error">{loadError}</div>}
+          {loading && showSkeleton && (
+            <div aria-busy="true" aria-label={t('create.catalog.loading_catalog')}>
+              <SkeletonLines count={6} />
+            </div>
+          )}
+          {loadError && (
+            <div className="avail-comp-error" role="alert">
+              <span>{loadError}</span>
+              <button type="button" onClick={() => setCatalogReload((n) => n + 1)}>{t('create.catalog.retry')}</button>
+            </div>
+          )}
 
           {!loading && !loadError && (
             <div className="avail-comp-body">
@@ -151,7 +186,7 @@ export function AvailableComponentsPanel() {
                         checked={favoritesOnly}
                         onChange={(e) => { setFavoritesOnly(e.target.checked); setFavVersion((v) => v + 1); }}
                       />
-                      只看收藏
+                      {t('catalog.avail.favorites_only')}
                     </label>
                   </div>
                   <select
@@ -159,9 +194,9 @@ export function AvailableComponentsPanel() {
                     value={domainFilter}
                     onChange={(e) => { setDomainFilter(e.target.value); setMaterialFilter(''); }}
                   >
-                    <option value="">所有领域</option>
+                    <option value="">{t('catalog.avail.all_domains')}</option>
                     {domains.map((d) => (
-                      <option key={d} value={d}>{DOMAIN_LABELS[d] || d}</option>
+                      <option key={d} value={d}>{domainLabel(d)}</option>
                     ))}
                   </select>
 
@@ -170,7 +205,7 @@ export function AvailableComponentsPanel() {
                     value={selectedSeries}
                     onChange={(e) => setSelectedSeries(e.target.value)}
                   >
-                    <option value="">所有系列</option>
+                    <option value="">{t('catalog.avail.all_series')}</option>
                     {seriesList.map((s) => (
                       <option key={s.id} value={s.id}>{s.name} ({s.domain})</option>
                     ))}
@@ -179,7 +214,7 @@ export function AvailableComponentsPanel() {
                   <input
                     className="avail-comp-search"
                     type="text"
-                    placeholder="搜索构件名称、类别、标签..."
+                    placeholder={t('series.ph.component_search')}
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                   />
@@ -190,7 +225,7 @@ export function AvailableComponentsPanel() {
                       value={materialFilter}
                       onChange={(e) => setMaterialFilter(e.target.value)}
                     >
-                      <option value="">所有材质</option>
+                      <option value="">{t('catalog.avail.all_materials')}</option>
                       {[...allMaterials].map((m) => (
                         <option key={m} value={m}>{m}</option>
                       ))}
@@ -200,7 +235,7 @@ export function AvailableComponentsPanel() {
 
                 <div className="avail-comp-list">
                   {filtered.length === 0 && (
-                    <div className="avail-comp-empty">无匹配构件</div>
+                    <div className="avail-comp-empty">{t('catalog.avail.none')}</div>
                   )}
                   {filtered.map((c) => {
                     const fav = isFavorite(c.id);
@@ -217,15 +252,15 @@ export function AvailableComponentsPanel() {
                           <button
                             className={`avail-comp-fav ${fav ? 'active' : ''}`}
                             onClick={(e) => { e.stopPropagation(); toggleFavorite(c.id); setFavVersion((v) => v + 1); }}
-                            title={fav ? '取消收藏' : '收藏'}
+                            title={fav ? t('lib.mat.fav_remove') : t('lib.mat.fav_add')}
                           >
-                            {fav ? '★' : '☆'}
+                            <IcoStar filled={fav} />
                           </button>
                         </div>
                         <div className="avail-comp-card-meta">{c.category} &middot; {c.ifc_class}</div>
                         <div className="avail-comp-card-desc">{c.description}</div>
                         <div className="avail-comp-card-tags">{c.tags.join(', ')}</div>
-                        <div className="avail-comp-card-params">{c.params.length} 参数</div>
+                        <div className="avail-comp-card-params">{t('catalog.avail.param_count', { count: c.params.length })}</div>
                       </div>
                     );
                   })}
@@ -237,15 +272,15 @@ export function AvailableComponentsPanel() {
                   <>
                     <h3 className="avail-comp-detail-title">{selectedComp.name}</h3>
                     <div className="avail-comp-detail-meta">
-                      <span>类别: {selectedComp.category}</span>
+                      <span>{t('catalog.avail.category', { value: selectedComp.category })}</span>
                       <span>IFC: {selectedComp.ifc_class}</span>
-                      <span>标准: {selectedComp.standard_reference}</span>
+                      <span>{t('catalog.avail.standard', { value: selectedComp.standard_reference })}</span>
                     </div>
                     <p className="avail-comp-detail-desc">{selectedComp.description}</p>
 
                     {selectedComp.allowed_materials.length > 0 && (
                       <div className="avail-comp-detail-section">
-                        <label>材质</label>
+                        <label>{t('catalog.avail.field.material')}</label>
                         <select
                           className="avail-comp-select"
                           value={selectedComp.default_material}
@@ -260,7 +295,7 @@ export function AvailableComponentsPanel() {
 
                     {selectedComp.params.length > 0 && (
                       <div className="avail-comp-detail-section">
-                        <label>参数</label>
+                        <label>{t('catalog.avail.field.params')}</label>
                         <ComponentParamPanel
                           params={selectedComp.params}
                           values={paramValues}
@@ -274,12 +309,12 @@ export function AvailableComponentsPanel() {
                       onClick={handleInstantiate}
                       disabled={instantiating}
                     >
-                      {instantiating ? '创建中...' : '添加到模型'}
+                      {instantiating ? t('create.saving') : t('catalog.avail.add_to_model')}
                     </button>
                   </>
                 ) : (
                   <div className="avail-comp-detail-empty">
-                    选择一个构件查看参数
+                    {t('catalog.avail.empty')}
                   </div>
                 )}
               </div>

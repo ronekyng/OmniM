@@ -1,3 +1,10 @@
+---
+title: "测试指南"
+status: current
+last_updated: 2026-11-02
+applies_to: "repo"
+evidence: "commands and paths verified in the repo 2026-10-27"
+---
 # 测试指南
 
 [English](TESTING.md) | [简体中文](TESTING.zh-CN.md)
@@ -79,7 +86,25 @@ npm run test:watch    # 或：npx vitest
 
 现有测试在 `web/src/__tests__/`（`stateMachine.test.ts` 覆盖视图器所用的创建工具/交互状态机）。Vitest 默认匹配 `__tests__/*.test.ts` 之类的文件。
 
-注意：**`scripts/test-all.sh` 不运行 Web 单元测试**——它只跑 `cargo test`，再对 web 执行 `npm install && npm run build`。要全部覆盖，需另加 `cd web && npm run test`。
+**验证层次**（目前已有单元层与 E2E 层；其余为计划）：
+
+| 层次 | 位置 | 命令 | 门禁 | 状态 |
+|---|---|---|---|---|
+| 单元 | `web/src/__tests__/` | `npm test` | G1 | ✅ 12 文件 / 107 测试 |
+| 组件 | 同目录 `*.test.tsx` | `npm test` | G2 | 📅 |
+| E2E | `web/e2e/` | `npm run test:e2e` | G1 | ✅ 8 条：首页→工作区、外壳/七区、数据完整性、停靠、功能区、编辑器、反馈、主题/楼层 |
+| 视觉回归 | `web/tests/visual/` | `npm run visual` | G2 | 📅 |
+| 可访问性 | `web/tests/a11y/` | `npm run a11y` | G2 | 📅 |
+| 性能 | `web/tests/perf/` | `npm run perf` | G2 | 📅 |
+| 文档结构 | `docs/` | `python3 scripts/check_docs.py`（链接、围栏、标题、front matter、双语对齐） | G0 | ✅ |
+| 界面契约 | `docs/`、`web/src/` | `python3 scripts/check_ui_contracts.py` | G0 | ✅ |
+| 快捷键表 | `docs/reference/` | `python3 scripts/gen_keymap.py --check` | G2 | ✅（仅一致性） |
+
+E2E 由 Playwright `webServer` 同时启动 Rust 服务与 Vite 开发服务，项目写入 `/tmp/opencode/omnim-e2e`；首次运行需 `npx playwright install --with-deps chromium`。CI 有独立任务。
+
+要求的路径与预算见 [DEFINITION_OF_DONE](../process/DEFINITION_OF_DONE.zh-CN.md) §5 与 [PERFORMANCE](../specification/ui/PERFORMANCE.zh-CN.md) §8。无法因所述原因失败的测试不是证据。
+
+注意：`scripts/test-all.sh` 会跑 `check_docs.py`、`check_write_paths.py`、`cargo test`，并在有 node 时于 `web/` 执行 `npm test && npm run build`。它**不**运行 `check_ui_contracts.py` 或 `gen_keymap.py --check`；在加入脚本或 CI 之前需单独运行。
 
 ## 已知不稳定测试（Flaky）
 

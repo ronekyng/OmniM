@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { LayerDefInput, ParamValueMap } from '../types';
 
 export type Point3D = { x: number; y: number; z: number };
@@ -5,7 +6,7 @@ export type Point3D = { x: number; y: number; z: number };
 export type ObjectType =
   | 'wall' | 'slab' | 'roof' | 'floor'
   | 'road' | 'pipe' | 'beam' | 'column' | 'duct' | 'bridge' | 'tunnel'
-  | 'door' | 'window'
+  | 'door' | 'window' | 'opening'
   | 'tank' | 'pump' | 'valve' | 'gear' | 'equipment' | 'part' | 'assembly'
   | 'motor' | 'stair'
   | 'building' | 'storey' | 'space' | 'site'
@@ -25,6 +26,13 @@ export type PickMode =
 
 /** Roof creation sub-mode (Phase 4.2). */
 export type RoofMode = 'footprint' | 'extrusion';
+/** Genesis form of the instance (DATA_MODEL §1 dual-axis model):
+ *  `panel` = open centerline + layered thickness,
+ *  `region` = closed boundary footprint.
+ *  Per-type defaults: wall → panel, slab/floor/roof → region.
+ *  The server authorization matrix accepts wall × panel/region,
+ *  slab/floor/roof × region, roof × panel (2-point profile). */
+export type GenesisFormKind = 'panel' | 'region';
 /** Column creation sub-mode (Phase 4.1). */
 export type ColumnMode = 'place' | 'segment';
 
@@ -51,7 +59,9 @@ export type CreationForm = {
   boundary_points: Point3D[];
   /** True when boundary_points form a closed polygon (slab/floor/roof footprint). */
   is_closed: boolean;
-  /** Active interaction mode (derived from type + roofMode/columnMode). */
+  /** Genesis form of this instance (per-type default, user-selectable for walls). */
+  form: GenesisFormKind;
+  /** Active interaction mode (derived from type + form + roofMode/columnMode). */
   pickMode: PickMode;
   /** Roof sub-mode: footprint polygon vs segment extrusion. */
   roofMode: RoofMode;
@@ -59,6 +69,11 @@ export type CreationForm = {
   columnMode: ColumnMode;
   /** Column height in metres (single-point mode). */
   columnHeight: string;
+  /** Datum elevation in metres (storey creation, P8-S1). */
+  elevation: string;
+  /** Level-driven vertical extent (P8-S3): bottom/top storey ids (both-or-neither). */
+  bottomLevelId: string;
+  topLevelId: string;
   geometryType: GeometryType;
   p1: string; p2: string; p3: string;
   length: string; height: string; width: string;
@@ -128,11 +143,34 @@ export const DEFAULT_FORM: CreationForm = {
   layersJson: JSON.stringify(DEFAULT_LAYERS_WALL),
   boundary_points: [],
   is_closed: false,
+  form: 'panel',
   pickMode: { mode: 'segment', minClicks: 2 },
   roofMode: 'footprint',
   columnMode: 'place',
   columnHeight: '4',
+  elevation: '0',
+  bottomLevelId: '',
+  topLevelId: '',
 };
+
+/** Object types that expose the level-driven vertical-extent selectors (P8-S3). */
+export const EXTENT_TYPES = new Set<ObjectType>(['wall', 'slab', 'floor', 'roof']);
+
+export type StoreyOption = { id: string; name: string; elevation: number };
+
+/** BuildingStorey objects as level options, sorted by elevation (P8-S3). */
+export function storeyOptions(
+  objects: { id: string; name: string; object_type: number | string; elevation?: number | null }[],
+): StoreyOption[] {
+  return objects
+    .filter((o) => o.object_type === 3 || o.object_type === 'storey' || o.object_type === 'BuildingStorey')
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      elevation: typeof o.elevation === 'number' ? o.elevation : 0,
+    }))
+    .sort((a, b) => a.elevation - b.elevation || a.name.localeCompare(b.name));
+}
 
 export type ValidationResult = {
   valid: boolean;
@@ -143,13 +181,37 @@ export function validateForm(form: CreationForm): ValidationResult {
   const errors: Record<string, string> = {};
   // Name is optional — the backend auto-generates one from the object type.
   if (form.objectType === 'door' || form.objectType === 'window') {
-    if (!form.targetWallId) errors.targetWallId = '请选择目标墙体';
+    if (!form.targetWallId) errors.targetWallId = t('create.err.target_wall');
     const w = parseFloat(form.openingWidth);
-    if (isNaN(w) || w <= 0) errors.openingWidth = '开口宽度必须大于 0';
+    if (isNaN(w) || w <= 0) errors.openingWidth = t('create.err.opening_width');
     const h = parseFloat(form.openingHeight);
-    if (isNaN(h) || h <= 0) errors.openingHeight = '开口高度必须大于 0';
+    if (isNaN(h) || h <= 0) errors.openingHeight = t('create.err.opening_height');
+  }
+  if (form.objectType === 'storey') {
+    // Elevation may be negative (basement levels), but must be a number.
+    if (isNaN(parseFloat(form.elevation))) errors.elevation = t('create.err.elevation_number');
+  }
+  if (EXTENT_TYPES.has(form.objectType)) {
+    // P8-S3: extent refs are both-or-neither and must differ. Ordering
+    // (top above bottom) is enforced server-side, where elevations are known.
+    const hasBottom = !!form.bottomLevelId;
+    const hasTop = !!form.topLevelId;
+    if (hasBottom !== hasTop) errors.bottomLevelId = t('create.err.levels_pair');
+    else if (hasBottom && hasTop && form.bottomLevelId === form.topLevelId) {
+      errors.bottomLevelId = t('create.err.levels_same');
+    }
   }
   return { valid: Object.keys(errors).length === 0, errors };
+}
+
+/** Per-type default genesis form (DATA_MODEL §1 authorization matrix defaults). */
+export function defaultFormForType(type: ObjectType): GenesisFormKind {
+  switch (type) {
+    case 'slab': case 'floor': case 'roof':
+      return 'region';
+    default:
+      return 'panel';
+  }
 }
 
 export function defaultPickModeForType(type: ObjectType): PickMode {
@@ -168,6 +230,37 @@ export function defaultPickModeForType(type: ObjectType): PickMode {
   }
 }
 
+/** Visual preview language for a creation session (Markers.addPathPreview). */
+export type PathPreviewForm = 'panel' | 'region' | 'linear' | 'point';
+
+/** Map a creation form to its preview language — the same form → preview
+ *  lookup the server's authorization matrix speaks (DATA_MODEL §1). */
+export function previewFormFor(form: CreationForm): PathPreviewForm {
+  switch (form.objectType) {
+    case 'wall':
+      return form.form;
+    case 'roof':
+      return form.roofMode === 'extrusion' ? 'panel' : 'region';
+    case 'slab': case 'floor':
+      return 'region';
+    case 'road': case 'bridge': case 'tunnel':
+      return 'linear';
+    case 'feature_line': case 'contour_line':
+      return 'point';
+    case 'beam': case 'column': case 'pipe': case 'duct':
+      return 'linear';
+    default:
+      return 'point';
+  }
+}
+
+/** Switch the genesis form of a surface-type form and re-derive its pick mode.
+ *  The authorization matrix on the server decides whether the combination is
+ *  allowed; the UI only offers combinations with a matrix row. */
+export function withGenesisForm(form: CreationForm, kind: GenesisFormKind): CreationForm {
+  return { ...form, form: kind, pickMode: pickModeForForm({ ...form, form: kind }) };
+}
+
 export function needsPoints(mode: PickMode): boolean {
   return mode.mode === 'polyline' || mode.mode === 'polygon' || mode.mode === 'segment';
 }
@@ -179,12 +272,19 @@ export function neededClicksForType(type: ObjectType): number {
   return mode.mode === 'polygon' ? 3 : 2;
 }
 
-/** Effective pick mode for the given form, honouring roof/column sub-modes. */
+/** Effective pick mode for the given form, honouring the genesis form and
+ *  roof/column sub-modes. This is the single `form → pickMode` lookup —
+ *  callers must not re-derive per-type switches (DATA_MODEL §1 governance 2). */
 export function pickModeForForm(form: CreationForm): PickMode {
   if (form.objectType === 'roof') {
     return form.roofMode === 'extrusion'
       ? { mode: 'segment', minClicks: 2 }
       : { mode: 'polygon', minClicks: 3 };
+  }
+  if (form.objectType === 'wall') {
+    return form.form === 'region'
+      ? { mode: 'polygon', minClicks: 3 }
+      : { mode: 'polyline', minClicks: 2 };
   }
   if (form.objectType === 'column') {
     return form.columnMode === 'segment'
@@ -259,6 +359,7 @@ export function createInitialForm(type: ObjectType, points: Point3D[] = []): Cre
   const form: CreationForm = { ...DEFAULT_FORM, objectType: type };
   if (type === 'door') form.ifcClass = 'IfcDoor';
   else if (type === 'window') form.ifcClass = 'IfcWindow';
+  else if (type === 'storey') { form.ifcClass = 'IfcBuildingStorey'; form.elevation = '0'; }
   else if (type === 'wall') form.ifcClass = 'IfcWall';
   else if (type === 'slab') form.ifcClass = 'IfcSlab';
   else if (type === 'beam') form.ifcClass = 'IfcBeam';
@@ -286,7 +387,8 @@ export function createInitialForm(type: ObjectType, points: Point3D[] = []): Cre
     form.layers = DEFAULT_LAYERS_FLOOR;
     form.layersJson = JSON.stringify(DEFAULT_LAYERS_FLOOR);
   }
-  form.pickMode = defaultPickModeForType(type);
+  form.form = defaultFormForType(type);
+  form.pickMode = pickModeForForm(form);
   return applyPointsToForm(form, points);
 }
 

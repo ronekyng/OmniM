@@ -1,3 +1,10 @@
+---
+title: "Testing Guide"
+status: current
+last_updated: 2026-11-02
+applies_to: "repo"
+evidence: "commands and paths verified in the repo 2026-10-27"
+---
 # Testing Guide
 
 [English](TESTING.md) | [简体中文](TESTING.zh-CN.md)
@@ -79,7 +86,25 @@ npm run test:watch    # or: npx vitest
 
 Existing tests live in `web/src/__tests__/` (`stateMachine.test.ts` covers the creation-tool / interaction state machine used by the viewer). Vitest matches files like `__tests__/*.test.ts` by default.
 
-Note: **`scripts/test-all.sh` does not run web unit tests** — it only runs `cargo test` and then `npm install && npm run build` for the web app. To cover everything, run it *and* `cd web && npm run test`.
+**Verification layers** (the unit and E2E layers exist today; the rest are planned):
+
+| Layer | Location | Command | Gate | Status |
+|---|---|---|---|---|
+| Unit | `web/src/__tests__/` | `npm test` | G1 | ✅ 12 files / 107 tests |
+| Component | co-located `*.test.tsx` | `npm test` | G2 | 📅 |
+| E2E | `web/e2e/` | `npm run test:e2e` | G1 | ✅ 8 specs: home→workspace, shell/regions, data integrity, docks, ribbon, editors, feedback, theme/storey |
+| Visual regression | `web/tests/visual/` | `npm run visual` | G2 | 📅 |
+| Accessibility | `web/tests/a11y/` | `npm run a11y` | G2 | 📅 |
+| Performance | `web/tests/perf/` | `npm run perf` | G2 | 📅 |
+| Doc structure | `docs/` | `python3 scripts/check_docs.py` (links, fences, headings, front matter, bilingual parity) | G0 | ✅ |
+| UI contracts | `docs/`, `web/src/` | `python3 scripts/check_ui_contracts.py` | G0 | ✅ |
+| Keyboard map | `docs/reference/` | `python3 scripts/gen_keymap.py --check` | G2 | ✅ (consistency only) |
+
+E2E starts both the Rust server and the Vite dev server (Playwright `webServer`), writes projects under `/tmp/opencode/omnim-e2e`, and requires `npx playwright install --with-deps chromium` once. CI runs it in a dedicated job.
+
+The required paths and budgets are defined in [DEFINITION_OF_DONE](../process/DEFINITION_OF_DONE.md) §5 and [PERFORMANCE](../specification/ui/PERFORMANCE.md) §8. A test that cannot fail for the stated reason is not evidence.
+
+Note: `scripts/test-all.sh` runs `check_docs.py`, `check_write_paths.py`, `cargo test`, and (when node is available) `npm test && npm run build` in `web/`. It does **not** run `check_ui_contracts.py` or `gen_keymap.py --check`; run those separately until they are added to the script or CI.
 
 ## Known Flaky Tests
 

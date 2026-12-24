@@ -1,7 +1,7 @@
-use std::sync::Arc;
-use tokio::sync::RwLock;
 use omnim_model::Project;
 use omnim_server::{create_router, SharedProject};
+use std::sync::Arc;
+use tokio::sync::RwLock;
 
 /// Start the server on a random port and return the port number.
 async fn start_test_server() -> u16 {
@@ -155,13 +155,20 @@ async fn test_create_object_with_geometry() {
     let status = create_resp.status();
     if status != 200 {
         let body = create_resp.text().await.unwrap_or_default();
-        panic!("Create with geometry failed: HTTP {} body: {}", status, body);
+        panic!(
+            "Create with geometry failed: HTTP {} body: {}",
+            status, body
+        );
     }
 
     let created: serde_json::Value = create_resp.json().await.unwrap();
     assert_eq!(created["name"], "GeomWall");
     assert_eq!(created["object_type"], OT_WALL);
-    assert!(created["geometry"].is_object(), "Expected geometry object, got {:?}", created["geometry"]);
+    assert!(
+        created["geometry"].is_object(),
+        "Expected geometry object, got {:?}",
+        created["geometry"]
+    );
 }
 
 #[tokio::test]
@@ -591,6 +598,122 @@ async fn test_genrule_assembly() {
 }
 
 // ---------------------------------------------------------------------------
+// Assembly container (2026-10-30, docs/specification/ASSEMBLY.md)
+// ---------------------------------------------------------------------------
+
+fn find_tree_node<'a>(nodes: &'a serde_json::Value, id: &str) -> Option<&'a serde_json::Value> {
+    let arr = nodes.as_array()?;
+    for node in arr {
+        if node["id"].as_str() == Some(id) {
+            return Some(node);
+        }
+        if let Some(found) = find_tree_node(&node["children"], id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+#[tokio::test]
+async fn test_assembly_container_create_transform_and_subtree_delete() {
+    let port = start_test_server().await;
+    let client = reqwest::Client::new();
+
+    let resp = client
+        .post(api_url(port, "/api/assemblies"))
+        .json(&serde_json::json!({
+            "name": "Skid-1",
+            "skip_series_gate": true,
+            "parts": [
+                {
+                    "name": "base",
+                    "shape": "box",
+                    "p1": 2.0, "p2": 1.0, "p3": 0.2,
+                    "position": { "x": 0.0, "y": 0.0, "z": 0.0 }
+                },
+                {
+                    "name": "pump",
+                    "shape": "cylinder",
+                    "p1": 0.3, "p2": 1.0, "p3": 0.0,
+                    "position": { "x": 0.0, "y": 0.0, "z": 0.3 }
+                }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let assembly_id = body["assembly_id"].as_str().unwrap().to_string();
+    assert_eq!(body["part_count"], 2);
+    assert_eq!(body["parts"].as_array().unwrap().len(), 2);
+
+    // Object tree exposes the container with two children.
+    let tree: serde_json::Value = client
+        .get(api_url(port, "/api/tree"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let node = find_tree_node(&tree, &assembly_id).expect("assembly in tree");
+    assert_eq!(node["object_type"], "Assembly");
+    assert_eq!(node["children"].as_array().unwrap().len(), 2);
+
+    // Moving the container cascades to its parts (children keep geometry).
+    let resp = client
+        .put(api_url(
+            port,
+            &format!("/api/objects/{}/transform", assembly_id),
+        ))
+        .json(&serde_json::json!({
+            "origin": { "x": 0.0, "y": 0.0, "z": 0.0 },
+            "translation": { "x": 1.0, "y": 0.0, "z": 0.0 },
+            "rotation": null,
+            "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+
+    // Deleting the container removes the whole subtree by default.
+    let resp = client
+        .delete(api_url(port, &format!("/api/objects/{}", assembly_id)))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let objects: serde_json::Value = client
+        .get(api_url(port, "/api/objects"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(objects.as_array().unwrap().len(), 0, "subtree removed");
+
+    // One undo restores the container and both parts.
+    let resp = client
+        .post(api_url(port, "/api/undo"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let objects: serde_json::Value = client
+        .get(api_url(port, "/api/objects"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(objects.as_array().unwrap().len(), 3, "subtree restored");
+}
+
+// ---------------------------------------------------------------------------
 // Mesh endpoint
 // ---------------------------------------------------------------------------
 
@@ -615,11 +738,7 @@ async fn test_get_mesh() {
         .unwrap();
 
     // Get mesh
-    let mesh_resp = client
-        .get(api_url(port, "/api/mesh"))
-        .send()
-        .await
-        .unwrap();
+    let mesh_resp = client.get(api_url(port, "/api/mesh")).send().await.unwrap();
 
     assert_eq!(mesh_resp.status(), 200);
     let mesh: serde_json::Value = mesh_resp.json().await.unwrap();
@@ -788,7 +907,10 @@ async fn test_connect_objects() {
 
     // Connect
     let conn_resp = client
-        .post(api_url(port, &format!("/api/objects/{}/connect/{}", id1, id2)))
+        .post(api_url(
+            port,
+            &format!("/api/objects/{}/connect/{}", id1, id2),
+        ))
         .send()
         .await
         .unwrap();
@@ -1124,7 +1246,9 @@ async fn test_amir_translate_with_mock() {
 
     assert_eq!(resp.status(), 200);
     let explain: serde_json::Value = resp.json().await.unwrap();
-    assert!(explain["explanations"].as_array().map_or(false, |a| a.len() == 1));
+    assert!(explain["explanations"]
+        .as_array()
+        .map_or(false, |a| a.len() == 1));
 
     // /api/amir/describe
     let resp = client
@@ -1152,13 +1276,18 @@ async fn create_rectangle_sketch(client: &reqwest::Client, port: u16, name: &str
     let resp = client
         .post(api_url(port, "/api/sketches"))
         .json(&serde_json::json!({ "name": name }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let sketch: serde_json::Value = resp.json().await.unwrap();
     let sketch_id = sketch["id"].as_str().unwrap().to_string();
 
     let resp = client
-        .post(api_url(port, &format!("/api/sketches/{}/entities", sketch_id)))
+        .post(api_url(
+            port,
+            &format!("/api/sketches/{}/entities", sketch_id),
+        ))
         .json(&serde_json::json!({
             "entity_type": "rectangle",
             "points": [
@@ -1166,12 +1295,16 @@ async fn create_rectangle_sketch(client: &reqwest::Client, port: u16, name: &str
                 { "x": 2.0, "y": 1.0, "z": 0.0 }
             ]
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
 
     let resp = client
         .post(api_url(port, &format!("/api/sketches/{}/solve", sketch_id)))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
 
     sketch_id
@@ -1186,7 +1319,9 @@ async fn test_feature_pipeline_extrude() {
     let resp = client
         .post(api_url(port, "/api/components"))
         .json(&serde_json::json!({ "name": "TestComponent" }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let comp: serde_json::Value = resp.json().await.unwrap();
     let comp_id = comp["id"].as_str().unwrap().to_string();
@@ -1196,7 +1331,10 @@ async fn test_feature_pipeline_extrude() {
 
     // 3. Add extrude feature
     let resp = client
-        .post(api_url(port, &format!("/api/components/{}/features", comp_id)))
+        .post(api_url(
+            port,
+            &format!("/api/components/{}/features", comp_id),
+        ))
         .json(&serde_json::json!({
             "feature_type": "extrude",
             "sketch_id": sketch_id,
@@ -1205,7 +1343,9 @@ async fn test_feature_pipeline_extrude() {
             "direction_y": 0.0,
             "direction_z": 1.0
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let feat: serde_json::Value = resp.json().await.unwrap();
     let feature_id = feat["id"].as_str().unwrap().to_string();
@@ -1214,30 +1354,47 @@ async fn test_feature_pipeline_extrude() {
     // 4. Verify component was rebuilt with geometry
     let resp = client
         .get(api_url(port, &format!("/api/components/{}", comp_id)))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let comp: serde_json::Value = resp.json().await.unwrap();
     assert!(comp["feature_count"].as_i64().unwrap() >= 1);
 
     // 5. List features
     let resp = client
-        .get(api_url(port, &format!("/api/components/{}/features", comp_id)))
-        .send().await.unwrap();
+        .get(api_url(
+            port,
+            &format!("/api/components/{}/features", comp_id),
+        ))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let features: Vec<serde_json::Value> = resp.json().await.unwrap();
     assert!(!features.is_empty());
 
     // 6. Update feature depth
     let resp = client
-        .put(api_url(port, &format!("/api/components/{}/features/{}", comp_id, feature_id)))
+        .put(api_url(
+            port,
+            &format!("/api/components/{}/features/{}", comp_id, feature_id),
+        ))
         .json(&serde_json::json!({ "depth": 5.0 }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
 
     // 7. Remove feature
     let resp = client
-        .delete(api_url(port, &format!("/api/components/{}/features/{}", comp_id, feature_id)))
-        .send().await.unwrap();
+        .delete(api_url(
+            port,
+            &format!("/api/components/{}/features/{}", comp_id, feature_id),
+        ))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
 }
 
@@ -1250,7 +1407,9 @@ async fn test_feature_pipeline_revolve() {
     let resp = client
         .post(api_url(port, "/api/components"))
         .json(&serde_json::json!({ "name": "RevolveTest" }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     let comp: serde_json::Value = resp.json().await.unwrap();
     let comp_id = comp["id"].as_str().unwrap().to_string();
 
@@ -1259,16 +1418,21 @@ async fn test_feature_pipeline_revolve() {
 
     // Add revolve feature
     let resp = client
-        .post(api_url(port, &format!("/api/components/{}/features", comp_id)))
+        .post(api_url(
+            port,
+            &format!("/api/components/{}/features", comp_id),
+        ))
         .json(&serde_json::json!({
             "feature_type": "revolve",
             "sketch_id": sketch_id,
-            "angle": 3.14159,
+            "angle": 2.5,
             "axis_direction_x": 0.0,
             "axis_direction_y": 0.0,
             "axis_direction_z": 1.0
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let feat: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(feat["feature_type"].as_str().unwrap(), "revolve");
@@ -1283,7 +1447,9 @@ async fn test_feature_pipeline_loft() {
     let resp = client
         .post(api_url(port, "/api/components"))
         .json(&serde_json::json!({ "name": "LoftTest" }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     let comp: serde_json::Value = resp.json().await.unwrap();
     let comp_id = comp["id"].as_str().unwrap().to_string();
 
@@ -1293,13 +1459,18 @@ async fn test_feature_pipeline_loft() {
 
     // Add loft feature
     let resp = client
-        .post(api_url(port, &format!("/api/components/{}/features", comp_id)))
+        .post(api_url(
+            port,
+            &format!("/api/components/{}/features", comp_id),
+        ))
         .json(&serde_json::json!({
             "feature_type": "loft",
             "sketch_id": sketch0,
             "input_sketch_ids": [sketch0, sketch1]
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let feat: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(feat["feature_type"].as_str().unwrap(), "loft");
@@ -1313,14 +1484,19 @@ async fn test_sketch_extrude_endpoint_uses_brep() {
     let sketch_id = create_rectangle_sketch(&client, port, "legacy-extrude").await;
 
     let resp = client
-        .post(api_url(port, &format!("/api/sketches/{}/extrude", sketch_id)))
+        .post(api_url(
+            port,
+            &format!("/api/sketches/{}/extrude", sketch_id),
+        ))
         .json(&serde_json::json!({
             "depth": 2.0,
             "direction_x": 0.0,
             "direction_y": 0.0,
             "direction_z": 1.0
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     let status = resp.status();
     let body = resp.text().await.unwrap();
     assert_eq!(status, 200, "extrude failed: {}", body);
@@ -1338,9 +1514,12 @@ async fn test_sketch_revolve_endpoint_uses_brep() {
     let sketch_id = create_rectangle_sketch(&client, port, "legacy-revolve").await;
 
     let resp = client
-        .post(api_url(port, &format!("/api/sketches/{}/revolve", sketch_id)))
+        .post(api_url(
+            port,
+            &format!("/api/sketches/{}/revolve", sketch_id),
+        ))
         .json(&serde_json::json!({
-            "angle": 3.14159,
+            "angle": 2.5,
             "axis_origin_x": 0.0,
             "axis_origin_y": 0.0,
             "axis_origin_z": 0.0,
@@ -1348,7 +1527,9 @@ async fn test_sketch_revolve_endpoint_uses_brep() {
             "axis_direction_y": 0.0,
             "axis_direction_z": 1.0
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
     let result: serde_json::Value = resp.json().await.unwrap();
     assert!(result["success"].as_bool().unwrap());
@@ -1363,7 +1544,9 @@ async fn test_feature_chamfer_fillet_produces_no_geometry() {
     let resp = client
         .post(api_url(port, "/api/components"))
         .json(&serde_json::json!({ "name": "ChamferTest" }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     let comp: serde_json::Value = resp.json().await.unwrap();
     let comp_id = comp["id"].as_str().unwrap().to_string();
 
@@ -1371,17 +1554,24 @@ async fn test_feature_chamfer_fillet_produces_no_geometry() {
 
     // Add chamfer feature — should succeed but produce no geometry
     let resp = client
-        .post(api_url(port, &format!("/api/components/{}/features", comp_id)))
+        .post(api_url(
+            port,
+            &format!("/api/components/{}/features", comp_id),
+        ))
         .json(&serde_json::json!({
             "feature_type": "chamfer",
             "sketch_id": sketch_id
         }))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
 
     // Component should still exist and rebuild without error
     let resp = client
         .get(api_url(port, &format!("/api/components/{}", comp_id)))
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(resp.status(), 200);
 }

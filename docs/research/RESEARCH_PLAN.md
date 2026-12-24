@@ -1,3 +1,10 @@
+---
+title: "Component Research Plan"
+status: archived  # research snapshot; not a contract doc, unmaintained since 2026-08
+last_updated: 2026-10-27
+applies_to: "n/a (research)"
+evidence: "n/a (background research)"
+---
 # Component Research Plan
 
 ## Current State

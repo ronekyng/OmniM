@@ -6,6 +6,23 @@ use uuid::Uuid;
 
 use crate::feature::Feature;
 
+/// Instance-level connector (P8-S4): a physical attach point on a created
+/// object (e.g. a routed pipe end), as opposed to `ComponentDef.connectors`
+/// which describe catalog definitions.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct InstanceConnector {
+    pub id: String,
+    pub name: String,
+    /// World position in metres.
+    pub position: [f64; 3],
+    /// Unit axis pointing **away** from the object (face normal).
+    pub direction: [f64; 3],
+    /// Nominal bore in metres (0.0 = unknown).
+    pub bore: f64,
+    /// Compatibility family (e.g. "pipe", "flange-dn50"); empty = any.
+    pub connection_type_code: String,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct OmniObject {
     pub id: String,
@@ -28,6 +45,24 @@ pub struct OmniObject {
     pub dirty: bool,
     #[serde(default)]
     pub catalog_ref: Option<crate::catalog::CatalogRef>,
+    /// Datum elevation in meters (P8-S1). Meaningful on `BuildingStorey`
+    /// (IfcBuildingStorey.Elevation); ignored elsewhere.
+    #[serde(default)]
+    pub elevation: Option<f64>,
+    /// Optional attachment to a storey datum: id of a `BuildingStorey` object.
+    #[serde(default)]
+    pub level_id: Option<String>,
+    /// Vertical-extent constraints (P8-S2, both-or-neither): the object's base
+    /// resolves to the bottom storey's elevation.
+    #[serde(default)]
+    pub bottom_level_id: Option<String>,
+    /// Vertical-extent constraints: the object's top resolves to this storey.
+    #[serde(default)]
+    pub top_level_id: Option<String>,
+    /// Physical attach points created with the object (P8-S4), e.g. routed
+    /// pipe ends. `connect()` binds the nearest pair and records the points.
+    #[serde(default)]
+    pub instance_connectors: Vec<InstanceConnector>,
 }
 
 impl OmniObject {
@@ -49,6 +84,11 @@ impl OmniObject {
             sketch_ids: Vec::new(),
             dirty: true,
             catalog_ref: None,
+            elevation: None,
+            level_id: None,
+            bottom_level_id: None,
+            top_level_id: None,
+            instance_connectors: Vec::new(),
         }
     }
 
@@ -74,7 +114,9 @@ impl OmniObject {
     }
 
     pub fn remove_property(&mut self, name: &str) -> Option<c::Property> {
-        self.properties.iter().position(|p| p.name == name)
+        self.properties
+            .iter()
+            .position(|p| p.name == name)
             .map(|i| self.properties.remove(i))
     }
 
@@ -101,7 +143,10 @@ impl OmniObject {
         self
     }
 
-    pub fn with_properties(mut self, props: impl IntoIterator<Item = (impl Into<String>, impl Into<c::PropertyValue>)>) -> Self {
+    pub fn with_properties(
+        mut self,
+        props: impl IntoIterator<Item = (impl Into<String>, impl Into<c::PropertyValue>)>,
+    ) -> Self {
         for (name, value) in props {
             self.set_property(&name.into(), value.into());
         }
@@ -144,7 +189,9 @@ impl OmniObject {
 
     /// Check if any feature in this component needs rebuild.
     pub fn has_dirty_features(&self) -> bool {
-        self.features.iter().any(|f| f.dirty || f.cached_geometry.is_none())
+        self.features
+            .iter()
+            .any(|f| f.dirty || f.cached_geometry.is_none())
     }
 
     /// Mark a specific feature and all downstream features as dirty.
@@ -195,6 +242,7 @@ fn type_name(t: c::ObjectType) -> &'static str {
         Slab => "Slab",
         Door => "Door",
         Window => "Window",
+        Opening => "Opening",
         Stair => "Stair",
         Roof => "Roof",
         Floor => "Floor",
@@ -207,6 +255,7 @@ fn type_name(t: c::ObjectType) -> &'static str {
         Luminaire => "Luminaire",
         Road => "Road",
         Bridge => "Bridge",
+        TerrainModel => "TerrainModel",
         Tunnel => "Tunnel",
         Dam => "Dam",
         Culvert => "Culvert",
@@ -257,7 +306,14 @@ fn status_name(s: c::ObjectStatus) -> &'static str {
 
 impl fmt::Display for OmniObject {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "[{}] {} ({}) status={}", &self.id[..8], self.name, self.object_type_name(), self.status_name())?;
+        write!(
+            f,
+            "[{}] {} ({}) status={}",
+            &self.id[..8],
+            self.name,
+            self.object_type_name(),
+            self.status_name()
+        )?;
         if !self.properties.is_empty() {
             write!(f, " props={}", self.properties.len())?;
         }
@@ -313,7 +369,16 @@ mod tests {
     fn test_has_dirty_features() {
         let mut obj = OmniObject::new(c::ObjectType::Component, "Comp-1");
         assert!(!obj.has_dirty_features());
-        let f = crate::Feature::new_extrude("ext1", "sketch-1", 1.0, c::Vector3D { x: 0.0, y: 0.0, z: 1.0 });
+        let f = crate::Feature::new_extrude(
+            "ext1",
+            "sketch-1",
+            1.0,
+            c::Vector3D {
+                x: 0.0,
+                y: 0.0,
+                z: 1.0,
+            },
+        );
         obj.features.push(f);
         assert!(obj.has_dirty_features());
     }

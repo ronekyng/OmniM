@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { LayerDefInput } from '../../../shared/types';
-import { MATERIAL_CATEGORY_NAMES } from '../../../shared/types';
+import { MATERIAL_CATEGORY_KEYS } from '../../../shared/types';
 import { api } from '../../../shared/api';
 import type { Material } from '../../../shared/types';
 import { DEFAULT_LAYERS_WALL, DEFAULT_LAYERS_SLAB } from '../../../shared/types/creation';
 import { MaterialBrowser } from './MaterialBrowser';
+import { IcoChevronDown, IcoChevronRight, IcoChevronUp } from '../Icons';
+import { useI18n } from '../../../shared/i18n';
 
 type Props = {
   value: LayerDefInput[];
@@ -13,17 +15,7 @@ type Props = {
   onChange: (layers: LayerDefInput[]) => void;
 };
 
-const FUNCTION_LABELS: Record<string, string> = {
-  structural: '承重',
-  insulation: '保温',
-  finish: '饰面',
-  membrane: '防水',
-  vapor: '隔汽',
-  cladding: '覆面',
-  waterproof: '防水',
-  finish_floor: '面层',
-  finish_ceiling: '吊顶',
-};
+
 
 const WALL_TEMPLATES: { name: string; layers: () => LayerDefInput[] }[] = [
   {
@@ -69,7 +61,12 @@ const SLAB_TEMPLATES: { name: string; layers: () => LayerDefInput[] }[] = [
  *  Supports: add/remove layers, thickness sliders, material selection,
  *  function tagging, templates, and a visual section preview. */
 export function LayerEditor({ value, mode, onChange }: Props) {
-  const [materials, setMaterials] = useState<Material[]>([]);
+    const { t } = useI18n();
+    const catLabel = (c: number): string => {
+      const k = MATERIAL_CATEGORY_KEYS[c];
+      return k ? t(k as never) : String(c);
+    };
+const [materials, setMaterials] = useState<Material[]>([]);
   const [expanded, setExpanded] = useState(true);
   const [pickerIndex, setPickerIndex] = useState<number | null>(null);
 
@@ -118,29 +115,29 @@ export function LayerEditor({ value, mode, onChange }: Props) {
   return (
     <div className="layer-editor">
       <div className="layer-editor-header" onClick={() => setExpanded((v) => !v)}>
-        <span className="layer-editor-title">层结构</span>
-        <span className="layer-editor-meta">{value.length} 层 · {totalThickness} mm</span>
-        <span className="layer-editor-toggle">{expanded ? '▾' : '▸'}</span>
+        <span className="layer-editor-title">{t('create.layer.title')}</span>
+        <span className="layer-editor-meta">{t('create.layer.count', { count: value.length })} · {totalThickness} mm</span>
+        <span className="layer-editor-toggle">{expanded ? <IcoChevronDown /> : <IcoChevronRight />}</span>
       </div>
 
       {expanded && (
         <>
           <div className="layer-editor-templates">
-            {templates.map((t) => (
+            {templates.map((tpl) => (
               <button
-                key={t.name}
+                key={tpl.name}
                 className="layer-template-btn"
                 type="button"
-                onClick={() => applyTemplate(t.layers())}
-                title={`应用模板: ${t.name}`}
+                onClick={() => applyTemplate(tpl.layers())}
+                title={t('create.layer.template.apply', { name: tpl.name })}
               >
-                {t.name}
+                {tpl.name}
               </button>
             ))}
           </div>
 
           <div className="layer-section-preview">
-            {value.length === 0 && <div className="layer-preview-empty">无层</div>}
+            {value.length === 0 && <div className="layer-preview-empty">{t('create.layer.none')}</div>}
             {value.map((l, i) => (
               <div
                 key={i}
@@ -160,39 +157,41 @@ export function LayerEditor({ value, mode, onChange }: Props) {
               <div key={i} className="layer-card">
                 <div className="layer-card-head">
                   <span className="layer-swatch" style={{ background: l.color || '#999' }} />
-                  <span className="layer-card-title">{l.name || `层 ${i + 1}`}</span>
+                  <span className="layer-card-title">{l.name || t('create.layer.nth', { n: i + 1 })}</span>
                   <div className="layer-card-actions">
-                    <button type="button" className="layer-move-btn" disabled={i === 0} onClick={() => moveLayer(i, -1)} title="上移">▲</button>
-                    <button type="button" className="layer-move-btn" disabled={i === value.length - 1} onClick={() => moveLayer(i, 1)} title="下移">▼</button>
-                    <button type="button" className="layer-del-btn" onClick={() => removeLayer(i)} title="删除层">×</button>
+                    <button type="button" className="layer-move-btn" disabled={i === 0} onClick={() => moveLayer(i, -1)} title={t('create.layer.up')}><IcoChevronUp /></button>
+                    <button type="button" className="layer-move-btn" disabled={i === value.length - 1} onClick={() => moveLayer(i, 1)} title={t('create.layer.down')}><IcoChevronDown /></button>
+                    <button type="button" className="layer-del-btn" onClick={() => removeLayer(i)} title={t('create.layer.delete')}>×</button>
                   </div>
                 </div>
 
                 <div className="layer-card-field">
-                  <span className="layer-field-label">材料</span>
+                  <span className="layer-field-label">{t('create.layer.material')}</span>
                   <select
                     className="layer-material-select"
+                    aria-label={`Layer ${i + 1} material`}
                     value={l.material_id}
                     onChange={(e) => {
                       const mat = materialById(e.target.value);
                       updateLayer(i, { material_id: e.target.value, material_name: mat?.name || e.target.value, color: mat?.color ? `rgb(${Math.round(mat.color.r * 255)},${Math.round(mat.color.g * 255)},${Math.round(mat.color.b * 255)})` : l.color });
                     }}
                   >
-                    <option value="">— 无 —</option>
+                    <option value="">{t('create.layer.opt_none')}</option>
                     {materials.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.name}（{MATERIAL_CATEGORY_NAMES[m.category] || m.category}）
+                        {m.name}（{catLabel(m.category)}）
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="layer-browse-btn" onClick={() => setPickerIndex(i)} title="浏览材料库">⋯</button>
+                  <button type="button" className="layer-browse-btn" onClick={() => setPickerIndex(i)} title={t('create.layer.browse_material')}>⋯</button>
                 </div>
 
                 <div className="layer-card-field">
-                  <span className="layer-field-label">厚度</span>
+                  <span className="layer-field-label">{t('create.layer.thickness')}</span>
                   <input
                     type="range"
                     className="layer-thickness-slider"
+                    aria-label={`Layer ${i + 1} thickness slider`}
                     min={1}
                     max={400}
                     step={1}
@@ -202,6 +201,7 @@ export function LayerEditor({ value, mode, onChange }: Props) {
                   <input
                     type="number"
                     className="layer-thickness-input"
+                    aria-label={`Layer ${i + 1} thickness`}
                     min={1}
                     max={1000}
                     value={l.thickness}
@@ -211,23 +211,25 @@ export function LayerEditor({ value, mode, onChange }: Props) {
                 </div>
 
                 <div className="layer-card-field">
-                  <span className="layer-field-label">功能</span>
+                  <span className="layer-field-label">{t('create.layer.function')}</span>
                   <select
                     className="layer-function-select"
+                    aria-label={`Layer ${i + 1} function`}
                     value={l.function}
                     onChange={(e) => updateLayer(i, { function: e.target.value })}
                   >
-                    <option value="structural">承重</option>
-                    <option value="insulation">保温</option>
-                    <option value="finish">饰面</option>
-                    <option value="membrane">防水</option>
-                    <option value="vapor">隔汽</option>
-                    <option value="cladding">覆面</option>
+                    <option value="structural">{t('create.layer.fn_structural')}</option>
+                    <option value="insulation">{t('create.layer.fn_insulation')}</option>
+                    <option value="finish">{t('create.layer.fn_finish')}</option>
+                    <option value="membrane">{t('create.layer.fn_membrane')}</option>
+                    <option value="vapor">{t('create.layer.fn_vapor')}</option>
+                    <option value="cladding">{t('create.layer.fn_cladding')}</option>
                   </select>
                   <input
                     type="text"
                     className="layer-name-input"
-                    placeholder="层名"
+                    aria-label={`Layer ${i + 1} name`}
+                    placeholder={t('create.layer.name_ph')}
                     value={l.name}
                     onChange={(e) => updateLayer(i, { name: e.target.value })}
                   />
@@ -236,7 +238,7 @@ export function LayerEditor({ value, mode, onChange }: Props) {
             ))}
           </div>
 
-          <button type="button" className="layer-add-btn" onClick={addLayer}>+ 添加层</button>
+          <button type="button" className="layer-add-btn" onClick={addLayer}>+ {t('create.layer.add')}</button>
         </>
       )}
 

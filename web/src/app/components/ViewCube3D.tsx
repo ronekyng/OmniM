@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ThreeViewerHandle, ViewName } from './ThreeViewer';
+import { IcoChevronDown, IcoChevronLeft, IcoChevronRight, IcoChevronUp } from './Icons';
 
 type Props = {
   viewer: React.RefObject<ThreeViewerHandle | null>;
@@ -42,12 +43,18 @@ const PURE_ORTHO: ViewName[] = ['front', 'back', 'left', 'right', 'top', 'bottom
 
 export function ViewCube3D({ viewer }: Props) {
   const [currentView, setCurrentView] = useState<ViewName>('iso');
+  const currentViewRef = useRef<ViewName>('iso');
 
-  // Sync current view from viewer
+  // Sync current view from viewer. PRF-05: only call setState when the view
+  // actually changed — the old 10 Hz unconditional update churned React
+  // updates for the entire session and expanded the JS heap over 8 hours.
   useEffect(() => {
     const checkView = () => {
       const v = viewer.current?.getView();
-      if (v) setCurrentView(v);
+      if (v && v !== currentViewRef.current) {
+        currentViewRef.current = v;
+        setCurrentView(v);
+      }
     };
     checkView();
     const interval = setInterval(checkView, 100);
@@ -61,10 +68,10 @@ export function ViewCube3D({ viewer }: Props) {
     <div className="viewcube-container">
       {showArrows && (
         <>
-          <button className="vc-arrow vc-arrow-up" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.up); }} title={arrows.up}>▼</button>
-          <button className="vc-arrow vc-arrow-down" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.down); }} title={arrows.down}>▲</button>
-          <button className="vc-arrow vc-arrow-left" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.left); }} title={arrows.left}>▶</button>
-          <button className="vc-arrow vc-arrow-right" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.right); }} title={arrows.right}>◀</button>
+          <button className="vc-arrow vc-arrow-up" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.up); }} title={arrows.up}><IcoChevronDown /></button>
+          <button className="vc-arrow vc-arrow-down" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.down); }} title={arrows.down}><IcoChevronUp /></button>
+          <button className="vc-arrow vc-arrow-left" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.left); }} title={arrows.left}><IcoChevronRight /></button>
+          <button className="vc-arrow vc-arrow-right" onClick={(e) => { e.stopPropagation(); viewer.current?.setView(arrows.right); }} title={arrows.right}><IcoChevronLeft /></button>
         </>
       )}
     </div>

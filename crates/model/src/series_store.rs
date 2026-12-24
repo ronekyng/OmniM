@@ -110,8 +110,14 @@ impl SpecComponent {
         }
     }
 
-    pub fn material(mut self, m: impl Into<String>) -> Self { self.material = m.into(); self }
-    pub fn connection_type_code(mut self, c: impl Into<String>) -> Self { self.connection_type_code = c.into(); self }
+    pub fn material(mut self, m: impl Into<String>) -> Self {
+        self.material = m.into();
+        self
+    }
+    pub fn connection_type_code(mut self, c: impl Into<String>) -> Self {
+        self.connection_type_code = c.into();
+        self
+    }
 }
 
 // ============================================================
@@ -140,10 +146,23 @@ impl ParamConstraint {
         }
     }
 
-    pub fn with_default(mut self, v: f64) -> Self { self.default_value = v; self }
-    pub fn with_range(mut self, min: f64, max: f64) -> Self { self.min_value = min; self.max_value = max; self }
-    pub fn with_step(mut self, s: f64) -> Self { self.step = s; self }
-    pub fn with_fixed(mut self, f: impl Into<String>) -> Self { self.fixed_value = f.into(); self }
+    pub fn with_default(mut self, v: f64) -> Self {
+        self.default_value = v;
+        self
+    }
+    pub fn with_range(mut self, min: f64, max: f64) -> Self {
+        self.min_value = min;
+        self.max_value = max;
+        self
+    }
+    pub fn with_step(mut self, s: f64) -> Self {
+        self.step = s;
+        self
+    }
+    pub fn with_fixed(mut self, f: impl Into<String>) -> Self {
+        self.fixed_value = f.into();
+        self
+    }
 }
 
 // ============================================================
@@ -228,7 +247,10 @@ impl SeriesStore {
     }
 
     pub fn list_by_domain(&self, domain: &str) -> Vec<&Series> {
-        self.series.values().filter(|s| s.domain == domain).collect()
+        self.series
+            .values()
+            .filter(|s| s.domain == domain)
+            .collect()
     }
 
     pub fn len(&self) -> usize {
@@ -256,6 +278,82 @@ impl SeriesStore {
         set
     }
 
+    /// Find the `SpecComponent` leaf whose `component_def_id` (or name) matches,
+    /// across all loaded series. Returns `(series_id, series_name, spec)`.
+    ///
+    /// Precondition of the series gate: a reachable component always originates
+    /// from a `Component(spec)` leaf, so a reachable-but-no-spec result means
+    /// the caller mixed id/name resolution — reported as an error by the gate.
+    pub fn find_spec_for_component(
+        &self,
+        component_def_id: &str,
+        component_name: &str,
+    ) -> Option<(String, String, SpecComponent)> {
+        for series in self.series.values() {
+            if let Some(root) = &series.root_selector {
+                if let Some(spec) = find_spec_in_selector(root, component_def_id, component_name) {
+                    return Some((series.id.clone(), series.name.clone(), spec));
+                }
+            }
+        }
+        None
+    }
+
+    /// Enforce a spec's parameter constraints over a merged parameter set.
+    ///
+    /// Semantics (CATALOG_SERIES §2.4, Wave 4):
+    /// - `fixed_value` (numeric) — the merged value must equal it;
+    /// - `min_value`/`max_value` (non-zero bounds) — the merged value must lie
+    ///   inside the range;
+    /// - parameters absent from the merged set fall back to `default_value`.
+    ///
+    /// Violations return `Err` with the contract reason text (callers map it
+    /// to a 400).
+    pub fn enforce_param_constraints(
+        constraints: &[ParamConstraint],
+        merged: &mut std::collections::HashMap<String, f64>,
+    ) -> Result<(), String> {
+        // Backfill defaults first so validation sees the effective values.
+        for c in constraints {
+            merged
+                .entry(c.param_name.clone())
+                .or_insert(c.default_value);
+        }
+        for c in constraints {
+            let value = match merged.get(&c.param_name) {
+                Some(v) => *v,
+                None => continue,
+            };
+            if !c.fixed_value.is_empty() {
+                let fixed: f64 = c.fixed_value.trim().parse().map_err(|_| {
+                    format!(
+                        "param '{}': fixed value '{}' is not numeric",
+                        c.param_name, c.fixed_value
+                    )
+                })?;
+                if (value - fixed).abs() > f64::EPSILON.max(fixed.abs() * 1e-9) {
+                    return Err(format!(
+                        "param '{}' is fixed to {} by the series spec, but {} was requested",
+                        c.param_name, fixed, value
+                    ));
+                }
+            }
+            if c.min_value != 0.0 && value < c.min_value {
+                return Err(format!(
+                    "param '{}' = {} is below the series minimum {}",
+                    c.param_name, value, c.min_value
+                ));
+            }
+            if c.max_value != 0.0 && value > c.max_value {
+                return Err(format!(
+                    "param '{}' = {} exceeds the series maximum {}",
+                    c.param_name, value, c.max_value
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// Check if a specific component_def_id or name is reachable from any
     /// loaded series in this store. The SpecComponent stores the component
     /// identifier which may be either a UUID or a name, so we check both.
@@ -269,16 +367,17 @@ impl SeriesStore {
         // We can't resolve names to IDs here without the catalog, so we
         // rely on the caller passing whichever identifier matches.
         // As a fallback, check if any reachable string matches case-insensitively.
-        reachable.iter().any(|r| r.eq_ignore_ascii_case(component_def_id_or_name))
+        reachable
+            .iter()
+            .any(|r| r.eq_ignore_ascii_case(component_def_id_or_name))
     }
 
     /// Load a SeriesStore from a `.omnimseries` file (JSONC/JSON5 format).
     /// All loaded series are marked with `source: "external"`.
     pub fn load_from_file(path: &str) -> Result<Self, String> {
-        let content = std::fs::read_to_string(path)
-            .map_err(|e| format!("read {}: {}", path, e))?;
-        let mut store: SeriesStore = json5::from_str(&content)
-            .map_err(|e| format!("parse {}: {}", path, e))?;
+        let content = std::fs::read_to_string(path).map_err(|e| format!("read {}: {}", path, e))?;
+        let mut store: SeriesStore =
+            json5::from_str(&content).map_err(|e| format!("parse {}: {}", path, e))?;
         // Mark all externally-loaded series as "external" source
         for s in store.series.values_mut() {
             s.source = "external".to_string();
@@ -288,20 +387,39 @@ impl SeriesStore {
 
     /// Save the SeriesStore to a `.omnimseries` file (pretty JSON).
     pub fn save_to_file(&self, path: &str) -> Result<(), String> {
-        let json = serde_json::to_string_pretty(self)
-            .map_err(|e| format!("serialize: {}", e))?;
-        std::fs::write(path, json)
-            .map_err(|e| format!("write {}: {}", path, e))?;
+        let json = serde_json::to_string_pretty(self).map_err(|e| format!("serialize: {}", e))?;
+        std::fs::write(path, json).map_err(|e| format!("write {}: {}", path, e))?;
         Ok(())
     }
 }
 
 /// Recursively walk a selector tree, collecting all component_def_ids
 /// found at the leaf nodes (AnswerOutcome::Component).
-fn walk_selector_for_components(
+fn find_spec_in_selector(
     sel: &Selector,
-    set: &mut std::collections::HashSet<String>,
-) {
+    component_def_id: &str,
+    component_name: &str,
+) -> Option<SpecComponent> {
+    for ans in &sel.answers {
+        match &ans.outcome {
+            AnswerOutcome::NextSelector(next) => {
+                if let Some(spec) = find_spec_in_selector(next, component_def_id, component_name) {
+                    return Some(spec);
+                }
+            }
+            AnswerOutcome::Component(spec) => {
+                if spec.component_def_id == component_def_id
+                    || spec.component_def_id.eq_ignore_ascii_case(component_name)
+                {
+                    return Some(spec.clone());
+                }
+            }
+        }
+    }
+    None
+}
+
+fn walk_selector_for_components(sel: &Selector, set: &mut std::collections::HashSet<String>) {
     for ans in &sel.answers {
         match &ans.outcome {
             AnswerOutcome::NextSelector(next) => {
@@ -336,7 +454,9 @@ impl SelectionEngine {
     /// `answers` is a list of answer values to match at each selector level.
     /// Returns the SpecComponent found, or an error.
     pub fn select(series: &Series, answers: &[&str]) -> Result<SelectionResult, String> {
-        let root = series.root_selector.as_ref()
+        let root = series
+            .root_selector
+            .as_ref()
             .ok_or_else(|| format!("series '{}' has no root selector", series.name))?;
 
         let mut selector_path = Vec::new();
@@ -346,26 +466,32 @@ impl SelectionEngine {
         loop {
             selector_path.push(current_selector.id.clone());
 
-            let answer_value = answers.get(answer_idx)
-                .ok_or_else(|| format!(
+            let answer_value = answers.get(answer_idx).ok_or_else(|| {
+                format!(
                     "not enough answers for selector '{}' (question: '{}')",
                     current_selector.id, current_selector.question
-                ))?;
+                )
+            })?;
 
-            let matched_answer = current_selector.answers.iter()
+            let matched_answer = current_selector
+                .answers
+                .iter()
                 .find(|a| {
                     if a.is_numeric_range {
-                        answer_value.parse::<f64>()
+                        answer_value
+                            .parse::<f64>()
                             .map(|v| v >= a.range_min && v <= a.range_max)
                             .unwrap_or(false)
                     } else {
                         a.value.eq_ignore_ascii_case(answer_value)
                     }
                 })
-                .ok_or_else(|| format!(
-                    "no answer matches '{}' for selector '{}' (question: '{}')",
-                    answer_value, current_selector.id, current_selector.question
-                ))?;
+                .ok_or_else(|| {
+                    format!(
+                        "no answer matches '{}' for selector '{}' (question: '{}')",
+                        answer_value, current_selector.id, current_selector.question
+                    )
+                })?;
 
             match &matched_answer.outcome {
                 AnswerOutcome::NextSelector(next) => {

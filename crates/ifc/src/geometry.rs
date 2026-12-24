@@ -9,8 +9,8 @@
 //! - IFCSWEPTDISKAREASOLID (扫掠圆盘)
 //! - 各种剖面类型 (I/L/T/U/Z/Trapezoid/Ellipse/Derived/Composite)
 
-use std::collections::HashMap;
 use omnim_core as c;
+use std::collections::HashMap;
 
 use crate::{IfcDocument, IfcEntity, IfcValue};
 
@@ -137,10 +137,22 @@ fn extract_rect_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c:
     let width = doc.get_float(profile, 1)?;
     let height = doc.get_float(profile, 2)?;
     Some(vec![
-        c::Point2D { x: -width / 2.0, y: -height / 2.0 },
-        c::Point2D { x: width / 2.0, y: -height / 2.0 },
-        c::Point2D { x: width / 2.0, y: height / 2.0 },
-        c::Point2D { x: -width / 2.0, y: height / 2.0 },
+        c::Point2D {
+            x: -width / 2.0,
+            y: -height / 2.0,
+        },
+        c::Point2D {
+            x: width / 2.0,
+            y: -height / 2.0,
+        },
+        c::Point2D {
+            x: width / 2.0,
+            y: height / 2.0,
+        },
+        c::Point2D {
+            x: -width / 2.0,
+            y: height / 2.0,
+        },
     ])
 }
 
@@ -151,13 +163,19 @@ fn extract_circle_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<
     let mut pts = Vec::new();
     for i in 0..segs {
         let a = 2.0 * std::f64::consts::PI * i as f64 / segs as f64;
-        pts.push(c::Point2D { x: radius * a.cos(), y: radius * a.sin() });
+        pts.push(c::Point2D {
+            x: radius * a.cos(),
+            y: radius * a.sin(),
+        });
     }
     Some(pts)
 }
 
 /// 任意闭合轮廓 (IfcPolyline)
-pub(crate) fn extract_polyline_2d(doc: &IfcDocument, curve_entity: &IfcEntity) -> Option<Vec<c::Point2D>> {
+pub(crate) fn extract_polyline_2d(
+    doc: &IfcDocument,
+    curve_entity: &IfcEntity,
+) -> Option<Vec<c::Point2D>> {
     let points_list = match curve_entity.args.get(0) {
         Some(IfcValue::List(points)) => points,
         _ => return None,
@@ -174,11 +192,18 @@ pub(crate) fn extract_polyline_2d(doc: &IfcDocument, curve_entity: &IfcEntity) -
             }
         }
     }
-    if pts.len() >= 3 { Some(pts) } else { None }
+    if pts.len() >= 3 {
+        Some(pts)
+    } else {
+        None
+    }
 }
 
 /// 任意闭合轮廓
-fn extract_arbitrary_closed_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
+fn extract_arbitrary_closed_profile(
+    doc: &IfcDocument,
+    profile: &IfcEntity,
+) -> Option<Vec<c::Point2D>> {
     let curve_ref = doc.get_ref(profile, 2)?;
     let curve = doc.get(curve_ref)?;
     if curve.entity_type == "IFCPOLYLINE" {
@@ -190,7 +215,10 @@ fn extract_arbitrary_closed_profile(doc: &IfcDocument, profile: &IfcEntity) -> O
 }
 
 /// 带空洞的任意剖面 (仅取外轮廓)
-fn extract_arbitrary_profile_with_voids(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
+fn extract_arbitrary_profile_with_voids(
+    doc: &IfcDocument,
+    profile: &IfcEntity,
+) -> Option<Vec<c::Point2D>> {
     let outer_curve_ref = doc.get_ref(profile, 2)?;
     let curve = doc.get(outer_curve_ref)?;
     if curve.entity_type == "IFCPOLYLINE" {
@@ -204,8 +232,8 @@ fn extract_arbitrary_profile_with_voids(doc: &IfcDocument, profile: &IfcEntity) 
 ///
 /// 参数顺序: OverallWidth, OverallDepth, WebThickness, FlangeThickness, FilletRadius (opt)
 fn extract_i_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
-    let w = doc.get_float(profile, 1)?;  // OverallWidth
-    let h = doc.get_float(profile, 2)?;  // OverallDepth
+    let w = doc.get_float(profile, 1)?; // OverallWidth
+    let h = doc.get_float(profile, 2)?; // OverallDepth
     let tw = doc.get_float(profile, 3)?; // WebThickness
     let tf = doc.get_float(profile, 4)?; // FlangeThickness
 
@@ -221,15 +249,27 @@ fn extract_i_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
         c::Point2D { x: ww, y: hw - tf },
         // Right web (top to bottom)
         c::Point2D { x: tw2, y: hw - tf },
-        c::Point2D { x: tw2, y: -hw + tf },
+        c::Point2D {
+            x: tw2,
+            y: -hw + tf,
+        },
         // Bottom flange (right to left, top to bottom)
         c::Point2D { x: ww, y: -hw + tf },
         c::Point2D { x: ww, y: -hw },
         c::Point2D { x: -ww, y: -hw },
-        c::Point2D { x: -ww, y: -hw + tf },
+        c::Point2D {
+            x: -ww,
+            y: -hw + tf,
+        },
         // Left web (bottom to top)
-        c::Point2D { x: -tw2, y: -hw + tf },
-        c::Point2D { x: -tw2, y: hw - tf },
+        c::Point2D {
+            x: -tw2,
+            y: -hw + tf,
+        },
+        c::Point2D {
+            x: -tw2,
+            y: hw - tf,
+        },
         c::Point2D { x: -ww, y: hw - tf },
     ];
     Some(pts)
@@ -239,9 +279,9 @@ fn extract_i_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
 ///
 /// 参数顺序: Depth, Width, Thickness, FilletRadius (opt), EdgeRadius (opt), LegSlope (opt)
 fn extract_l_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
-    let depth = doc.get_float(profile, 1)?;  // vertical leg
-    let width = doc.get_float(profile, 2)?;  // horizontal leg
-    let thick = doc.get_float(profile, 3)?;  // thickness
+    let depth = doc.get_float(profile, 1)?; // vertical leg
+    let width = doc.get_float(profile, 2)?; // horizontal leg
+    let thick = doc.get_float(profile, 3)?; // thickness
 
     // L-angle profile (counterclockwise, standing)
     let pts = vec![
@@ -259,10 +299,10 @@ fn extract_l_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
 ///
 /// 参数顺序: Depth, Width, WebThickness, FlangeThickness, FilletRadius (opt), FlangeEdgeRadius (opt), WebEdgeRadius (opt)
 fn extract_t_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
-    let depth = doc.get_float(profile, 1)?;   // Depth (web height + flange)
-    let width = doc.get_float(profile, 2)?;   // Flange width
-    let tw = doc.get_float(profile, 3)?;      // WebThickness
-    let tf = doc.get_float(profile, 4)?;      // FlangeThickness
+    let depth = doc.get_float(profile, 1)?; // Depth (web height + flange)
+    let width = doc.get_float(profile, 2)?; // Flange width
+    let tw = doc.get_float(profile, 3)?; // WebThickness
+    let tf = doc.get_float(profile, 4)?; // FlangeThickness
 
     let ww = width / 2.0;
     let tw2 = tw / 2.0;
@@ -285,10 +325,10 @@ fn extract_t_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
 ///
 /// 参数顺序: Depth, FlangeWidth, WebThickness, FlangeThickness, FilletRadius (opt), EdgeRadius (opt), FlangeSlope (opt)
 fn extract_u_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
-    let depth = doc.get_float(profile, 1)?;      // Overall depth
-    let fw = doc.get_float(profile, 2)?;          // Flange width
-    let tw = doc.get_float(profile, 3)?;          // Web thickness
-    let tf = doc.get_float(profile, 4)?;          // Flange thickness
+    let depth = doc.get_float(profile, 1)?; // Overall depth
+    let fw = doc.get_float(profile, 2)?; // Flange width
+    let tw = doc.get_float(profile, 3)?; // Web thickness
+    let tf = doc.get_float(profile, 4)?; // Flange thickness
 
     let hw = depth / 2.0;
 
@@ -310,10 +350,10 @@ fn extract_u_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
 ///
 /// 参数顺序: Depth, Width, WebThickness, FlangeThickness, FilletRadius (opt), EdgeRadius (opt)
 fn extract_z_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
-    let depth = doc.get_float(profile, 1)?;  // Overall depth
-    let width = doc.get_float(profile, 2)?;  // Flange width
-    let tw = doc.get_float(profile, 3)?;    // Web thickness
-    let tf = doc.get_float(profile, 4)?;    // Flange thickness
+    let depth = doc.get_float(profile, 1)?; // Overall depth
+    let width = doc.get_float(profile, 2)?; // Flange width
+    let tw = doc.get_float(profile, 3)?; // Web thickness
+    let tf = doc.get_float(profile, 4)?; // Flange thickness
 
     let hw = depth / 2.0;
 
@@ -323,14 +363,26 @@ fn extract_z_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
         c::Point2D { x: 0.0, y: hw },
         c::Point2D { x: 0.0, y: hw - tf },
         c::Point2D { x: -tw, y: hw - tf },
-        c::Point2D { x: -tw, y: -hw + tf },
-        c::Point2D { x: 0.0, y: -hw + tf },
+        c::Point2D {
+            x: -tw,
+            y: -hw + tf,
+        },
+        c::Point2D {
+            x: 0.0,
+            y: -hw + tf,
+        },
         c::Point2D { x: 0.0, y: -hw },
         c::Point2D { x: width, y: -hw },
-        c::Point2D { x: width, y: -hw + tf },
+        c::Point2D {
+            x: width,
+            y: -hw + tf,
+        },
         c::Point2D { x: tw, y: -hw + tf },
         c::Point2D { x: tw, y: hw - tf },
-        c::Point2D { x: -width, y: hw - tf },
+        c::Point2D {
+            x: -width,
+            y: hw - tf,
+        },
     ];
     Some(pts)
 }
@@ -339,9 +391,9 @@ fn extract_z_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Po
 ///
 /// 参数顺序: BottomXDim, TopXDim, YDim, TopXOffset (default 0)
 fn extract_trapezium_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec<c::Point2D>> {
-    let bx = doc.get_float(profile, 1)?;    // Bottom width
-    let tx = doc.get_float(profile, 2)?;    // Top width
-    let y = doc.get_float(profile, 3)?;     // Height
+    let bx = doc.get_float(profile, 1)?; // Bottom width
+    let tx = doc.get_float(profile, 2)?; // Top width
+    let y = doc.get_float(profile, 3)?; // Height
     let off = doc.get_float(profile, 4).unwrap_or(0.0); // Top offset
 
     let bx2 = bx / 2.0;
@@ -351,8 +403,14 @@ fn extract_trapezium_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<V
     Some(vec![
         c::Point2D { x: -bx2, y: -hy },
         c::Point2D { x: bx2, y: -hy },
-        c::Point2D { x: tx2 + off, y: hy },
-        c::Point2D { x: -tx2 + off, y: hy },
+        c::Point2D {
+            x: tx2 + off,
+            y: hy,
+        },
+        c::Point2D {
+            x: -tx2 + off,
+            y: hy,
+        },
     ])
 }
 
@@ -366,7 +424,10 @@ fn extract_ellipse_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<Vec
     let mut pts = Vec::new();
     for i in 0..segs {
         let ang = 2.0 * std::f64::consts::PI * i as f64 / segs as f64;
-        pts.push(c::Point2D { x: a * ang.cos(), y: b * ang.sin() });
+        pts.push(c::Point2D {
+            x: a * ang.cos(),
+            y: b * ang.sin(),
+        });
     }
     Some(pts)
 }
@@ -458,19 +519,31 @@ fn extract_composite_profile(doc: &IfcDocument, profile: &IfcEntity) -> Option<V
 // 几何实体转换 (Geometry Entity Conversion)
 // ============================================================
 
-/// 主入口：将 IFC 几何表示项 (Representation Item) 转换为 OmniM Geometry
+/// 主入口：将 IFC 几何表示项 (Representation Item) 转换为 OmniM Geometry。
+/// 深度上限收敛自引用结构（如 #N 的 IFCBOOLEANRESULT operand 又指向 #N），
+/// 防止手写/损坏文件爆栈（审计 2026-10-30）。
 pub fn convert_ifc_item(doc: &IfcDocument, item_id: u64) -> Option<c::Geometry> {
+    convert_ifc_item_at(doc, item_id, 0)
+}
+
+/// 深度上限：真实模型的表示项树不会超过十几层；超过 48 层时按"无几何"处理。
+const MAX_ITEM_DEPTH: usize = 48;
+
+fn convert_ifc_item_at(doc: &IfcDocument, item_id: u64, depth: usize) -> Option<c::Geometry> {
+    if depth > MAX_ITEM_DEPTH {
+        return None;
+    }
     let item = doc.get(item_id)?;
     match item.entity_type.as_str() {
         "IFCEXTRUDEDAREASOLID" | "IFCEXTRUDEDAREASOLIDTAPERED" => {
             convert_extruded_area_solid(doc, item)
         }
         "IFCREVOLVEDAREASOLID" => convert_revolved_area_solid(doc, item),
-        "IFCMAPPEDITEM" => convert_mapped_item(doc, item),
+        "IFCMAPPEDITEM" => convert_mapped_item(doc, item, depth),
         "IFCFACETEDBREP" => convert_faceted_brep(doc, item),
-        "IFCBOOLEANRESULT" | "IFCBOOLEANCLIPPINGRESULT" => convert_boolean_result(doc, item),
+        "IFCBOOLEANRESULT" | "IFCBOOLEANCLIPPINGRESULT" => convert_boolean_result(doc, item, depth),
         "IFCSWEPTDISKAREASOLID" => convert_swept_disk_solid(doc, item),
-        "IFCCSGSOLID" => convert_csg_solid(doc, item),
+        "IFCCSGSOLID" => convert_csg_solid(doc, item, depth),
         _ => None,
     }
 }
@@ -490,7 +563,11 @@ fn convert_extruded_area_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c:
             let dx = crate::coord_to_f64(coords.get(0))?;
             let dy = crate::coord_to_f64(coords.get(1))?;
             let dz = crate::coord_to_f64(coords.get(2))?;
-            c::Vector3D { x: dx, y: dy, z: dz }
+            c::Vector3D {
+                x: dx,
+                y: dy,
+                z: dz,
+            }
         }
         _ => return None,
     };
@@ -537,7 +614,15 @@ fn extract_profile_with_position(
     if ox.abs() < 1e-10 && oy.abs() < 1e-10 {
         Some(profile_pts)
     } else {
-        Some(profile_pts.iter().map(|p| c::Point2D { x: p.x + ox, y: p.y + oy }).collect())
+        Some(
+            profile_pts
+                .iter()
+                .map(|p| c::Point2D {
+                    x: p.x + ox,
+                    y: p.y + oy,
+                })
+                .collect(),
+        )
     }
 }
 
@@ -605,14 +690,25 @@ fn convert_revolved_area_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c:
 
     let positioned_pts: Vec<c::Point2D> = profile_pts
         .iter()
-        .map(|p| c::Point2D { x: p.x + ox, y: p.y + oy })
+        .map(|p| c::Point2D {
+            x: p.x + ox,
+            y: p.y + oy,
+        })
         .collect();
 
     let revolve = c::Revolve {
         profile: positioned_pts,
         angle,
-        axis_origin: Some(c::Point3D { x: ax, y: ay, z: az }),
-        axis_direction: Some(c::Vector3D { x: adx, y: ady, z: adz }),
+        axis_origin: Some(c::Point3D {
+            x: ax,
+            y: ay,
+            z: az,
+        }),
+        axis_direction: Some(c::Vector3D {
+            x: adx,
+            y: ady,
+            z: adz,
+        }),
     };
 
     let pg = c::ParametricGeometry {
@@ -632,7 +728,7 @@ fn convert_revolved_area_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c:
 /// IfcRepresentationMap: arg[0] = RepresentedDefinition (MappedRepresentation type),
 ///                       arg[1] = MappingOrigin (Axis2Placement)
 /// IfcMappedItem: arg[0] = MappingSource, arg[1] = MappingTarget
-fn convert_mapped_item(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometry> {
+fn convert_mapped_item(doc: &IfcDocument, item: &IfcEntity, depth: usize) -> Option<c::Geometry> {
     // Get MappingSource
     let map_source_ref = doc.get_ref(item, 0)?;
     let map_source = doc.get(map_source_ref)?;
@@ -656,7 +752,7 @@ fn convert_mapped_item(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometr
     if let Some(IfcValue::List(items)) = rep_def.args.get(3) {
         for item_ref in items {
             if let IfcValue::Ref(child_id) = item_ref {
-                if let Some(geom) = convert_ifc_item(doc, *child_id) {
+                if let Some(geom) = convert_ifc_item_at(doc, *child_id, depth + 1) {
                     // Apply mapping transformation
                     return apply_mapping_transform(doc, item, geom);
                 }
@@ -668,7 +764,7 @@ fn convert_mapped_item(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometr
     if let Some(IfcValue::List(items)) = rep_def.args.get(3) {
         for item_ref in items {
             if let IfcValue::Ref(child_id) = item_ref {
-                if let Some(geom) = convert_ifc_item(doc, *child_id) {
+                if let Some(geom) = convert_ifc_item_at(doc, *child_id, depth + 1) {
                     return apply_mapping_transform(doc, item, geom);
                 }
             }
@@ -679,13 +775,17 @@ fn convert_mapped_item(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometr
 }
 
 /// 应用 IFCMAPPEDITEM 的 MappingTarget 变换
-fn apply_mapping_transform(doc: &IfcDocument, item: &IfcEntity, geom: c::Geometry) -> Option<c::Geometry> {
+fn apply_mapping_transform(
+    doc: &IfcDocument,
+    item: &IfcEntity,
+    geom: c::Geometry,
+) -> Option<c::Geometry> {
     let target_ref = doc.get_ref(item, 1)?;
     let target = doc.get(target_ref)?;
 
     match target.entity_type.as_str() {
-        "IFCCARTESIANTRANSFORMATIONOPERATOR3D" |
-        "IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM" => {
+        "IFCCARTESIANTRANSFORMATIONOPERATOR3D"
+        | "IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM" => {
             // arg[0] = Axis1 (X direction, optional)
             // arg[1] = Axis2 (Y direction, optional)
             // arg[2] = LocalOrigin
@@ -709,9 +809,17 @@ fn apply_mapping_transform(doc: &IfcDocument, item: &IfcEntity, geom: c::Geometr
             if let Some(mesh) = omnim_model::geometry::geometry_to_mesh(&geom) {
                 let t = c::Transform {
                     matrix: vec![],
-                    translation: Some(c::Point3D { x: ox, y: oy, z: oz }),
+                    translation: Some(c::Point3D {
+                        x: ox,
+                        y: oy,
+                        z: oz,
+                    }),
                     rotation: None,
-                    scale: Some(c::Vector3D { x: scale, y: scale, z: scale }),
+                    scale: Some(c::Vector3D {
+                        x: scale,
+                        y: scale,
+                        z: scale,
+                    }),
                 };
                 let transformed = omnim_model::geometry::transform_mesh(&mesh, &t);
                 let bbox = omnim_model::geometry::compute_bbox(&transformed);
@@ -763,7 +871,11 @@ fn convert_faceted_brep(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geomet
         )
     }
 
-    fn add_vertex(v: &mut Vec<c::Point3D>, vm: &mut HashMap<(i64, i64, i64), i32>, p: c::Point3D) -> i32 {
+    fn add_vertex(
+        v: &mut Vec<c::Point3D>,
+        vm: &mut HashMap<(i64, i64, i64), i32>,
+        p: c::Point3D,
+    ) -> i32 {
         let k = key_from_pt(&p);
         if let Some(&idx) = vm.get(&k) {
             idx
@@ -836,10 +948,19 @@ fn convert_faceted_brep(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geomet
 
     // Compute face normals
     for _ in 0..vertices.len() {
-        normals.push(c::Vector3D { x: 0.0, y: 0.0, z: 1.0 });
+        normals.push(c::Vector3D {
+            x: 0.0,
+            y: 0.0,
+            z: 1.0,
+        });
     }
 
-    let mesh = c::MeshGeometry { vertices, normals, uvs: vec![], faces };
+    let mesh = c::MeshGeometry {
+        vertices,
+        normals,
+        uvs: vec![],
+        faces,
+    };
     let bbox = omnim_model::geometry::compute_bbox(&mesh);
     Some(c::Geometry {
         id: String::new(),
@@ -885,7 +1006,11 @@ fn extract_poly_loop(doc: &IfcDocument, loop_entity: &IfcEntity) -> Vec<c::Point
 /// - UNION: 简单合并两个 mesh
 /// - DIFFERENCE/CLIPPING: 使用 boolean_subtract 引擎进行网格差集
 /// - INTERSECTION: 使用 AABB 筛选重叠区域的三角形
-fn convert_boolean_result(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometry> {
+fn convert_boolean_result(
+    doc: &IfcDocument,
+    item: &IfcEntity,
+    depth: usize,
+) -> Option<c::Geometry> {
     use omnim_model::gen_rule::boolean_subtract;
     use omnim_model::gen_rule::BooleanSubtractInput;
 
@@ -907,8 +1032,8 @@ fn convert_boolean_result(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geom
         _ => return None,
     };
 
-    let first_geom = convert_ifc_item(doc, first_ref)?;
-    let second_geom = convert_ifc_item(doc, second_ref)?;
+    let first_geom = convert_ifc_item_at(doc, first_ref, depth + 1)?;
+    let second_geom = convert_ifc_item_at(doc, second_ref, depth + 1)?;
 
     let first_mesh = omnim_model::geometry::geometry_to_mesh(&first_geom)?;
     let second_mesh = omnim_model::geometry::geometry_to_mesh(&second_geom)?;
@@ -957,7 +1082,9 @@ fn convert_boolean_result(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geom
                     continue;
                 }
                 // 计算三角形质心
-                let mut cx = 0.0_f64; let mut cy = 0.0_f64; let mut cz = 0.0_f64;
+                let mut cx = 0.0_f64;
+                let mut cy = 0.0_f64;
+                let mut cz = 0.0_f64;
                 let n = face.vertex_indices.len() as f64;
                 for vi in &face.vertex_indices {
                     let idx = *vi as usize;
@@ -967,12 +1094,17 @@ fn convert_boolean_result(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geom
                         cz += first_mesh.vertices[idx].z;
                     }
                 }
-                cx /= n; cy /= n; cz /= n;
+                cx /= n;
+                cy /= n;
+                cz /= n;
 
                 // 质心在 second_mesh AABB 内则保留
-                if cx >= min2.x - tol && cx <= max2.x + tol
-                    && cy >= min2.y - tol && cy <= max2.y + tol
-                    && cz >= min2.z - tol && cz <= max2.z + tol
+                if cx >= min2.x - tol
+                    && cx <= max2.x + tol
+                    && cy >= min2.y - tol
+                    && cy <= max2.y + tol
+                    && cz >= min2.z - tol
+                    && cz <= max2.z + tol
                 {
                     let base = vertices.len() as i32;
                     for vi in &face.vertex_indices {
@@ -982,17 +1114,28 @@ fn convert_boolean_result(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geom
                             if idx < first_mesh.normals.len() {
                                 normals.push(first_mesh.normals[idx].clone());
                             } else {
-                                normals.push(c::Vector3D { x: 0.0, y: 0.0, z: 1.0 });
+                                normals.push(c::Vector3D {
+                                    x: 0.0,
+                                    y: 0.0,
+                                    z: 1.0,
+                                });
                             }
                         }
                     }
                     faces.push(c::FaceIndices {
-                        vertex_indices: (0..face.vertex_indices.len() as i32).map(|i| base + i).collect(),
+                        vertex_indices: (0..face.vertex_indices.len() as i32)
+                            .map(|i| base + i)
+                            .collect(),
                     });
                 }
             }
 
-            let result = c::MeshGeometry { vertices, normals, uvs: vec![], faces };
+            let result = c::MeshGeometry {
+                vertices,
+                normals,
+                uvs: vec![],
+                faces,
+            };
             let bbox = omnim_model::geometry::compute_bbox(&result);
             Some(c::Geometry {
                 id: String::new(),
@@ -1060,9 +1203,17 @@ fn convert_swept_disk_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Ge
 
         // Build a local coordinate system
         let up = if dz.abs() < 0.9 {
-            c::Vector3D { x: 0.0, y: 0.0, z: 1.0 }
+            c::Vector3D {
+                x: 0.0,
+                y: 0.0,
+                z: 1.0,
+            }
         } else {
-            c::Vector3D { x: 1.0, y: 0.0, z: 0.0 }
+            c::Vector3D {
+                x: 1.0,
+                y: 0.0,
+                z: 0.0,
+            }
         };
 
         let right = c::Vector3D {
@@ -1121,7 +1272,12 @@ fn convert_swept_disk_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Ge
         return None;
     }
 
-    let mesh = c::MeshGeometry { vertices, normals, uvs: vec![], faces };
+    let mesh = c::MeshGeometry {
+        vertices,
+        normals,
+        uvs: vec![],
+        faces,
+    };
     let bbox = omnim_model::geometry::compute_bbox(&mesh);
     Some(c::Geometry {
         id: String::new(),
@@ -1168,10 +1324,10 @@ fn extract_curve_points(doc: &IfcDocument, curve: &IfcEntity) -> Vec<c::Point3D>
 ///
 /// IFCCSGSOLID 包含一个 IfcCsgTreeRoot (通常是 IfcBooleanResult)
 /// 递归处理即可
-fn convert_csg_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometry> {
+fn convert_csg_solid(doc: &IfcDocument, item: &IfcEntity, depth: usize) -> Option<c::Geometry> {
     // arg[0] = TreeRootExpression (IfcBooleanResult)
     let root_ref = doc.get_ref(item, 0)?;
-    convert_ifc_item(doc, root_ref)
+    convert_ifc_item_at(doc, root_ref, depth + 1)
 }
 
 // ============================================================
@@ -1180,13 +1336,30 @@ fn convert_csg_solid(doc: &IfcDocument, item: &IfcEntity) -> Option<c::Geometry>
 
 /// 增强的放置解析：支持完整变换矩阵 + 层级链
 #[allow(dead_code)]
-pub(crate) fn extract_placement_enhanced(doc: &IfcDocument, entity: &IfcEntity) -> Option<c::Transform> {
+pub(crate) fn extract_placement_enhanced(
+    doc: &IfcDocument,
+    entity: &IfcEntity,
+) -> Option<c::Transform> {
     let placement_ref = doc.get_ref(entity, 5)?;
     build_placement_chain(doc, placement_ref)
 }
 
 /// 递归构建放置链 (跟踪 PlacementRelTo)
 fn build_placement_chain(doc: &IfcDocument, placement_id: u64) -> Option<c::Transform> {
+    build_placement_chain_at(doc, placement_id, 0)
+}
+
+/// 深度上限：真实楼层/轴网放置链只有几层；自引用的放置链循环只能拒绝。
+const MAX_PLACEMENT_DEPTH: usize = 32;
+
+fn build_placement_chain_at(
+    doc: &IfcDocument,
+    placement_id: u64,
+    depth: usize,
+) -> Option<c::Transform> {
+    if depth > MAX_PLACEMENT_DEPTH {
+        return None;
+    }
     let placement = doc.get(placement_id)?;
     if placement.entity_type != "IFCLOCALPLACEMENT" {
         return None;
@@ -1200,7 +1373,7 @@ fn build_placement_chain(doc: &IfcDocument, placement_id: u64) -> Option<c::Tran
 
     // Check for parent placement (PlacementRelTo)
     let parent_transform = match placement.args.get(0) {
-        Some(IfcValue::Ref(parent_id)) => build_placement_chain(doc, *parent_id),
+        Some(IfcValue::Ref(parent_id)) => build_placement_chain_at(doc, *parent_id, depth + 1),
         _ => None,
     };
 
@@ -1211,11 +1384,23 @@ fn build_placement_chain(doc: &IfcDocument, placement_id: u64) -> Option<c::Tran
             let combined = c::Transform {
                 matrix: vec![],
                 translation: Some(c::Point3D {
-                    x: local_transform.translation.as_ref().map(|t| t.x).unwrap_or(0.0)
+                    x: local_transform
+                        .translation
+                        .as_ref()
+                        .map(|t| t.x)
+                        .unwrap_or(0.0)
                         + parent.translation.as_ref().map(|t| t.x).unwrap_or(0.0),
-                    y: local_transform.translation.as_ref().map(|t| t.y).unwrap_or(0.0)
+                    y: local_transform
+                        .translation
+                        .as_ref()
+                        .map(|t| t.y)
+                        .unwrap_or(0.0)
                         + parent.translation.as_ref().map(|t| t.y).unwrap_or(0.0),
-                    z: local_transform.translation.as_ref().map(|t| t.z).unwrap_or(0.0)
+                    z: local_transform
+                        .translation
+                        .as_ref()
+                        .map(|t| t.z)
+                        .unwrap_or(0.0)
                         + parent.translation.as_ref().map(|t| t.z).unwrap_or(0.0),
                 }),
                 rotation: local_transform.rotation.or(parent.rotation),
@@ -1302,8 +1487,17 @@ fn extract_axis2_placement_3d(doc: &IfcDocument, placement: &IfcEntity) -> Optio
 
     Some(c::Transform {
         matrix: vec![],
-        translation: Some(c::Point3D { x: lx, y: ly, z: lz }),
-        rotation: Some(c::Rotation { x: qx, y: qy, z: qz, w: qw }),
+        translation: Some(c::Point3D {
+            x: lx,
+            y: ly,
+            z: lz,
+        }),
+        rotation: Some(c::Rotation {
+            x: qx,
+            y: qy,
+            z: qz,
+            w: qw,
+        }),
         scale: None,
     })
 }

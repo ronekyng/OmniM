@@ -1,5 +1,7 @@
+import { useI18n } from '../../shared/i18n';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { api } from '../../shared/api';
+import { notify } from '../../shared/toast';
 import type { AmirChatResponse } from '../../shared/types';
 
 const JSON_KEY_RE = /("(?:[^"\\]|\\.)*")\s*:/g;
@@ -287,6 +289,7 @@ type ChatMessage = {
 };
 
 export function OmniPanel({ onExecuted }: { onExecuted: () => void }) {
+  const { t } = useI18n();
   const [showPanel, setShowPanel] = useState(false);
   const [activeTab, setActiveTab] = useState<'console' | 'ai'>('console');
 
@@ -401,6 +404,9 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
         success: response.success,
         timestamp: Date.now(),
       }]);
+      for (const w of response.warnings?.slice(0, 5) ?? []) {
+        notify.warning(w);
+      }
       if (response.success) {
         setConsoleInput('');
         onExecuted();
@@ -656,7 +662,16 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
         let execError: string | null = null;
         for (const cmd of response.commands) {
           try {
-            await api.executeOmcom(cmd);
+            const result = await api.executeOmcom(cmd);
+            // Sentinel undo/redo ("amir-undo"/"amir-redo") results must not
+            // disappear (empty stack = a visible refusal).
+            if (!result.success) {
+              execError = `${(cmd as { id?: string })?.id ?? 'command'}: ${result.message}`;
+              break;
+            }
+            for (const w of result.warnings?.slice(0, 3) ?? []) {
+              notify.warning(w);
+            }
           } catch (e) {
             execError = `Command failed: ${e instanceof Error ? e.message : String(e)}`;
             break;
@@ -693,6 +708,17 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
     setExpandedCmd(expandedCmd === id ? null : id);
   }
 
+  function selectTab(tab: 'console' | 'ai') {
+    setActiveTab(tab);
+    requestAnimationFrame(() => document.getElementById(`omni-tab-${tab}`)?.focus());
+  }
+
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    selectTab(activeTab === 'console' ? 'ai' : 'console');
+  }
+
   function togglePanel(tab: 'console' | 'ai') {
     if (showPanel && activeTab === tab) {
       setShowPanel(false);
@@ -709,24 +735,36 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
       {showPanel && (
         <div className="omni-panel">
           <div className="omni-tabs">
-            <button
-              className={`omni-tab ${activeTab === 'console' ? 'active' : ''}`}
-              onClick={() => setActiveTab('console')}
-            >
-              {'>_ Console'}
-            </button>
-            <button
-              className={`omni-tab ${activeTab === 'ai' ? 'active' : ''}`}
-              onClick={() => setActiveTab('ai')}
-            >
-              AI
-            </button>
+            <div className="omni-tablist" role="tablist" aria-label={t('console.bottom_panel')} onKeyDown={onTabKeyDown}>
+              <button
+                id="omni-tab-console"
+                role="tab"
+                aria-selected={activeTab === 'console'}
+                aria-controls="omni-panel-console"
+                tabIndex={activeTab === 'console' ? 0 : -1}
+                className={`omni-tab ${activeTab === 'console' ? 'active' : ''}`}
+                onClick={() => setActiveTab('console')}
+              >
+                {'>_ Console'}
+              </button>
+              <button
+                id="omni-tab-ai"
+                role="tab"
+                aria-selected={activeTab === 'ai'}
+                aria-controls="omni-panel-ai"
+                tabIndex={activeTab === 'ai' ? 0 : -1}
+                className={`omni-tab ${activeTab === 'ai' ? 'active' : ''}`}
+                onClick={() => setActiveTab('ai')}
+              >
+                AI
+              </button>
+            </div>
             <div className="omni-tab-spacer" />
-            <button className="omni-btn close" onClick={() => setShowPanel(false)} title="Close">&times;</button>
+            <button className="omni-btn close" onClick={() => setShowPanel(false)} title={t('console.close')}>&times;</button>
           </div>
 
           {activeTab === 'console' ? (
-            <div className="omni-body omni-body-console">
+            <div id="omni-panel-console" className="omni-body omni-body-console" role="tabpanel" aria-labelledby="omni-tab-console" tabIndex={0}>
               {showReference ? (
                 <div className="console-reference">
                   {commandGroups.map(group => (
@@ -830,11 +868,11 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
                 <button className="omni-btn" onClick={() => setShowReference(!showReference)}>
                   {showReference ? 'Console' : 'Reference'}
                 </button>
-                <button className="omni-btn" onClick={clearHistory}>Clear</button>
+                <button className="omni-btn" onClick={clearHistory}>{t('console.clear')}</button>
               </div>
             </div>
           ) : (
-            <div className="omni-body">
+            <div id="omni-panel-ai" className="omni-body" role="tabpanel" aria-labelledby="omni-tab-ai" tabIndex={0}>
               <div className="aichat-body">
                 {messages.length === 0 && !aiError && (
                   <div className="aichat-empty">
@@ -896,7 +934,7 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
                   value={aiInput}
                   onChange={e => setAiInput(e.target.value)}
                   onKeyDown={handleAiKeyDown}
-                  placeholder="Ask AMIR something…"
+                  placeholder={t('console.ask_amir_something')}
                   rows={2}
                   disabled={loading}
                 />
@@ -910,7 +948,7 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
               </div>
 
               <div className="omni-footer-actions">
-                <button className="omni-btn" onClick={newConversation}>New</button>
+                <button className="omni-btn" onClick={newConversation}>{t('console.new')}</button>
               </div>
             </div>
           )}
@@ -921,14 +959,14 @@ historyRawRef.current = [...historyRawRef.current, consoleInput];
         <button
           className={`omni-toggle ${showPanel && activeTab === 'console' ? 'active' : ''}`}
           onClick={() => togglePanel('console')}
-          title="Omcom Console (Ctrl+`)"
+          title={t('console.omcom_console_ctrl')}
         >
           {'>_ Console'}
         </button>
         <button
           className={`omni-toggle ${showPanel && activeTab === 'ai' ? 'active' : ''}`}
           onClick={() => togglePanel('ai')}
-          title="AI Assistant"
+          title={t('console.ai_assistant')}
         >
           AI
         </button>

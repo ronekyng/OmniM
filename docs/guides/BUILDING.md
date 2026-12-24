@@ -1,3 +1,10 @@
+---
+title: "Building OmniM"
+status: current
+last_updated: 2026-10-29
+applies_to: "repo"
+evidence: "commands and paths verified in the repo 2026-10-27"
+---
 # Building OmniM
 
 [English](BUILDING.md) | [简体中文](BUILDING.zh-CN.md)
@@ -6,7 +13,7 @@ How the workspace is organized, how to build and run it, and what to do when thi
 
 ## Workspace Layout
 
-A single Cargo workspace (`Cargo.toml`, resolver 2) with eight crates under `crates/`, plus a TypeScript web app under `web/` and protobuf definitions in `proto/`. See [ARCHITECTURE_MAP.md](ARCHITECTURE_MAP.md) for crate responsibilities.
+A single Cargo workspace (`Cargo.toml`, resolver 2) with seven crates under `crates/`, plus a TypeScript web app under `web/` and protobuf definitions in `proto/`. See [ARCHITECTURE_MAP.md](ARCHITECTURE_MAP.md) for crate responsibilities.
 
 ```
 OmniM/
@@ -16,13 +23,13 @@ OmniM/
 │   ├── core/               # omnim-core — shared enums/domain primitives + proto codegen (build.rs)
 │   ├── model/              # omnim-model — unified data model, catalog, library, persistence
 │   ├── sketch/             # omnim-sketch — sketch entities + constraint solver
-│   ├── omcom/              # the Omcom DSL interpreter (does the actual model mutation)
+│   ├── omcom/              # omnim-omcom — typed command Validator/Executor (undo/redo; no text parser)
 │   ├── server/             # omnim-server — Axum REST API; binary name `omnim`
 │   ├── ifc/                # omnim-ifc — IFC import/export
 │   └── amir/               # AMIR AI instruction layer (providers: mock/openai/anthropic)
 ├── web/                    # React 19 + Vite + three.js frontend
 ├── scripts/                # dev/test helper scripts (see below)
-└── *.ifc                   # IFC test fixtures
+└── fixtures/ifc/           # IFC test fixtures
 ```
 
 ## Build Commands
@@ -52,7 +59,8 @@ Environment variables (read in `crates/server/src/main.rs` and `crates/amir/src/
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `OMNIM_PROJECT` | `project.omnim` | Project file to load (created if missing). Non-default paths are saved back to on mutation. On `cargo run`, the CWD is the **crate dir** (`crates/server/`), so use `../project.omnim` or an absolute path to point at files in the repo root. |
+| `OMNIM_PROJECT` | `project.omnim` | Project file to load **and save** (created if missing). On `cargo run`, the CWD is the **crate dir** (`crates/server/`), so use `../project.omnim` or an absolute path to point at files in the repo root. |
+| `OMNIM_EPHEMERAL` | unset | `1`/`true`/`yes` runs the server fully in memory — no file writes at all. |
 | `OMNIM_HOST` | `0.0.0.0` | Bind host. |
 | `OMNIM_PORT` | `3000` | Bind port. |
 | `AMIR_PROVIDER` | `mock` | LLM provider: `mock` (no key needed), `openai`, or `anthropic`. |
@@ -68,6 +76,19 @@ Data files:
 
 - **Library**: `~/.omnim/library.omnimlib` if present, otherwise the built-in seeded catalog (`crates/model/src/seed_catalog.rs`). If that file exists but fails to parse, the server prints a warning and falls back to seeded defaults.
 - **Project**: `$OMNIM_PROJECT`, created fresh if unreadable.
+
+### Persistence
+
+Persistence is **on by default** (as of 2026-10-28). The exact behavior in `crates/server/src/main.rs` is:
+
+1. `project_file = OMNIM_PROJECT`, defaulting to the literal `project.omnim`.
+2. `save_path = Some(project_file)` **unless `OMNIM_EPHEMERAL` is `1`/`true`/`yes`**, which disables all file writes.
+3. `Project::save` writes atomically: serialize to `{path}.tmp`, then rename over the target. Failures to save are logged (`Auto-save failed: ...`) and do not fail the request. A failing request never persists — the in-memory mutation already exists.
+
+Coverage is still partial:
+
+- **Saved** (executor path): create/delete object, `/api/omcom`, `/api/undo`, `/api/redo`, `/api/genrule`, sketch mutations (create/delete/entity/constraint), plus `update_object` and the four feature handlers; explicit `POST /api/project/save`.
+- **Saved**: everything else, including transform/parent/connect, materials, measurements, administrative/breakdown, series, catalog definitions, catalog instantiation and IFC import. Only `.omnimlib` import into the session-global library is outside project persistence. Full matrix in [WRITE_PATHS.md](../architecture/WRITE_PATHS.md).
 
 Debug notes: the literal `serve` argument typed after the binary is ignored. Logging is plain `eprintln!` in places; a cold start regenerates proto types via `crates/core/build.rs` (`OUT_DIR`).
 
@@ -97,14 +118,16 @@ Scripts live in `scripts/` and all resolve paths relative to the repo root (`cd 
 | `dev-server.sh` | Kills anything on `:3000` (fuser/lsof), `cargo build`, then starts `./target/debug/omnim` with `OMNIM_PROJECT`. | Prints both `localhost` and a **WSL2 eth0 IP** line when it detects one — the WSL URL is only meaningful under WSL2. Port is `OMNIM_PORT`-aware. |
 | `dev-web.sh` | Sources nvm (`use 24`), `npm install` if `node_modules` missing, then `npm run dev`. | Exits with instructions if `node` is unavailable on Linux. Serves at :5173. |
 | `stop-server.sh` | Kills the process on `OMNIM_PORT` (default 3000) and reports port status via `ss`. | None; safe to repeat. |
-| `test-all.sh` | Runs `cargo test` for the whole workspace, then (if node exists) `npm install && npm run build` in `web/`. | **Does not run web unit tests** — just the Vite build. Run `npm run test` in `web/` separately; see [TESTING.md](TESTING.md). |
+| `test-all.sh` | Runs `check_docs.py`, `check_write_paths.py`, `cargo test`, then (if node exists) `npm test && npm run build` in `web/`. | Does **not** run `check_ui_contracts.py` or `gen_keymap.py --check`. See [TESTING.md](TESTING.md). |
+| `check_docs.py` | Validates relative links, code fences, duplicate numbered headings, front matter, and en/zh heading parity. | Run before committing documentation changes; runs in CI. |
+| `check_ui_contracts.py` | Validates requirement-ID uniqueness, PRD presence, keymap conflicts, and unknown `OMNI-*` error codes. `--strict` also fails when contract debt exceeds the recorded ceiling. | Requires `docs/` and `web/src/`. |
+| `gen_keymap.py` | `--check` validates [KEYBOARD_MAP](../reference/KEYBOARD_MAP.md) and en/zh parity; `--emit --write` writes `docs/reference/keymap.json`. | Consistency only until the command registry lands. |
 
 ## Troubleshooting
 
 - **Port 3000 already in use.** Either run `scripts/stop-server.sh`, or pick another port: `OMNIM_PORT=3100 cargo run -p omnim-server --bin omnim` (then point the Vite proxy at that port). Old server instances of this very project are the usual culprit — `dev-server.sh` kills them for you.
 - **AI chat doesn't call a real LLM.** With no env configured, `AmirConfig::from_env()` defaults `AMIR_PROVIDER` to `mock`, which produces canned responses. To use a real provider, export `AMIR_PROVIDER=openai|anthropic` plus `AMIR_API_KEY` (or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`). This mock fallback is by design, so keyless demos work offline.
-- **Project data didn't persist / reappear.** Remember `OMNIM_PROJECT` defaults to a relative `project.omnim`, resolved against the server's CWD (the crate dir under `cargo run`). Set an absolute path if you wonder where the file went. `fixtures/my-project.omnim` is a sample you can point at.
+- **Project data didn't persist / reappear.** Defaults persist to `project.omnim` / `$OMNIM_PROJECT`; check that `OMNIM_EPHEMERAL` is not `1`/`true`/`yes` and that the server CWD points at the file you expect. `.omnimlib` imports are library state, not project state. Full matrix: [WRITE_PATHS.md](../architecture/WRITE_PATHS.md).
 - **Bad library file at `~/.omnim/library.omnimlib`.** A parse failure logs a warning and silently uses the seeded catalog; delete or fix the file to stop the warning.
 - **WSL2 networking.** `dev-server.sh` prints a WSL2 eth0 IP; from Windows use that URL instead of localhost if localhost forwarding doesn't work.
-- **Stale `scripts/update_roadmap.py`.** It's a one-off, left in place; not part of any build/test flow. Ignore it.
 - **web build fails on Node.** `dev-web.sh` and the README assume nvm; `nvm install --lts` then retry.

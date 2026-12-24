@@ -1,6 +1,15 @@
+---
+title: "OmniM Unified Data Model"
+status: design
+last_updated: 2026-11-03
+applies_to: "proto/, crates/model"
+evidence: "n/a (design contract)"
+---
 # OmniM Unified Data Model
 
 > **Last updated: 2026-10-27, audited against code** (`proto/omnim.proto`, `proto/omcom.proto`, `crates/model/**`, `crates/sketch/**`, `crates/ifc/**`). Blocks marked *design specification* describe the target model and are not yet in the proto/code; capabilities marked 🗓 Planned are design goals awaiting implementation.
+>
+> **Dual-track maintenance obligation**: `DATA_MODEL.zh-CN.md` is a **maintained translation** of this document. When editing this English document, update the Chinese twin in the same change: keep section numbering, tables, and proto blocks aligned. Do not let either side drift.
 
 ## 1. Overview
 
@@ -102,7 +111,32 @@ Across all four engineering domains, component geometry is conceptually classifi
 
 > **Cross-platform reference**: The 4-class taxonomy is derived from the cross-platform analysis (`docs/research/comparative_analysis.md §2-4`): Revit Wall/Floor/Roof (surface), Revit Beam/Column + Civil 3D Corridor (linear), point clouds + TIN surfaces (point), E3D primitives + SolidWorks parts (body).
 
-**Library vs Project**: The **Library** is a **session-level global singleton** holding the master Component Catalog (`CatalogStore`), Component templates (`ComponentStore`), and feature tree templates (`FeatureTreeRegistry`). It is loaded once per session and shared across all projects. The **SeriesStore** is an **independent module** — it defines spec decision trees that reference Library content by ComponentDef ID. The **Project** holds a private `SeriesStore` (project-specific series) and `external_series_refs` (references to external series). Project does **not** hold a Library reference. See [§14](#14-component-catalog-元件库-paragon) and [§15](#15-series-library-系列库--等级库--specon).
+#### Semantic name vs. Genesis class (dual-axis model)
+
+The classification above binds to **how an instance is created (its Genesis / 创成方式)**, not to the object's semantic name:
+
+- **ObjectType (`Wall`, `Slab`, `Pipe`…) = the semantic role** in its domain: which IFC class it maps to, which domain it belongs to, what it hosts (doors/windows host on walls; rooms are enclosed by walls), and how it is quantified (surfaces/finishes for surface-panel objects; linear metres/DN for linear ones; unit count for bodies).
+- **Genesis class (Surface / Linear / Point / Body) = the creation method of *this instance***, recorded per object (its GenRule/catalog feature tree), never inferred from the name.
+
+**One semantic name can legally have multiple genesis classes** — this is how irregular components are covered without new ObjectTypes. The wall spectrum:
+
+| Wall created as | Genesis class | Scenario |
+|---|---|---|
+| Centerline + layered thickness | **Surface · panel** | Standard straight/L-shaped walls (the current default) |
+| Closed sketch boundary | **Surface · region** | Face-based wall pieces, thick wall slabs, grandstand side walls |
+| Primitive/boolean/freeform operations | **Body** | Sculpted/double-curved curtain walls, Revit-style in-place / massing-driven walls |
+| Alignment + varying section + terrain target | **Linear** | Retaining walls/slope walls/curbs — genuinely civil linear components |
+
+#### Governance: classification decides the implementation
+
+1. **Same class → one implementation family**: all Surface objects (wall/slab/roof/floor) share the LayerExtrusion family — one LayerEditor semantics, one preview language, one layer-template system, one validation entry. "A slab differs from a pipe" (family boundary), "a slab resembles a wall" (same family, different Form) — both true.
+2. **One family, many Forms, Forms are enumerated**: LayerExtrusion has `panel` (open centerline) and `region` (closed boundary); roof adds footprint/extrusion-profile; slab adds rect-quick/polygon. The UI's pick mode derives from the *form* (`form → pickMode`), not from ad-hoc per-type tables.
+3. **No cross-class implementation**: an implementation carrying another class's semantics (DN, elbows, terrain targets for walls; LayerExtrusion for pipes) is forbidden. Note: a wall's *LayerExtrusion generator* may share the low-level "constant section swept along a path" primitive with LinearComponent — that primitive carries no class semantics and lives below classification ("classification decides the implementation" governs GenRule families, not geometry utilities).
+4. **Authorization matrix, keyed by `(objectType, genesis class/form)`**: the genrule dispatch checks the matrix (defaults: wall→panel, slab/floor→region, beam/pipe/duct→constant-section linear, tank/pump/valve→primitive…); any combination outside the matrix returns "creation method not authorized for this object type" and a 400. Extended authority — e.g. `wall × Linear` (with a terrain target, i.e. retaining wall) — is granted explicitly by adding a matrix row, then implemented.
+
+> Model source: agreed in the 2026-10-27 path-abstraction discussion (migration history in status/CHANGELOG.md); this subsection is the design contract. Implementation: delivered 2026-10-28 (`gen_rule::matrix` + `gen_rule::path_geom`, and the `path { points, closed }` contract).
+
+**Library vs Project**: The **Library** is a **session-level global singleton** holding the master Component Catalog (`CatalogStore`), Component templates (`ComponentStore`), and feature tree templates (`FeatureTreeRegistry`). It is loaded once per session and shared across all projects. The **SeriesStore** is an **independent module** — it defines spec decision trees that reference Library content by ComponentDef ID. The **Project** holds a private `SeriesStore` (project-specific series) and `external_series_refs` (references to external series). Project does **not** hold a Library reference. See [§14](#14-component-catalog-元件库--paragon) and [§15](#15-series-library-系列库--等级库--specon).
 
 ---
 
@@ -230,7 +264,7 @@ enum ObjectStatus {
 }
 ```
 
-> **Implemented today** (Rust struct, `crates/model/src/object.rs`): `id`, `name`, `description`, `object_type`, `status`, `properties`, `property_sets`, `geometry`, `material_id` (optional; shown above as `material`), `parent_id` (structural tree parent), `tags`, `ifc_class`, plus modeling fields `features`, `sketch_ids`, `dirty`, `catalog_ref`. The `ObjectStatus` values above match `proto/omnim.proto` exactly.
+> **Implemented today** (Rust struct, `crates/model/src/object.rs`): `id`, `name`, `description`, `object_type`, `status`, `properties`, `property_sets`, `geometry`, `material_id` (optional; shown above as `material`), `parent_id` (structural tree parent), `tags`, `ifc_class`, plus modeling fields `features`, `sketch_ids`, `dirty`, `catalog_ref`, and the building-datum fields **`elevation`** (optional f64, metres — meaningful on `BuildingStorey`, IfcBuildingStorey.Elevation, P8-S1) and **`level_id`** (optional — attachment to a `BuildingStorey` object; the server validates the target type). The `ObjectStatus` values above match `proto/omnim.proto` exactly.
 >
 > **🗓 Planned fields** (not yet in the struct or proto): `transform` (per-object world transform; transforms are currently applied at API level via `PUT /api/objects/{id}/transform`), `created_at`/`created_by`, `modified_at`/`modified_by`, `version_id`, `previous_version_id` (version/audit records live in §10, itself still a design spec), `ad_id` (§18), `pbs_ids` (§19), `crs_id` (§21).
 
@@ -566,6 +600,7 @@ enum ConstraintType {
   TRACTION = 28;           // traction constraint (contact)
   TORSION_CONTINUITY = 29; // G3 torsion continuity
 }
+```
 
 > **Planned sketch entities** (from SOLIDWORKS, `docs/research/solidworks_components.md §4.0`): `Slot` (3 variants: Straight/Arc/Conical), `Conic` (endpoints + Rho value — elliptical/parabolic/hyperbolic based on Rho), `Parabola`, `SketchText` (extrudable/cuttable 3D text), `BeltChain` (pulley/sprocket layout sketch), `EquationCurve` (parametric equation-driven curve). Designed as additions to the `SketchEntity` oneof above — 🗓 Planned, not yet in proto/omcom.proto or `omnim_sketch`.
 
@@ -991,7 +1026,7 @@ message GenRule {
 | 1. Primitive | Plant, Mechanical | Tank, Pump, Valve, Gear | Maps type parameters directly to a single primitive (Body components) |
 | 2. LayerExtrusion | Building | Wall, Slab, Floor, Roof | Expands the surface boundary + layer structure into multiple Extrusions; the primary GenRule for **Surface** components |
 | 3. LinearComponent | Building, Civil, Plant | Beam, Column, Road, Bridge, Pipe, CableTray | Path + variable cross-section + external constraints; the GenRule for **Linear** components |
-| 4. Assembly | Mechanical, Plant | Equipment, Assemblies | Composes multiple primitives into one object (Body components) |
+| 4. Assembly | Mechanical, Plant | Equipment, Assemblies | Composes primitives into one merged object (legacy); **since 2026-10-30** also a container form: `/api/assemblies` creates an `Assembly` container with `Component`/`Part` children (see [ASSEMBLY](ASSEMBLY.md)) |
 | 5. BooleanSubtract | All | Openings, SNO | Performs boolean subtraction on existing geometry |
 
 ### 6.3 Domain GenRule Mapping
@@ -1108,6 +1143,8 @@ Doors and windows can be expressed as cross-section variation rules (a layer's t
 
 **Explicit Wall Openings collection** (from Revit, `docs/research/revit_components.md §5.1`): Revit tracks openings as named, schedulable, independently-editable members (Door/Window Opening). As an alternative to the cross-section variation approach above, openings can be modeled as an explicit `Openings` collection on the wall — each opening is a child object with its own identity, dimensions, and schedule data, referencing a host wall and a location along the wall path.
 
+**Opening panel variants (Phase 8-1, 2026-11-03)**: door/window requests accept `leaf_count` (doors 1–2, windows 1–4; mullions between leaves), `with_sill` (outward sill slab below the opening base) and `with_lintel` (spanning beam above the head, ≥0.08 m). The geometry follows the established panel+frame convention (`build_opening_panel(width, height, thickness, PanelOptions)`), and objects record `leaf_count/with_sill/with_lintel/frame_type`. **Door/window schedule** (quantity/schedule): `GET /api/schedules/openings?root_id=` groups Door/Window objects over the root's subtree (or the whole project) by (type, opening size [mm], frame variants) and returns rows `{ object_type, width_mm, height_mm, leaf_count, with_sill, with_lintel, frame_type, count }`. **Still uncovered (🔀/🗓)**: the host wall is **not re-cut** (openings are void volumes), proper muntins/louvre geometry, and sloped windows.
+
 **Variation interpolation methods**: Based on Bentley OBM Built-Up girder analysis (`docs/research/bentley_openroads_components.md §2.1.3`), the interpolation methods are extended from a simple linear to 6 methods: Constant, Linear, Parabolic Up/Down, Circular Up/Down. These cover the full range of structural cross-section variation observed across all researched platforms.
 
 **Multi-segment variable cross-section**: Based on Bentley OBM Beam Rows + Different End Template and OTD multi-Tunnel-Unit analysis, a `CrossSectionSegment` list enables per-segment section definition. When `start_section == end_section` within a segment, the segment is a simple sweep (no loft) — matching the "segment-interpolation + segment-jump" engineering reality observed in OTD §4.1.
@@ -1118,9 +1155,11 @@ Doors and windows can be expressed as cross-section variation rules (a layer's t
 
 **Rebar as LinearComponent** (from Tekla Structures, `docs/research/tekla_components.md §6.1`): Reinforcement rebar is a LinearComponent with a circular cross-section sweeping along a path (straight or bent). Key parameters beyond the base LinearComponent include: Size (diameter), Grade (e.g., B500B), RadiusValues (bending radii), OnPlaneOffsets / FromPlaneOffset (positioning), StartHook / EndHook (hook angles), SpliceType / SpliceOffsets (splicing), StirrupType (stirrup vs. non-stirrup), ExcludeType (distribution pattern). Rebar modifiers (RebarPropertyModifier, RebarSplitter, RebarEndDetailModifier) are modeled as post-generation feature operations in the Feature Engine.
 
-**Level-constrained vertical extent** (from Revit, `docs/research/revit_components.md §5.1`): Building vertical elements (Wall/Floor/Roof) are constrained to levels (top/bottom) rather than absolute heights. LinearComponentGen supports a `top_level_id` / `bottom_level_id` constraint concept for building-domain parity: the vertical extent is resolved relative to named level elevations, enabling automatic height adjustment when level elevations change.
+**Level-constrained vertical extent** (from Revit, `docs/research/revit_components.md §5.1`): Building vertical elements (Wall/Floor/Roof) are constrained to levels (top/bottom) rather than absolute heights. LinearComponentGen supports a `top_level_id` / `bottom_level_id` constraint concept for building-domain parity: the vertical extent is resolved relative to named level elevations, enabling automatic height adjustment when level elevations change. **Status (2026-10-29, P8-S1 + P8-S2)**: the datum substrate has landed — `OmniObject.elevation` on storeys, `level_id` association, and the grid datum store (`Project.grids`, `/api/grids` CRUD). **Vertical-extent constraints are implemented**: `bottom_level_id` + `top_level_id` (both-or-neither, validated; top must be above bottom) resolve `elevation` to the bottom storey and, for path-driven (`PathSweep`) geometry — the Wave-3 building family — shift the path base and set the sweep height to `top − bottom`. Changing a storey's elevation re-resolves every constrained object as a **single undo step** (`Command::ModifyObject.cascade`), and deleting a still-referenced storey is rejected. The web creation panel exposes bottom/top level selectors for the layered family (P8-S3), and IFC export writes the storey’s native `Elevation` attribute. **Remaining (🔀/🗓)**: plain-geometry objects receive the `elevation` datum only (their mesh is not rewritten), and catalog `Component` placements (Extrude-feature geometry) are not re-evaluated from level constraints yet. **P8-S4**: routed pipes instantiate the `Pipe-Path` feature tree (`PathSweep` with `PathSweepSection::Circular`), so the pipe route is feature-tree geometry, not a loose mesh.
 
 **Connector-to-Connector creation mode** (from Revit, `docs/research/revit_components.md §7`): MEP elements (Pipe/Duct/CableTray) in Revit are created by selecting a start and end Connector, not just a path. This is an additional LinearComponent creation mode: instead of specifying a geometric path, the user picks two Connectors on existing components, and the system auto-routes the path between them (respecting slope, clearance, and connection type rules). The `main_path` is then generated automatically rather than user-specified.
+
+**Branched piping (Phase 8-3, 2026-11-03)**: `POST /api/genrule` pipe requests support `branch_of` (host pipe id) + `branch_point` + `target` (optional `branch_radius`). `branch_point` snaps onto the host `route_points` polyline (tolerance 0.1 m); a **tee fitting** is created under the host (`fitting_type=tee`, `branch_pipe_id`, `bore`) together with a **branch pipe** (`Pipe-Path` feature-tree instantiation with route [snapped point, target]; the `branch-in` start connector faces the tee, `end` is free, `host_pipe_id` records ownership). The whole action is recorded as a **single undo step** via `record_create_batch`. Refused domains: missing host (404) / not a pipe / no route / branch point beyond tolerance / `target` equal to `branch_point`. The tee body is placeholder geometry (same convention as the elbow: a sphere marking the junction; a swept three-way body is a future refinement). **Still uncovered (🔀/🗓)**: fitting feature templates, the `ComponentSequence` element-series mode (§6.5), P&ID.
 
 ### 6.5 LinearComponent Component Sequence Mode (E3D BRANCH)
 
@@ -1167,7 +1206,7 @@ These sampling node types should be added to the `LinearComponentGen` input as a
 
 **Flowchart-style VariationRule (SAC pattern)**: The current `VariationRule` supports simple interpolation (constant/linear/smooth). Future enhancement should support Civil3D Subassembly Composer-style flowchart logic — `Sequence`, `Decision`, `Switch` nodes — enabling conditional geometry generation based on parameters, targets, and external conditions.
 
-> **Design Specification**: The TerrainModel, LogicalObject, BooleanSubtract Enhancement, Assembly Enhancement, and Constraint System (§6.8-§6.12) are design specifications. Their protobuf messages are defined in this document but may not yet be implemented in the codebase/proto files.
+> **Design Specification**: The TerrainModel, LogicalObject, BooleanSubtract Enhancement and Constraint System (§6.8-§6.12) are design specifications; their protobuf messages are defined in this document but may not yet be implemented in the codebase/proto files. **Assembly Enhancement is partially delivered** (2026-10-30): container object + parts via `CreateAssemblyOperation` (see [ASSEMBLY](ASSEMBLY.md)); kinematic joints and nested assemblies remain specification.
 
 ### 6.8 TerrainModel (TIN Surface)
 

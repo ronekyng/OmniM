@@ -78,6 +78,8 @@ enum ObjectType {
   OBJECT_TYPE_CHILLER = 113;
   OBJECT_TYPE_TRANSFORMER = 114;
   OBJECT_TYPE_LUMINAIRE = 115;
+  // 2026-10-29 P8: host-relative void volume (IfcOpeningElement)
+  OBJECT_TYPE_OPENING = 116;
   OBJECT_TYPE_ROAD = 200;
   OBJECT_TYPE_BRIDGE = 201;
   OBJECT_TYPE_TUNNEL = 202;
@@ -88,6 +90,8 @@ enum ObjectType {
   OBJECT_TYPE_PIER = 207;
   OBJECT_TYPE_MANHOLE = 208;
   OBJECT_TYPE_ABUTMENT = 209;
+  // 2026-11-03 Phase 8-2 (ROADMAP civil): triangulated terrain surface
+  OBJECT_TYPE_TERRAIN_MODEL = 210;
   OBJECT_TYPE_TANK = 300;
   OBJECT_TYPE_PUMP = 301;
   OBJECT_TYPE_VALVE = 302;
@@ -515,6 +519,11 @@ message ConnectorDef {
   string bore_expr = 16;
   string connection_type_code = 17;
   ConnectorRole role = 18;
+  // 2026-10-28 Wave 4: flange orientation (the "up" axis of the connector
+  // face, perpendicular to `direction`). Expression-resolved like the others.
+  string up_x_expr = 19;
+  string up_y_expr = 20;
+  string up_z_expr = 21;
 }
 
 enum ConnectorRole {

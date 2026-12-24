@@ -1,6 +1,9 @@
+import { useI18n } from '../../shared/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { api } from '../../shared/api';
+import { notify } from '../../shared/toast';
 import type { AmirChatResponse } from '../../shared/types';
+import { IcoClose } from './Icons';
 
 type ChatMessage = {
   id: string;
@@ -10,6 +13,7 @@ type ChatMessage = {
 };
 
 export function AiChat({ onExecuted }: { onExecuted: () => void }) {
+  const { t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -59,15 +63,31 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
 
       if (response.commands?.length) {
         let execError: string | null = null;
+        const warnings: string[] = [];
         for (const cmd of response.commands) {
           try {
-            await api.executeOmcom(cmd);
+            const result = await api.executeOmcom(cmd);
+            // Sentinel undo/redo commands ("amir-undo"/"amir-redo") return the
+            // executor's real outcome — surface it instead of staying quiet
+            // (acceptance note ③: empty undo stack used to be invisible).
+            if (!result.success) {
+              execError = `${(cmd as { id?: string })?.id ?? 'command'}: ${result.message}`;
+              break;
+            }
+            if (result.warnings?.length) {
+              warnings.push(...result.warnings);
+            }
           } catch (e) {
             execError = `Command failed: ${e instanceof Error ? e.message : String(e)}`;
             break;
           }
         }
         if (execError) setError(execError);
+        if (warnings.length) {
+          for (const w of warnings.slice(0, 3)) {
+            notify.warning(w);
+          }
+        }
         onExecuted();
       }
     } catch (err) {
@@ -103,9 +123,9 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
       {showAiChat && (
         <div className="aichat-panel">
           <div className="aichat-header">
-            <span>AI Assistant</span>
+            <span>{t('ai.chat.assistant_title')}</span>
             <div className="aichat-actions">
-              <button onClick={newConversation} className="aichat-btn" title="New conversation">New</button>
+              <button onClick={newConversation} className="aichat-btn" title={t('ai.chat.new_conversation')}>New</button>
               <button onClick={() => setShowAiChat(false)} className="aichat-btn close" title="Close">&times;</button>
             </div>
           </div>
@@ -171,7 +191,7 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask AMIR something…"
+              placeholder={t('ai.chat.ask_amir_something')}
               rows={2}
               disabled={loading}
             />
@@ -189,9 +209,9 @@ export function AiChat({ onExecuted }: { onExecuted: () => void }) {
       <button
         className={`aichat-toggle ${showAiChat ? 'active' : ''}`}
         onClick={() => setShowAiChat(!showAiChat)}
-        title="AI Assistant"
+        title={t('ai.chat.ai_assistant')}
       >
-        {showAiChat ? '✕' : 'AI'}
+        {showAiChat ? <IcoClose /> : 'AI'}
       </button>
     </div>
   );

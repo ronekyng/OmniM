@@ -1,5 +1,5 @@
 import { panelRegistry } from './PanelRegistry';
-import { ObjectTreePanel } from './ObjectTreePanel';
+import type { ReactNode } from 'react';
 import { PropertiesPanel } from './PropertiesPanel';
 import { OmniPanelBottom } from './OmniPanelBottom';
 import { AvailableComponentsPanel } from '../components/AvailableComponentsPanel';
@@ -8,14 +8,6 @@ import { useAppStore } from '../store/appStore';
 
 export function registerDefaultPanels() {
   panelRegistry.registerMany([
-    {
-      id: 'object-tree',
-      position: 'left',
-      component: ObjectTreePanel,
-      visible: () => true,
-      order: 0,
-      title: 'Objects',
-    },
     {
       id: 'properties',
       position: 'right',
@@ -38,7 +30,7 @@ export function registerDefaultPanels() {
       component: BuildingPanel,
       visible: () => !!useAppStore.getState().domainPanelOpen['building'],
       order: 3,
-      title: '建筑',
+      title: 'Building', titleKey: 'shell.domain.building',
     },
     {
       id: 'domain-civil',
@@ -46,7 +38,7 @@ export function registerDefaultPanels() {
       component: CivilPanel,
       visible: () => !!useAppStore.getState().domainPanelOpen['civil'],
       order: 4,
-      title: '土木',
+      title: 'Civil', titleKey: 'shell.domain.civil',
     },
     {
       id: 'domain-plant',
@@ -54,7 +46,7 @@ export function registerDefaultPanels() {
       component: PlantPanel,
       visible: () => !!useAppStore.getState().domainPanelOpen['plant'],
       order: 5,
-      title: '工厂',
+      title: 'Plant', titleKey: 'shell.domain.plant',
     },
     {
       id: 'domain-mechanical',
@@ -62,7 +54,7 @@ export function registerDefaultPanels() {
       component: MechanicalPanel,
       visible: () => !!useAppStore.getState().domainPanelOpen['mechanical'],
       order: 6,
-      title: '机械',
+      title: 'Mechanical', titleKey: 'shell.domain.mechanical',
     },
     {
       id: 'omni-console',
@@ -73,4 +65,23 @@ export function registerDefaultPanels() {
       title: 'Console',
     },
   ]);
+
+  // Dev/e2e aid for the panel error boundary (UI-FBK-06): a panel that always
+  // throws while rendering, gated by `sessionStorage['omnim.crashTest']`.
+  const crashTest = typeof window !== 'undefined'
+    ? window.sessionStorage.getItem('omnim.crashTest') === 'panel'
+    : false;
+  if (crashTest && !panelRegistry.getRegistrations().some((p) => p.id === 'crash-test')) {
+    function CrashPanel(): ReactNode {
+      throw new Error('crash-test fixture: panel threw while rendering');
+    }
+    panelRegistry.register({
+      id: 'crash-test',
+      position: 'bottom',
+      component: CrashPanel,
+      visible: () => true,
+      order: 1,
+      title: 'Crash test',
+    });
+  }
 }

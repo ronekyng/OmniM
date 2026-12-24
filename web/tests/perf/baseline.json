@@ -1,0 +1,26 @@
+{
+  "environment": "headless Chromium (SwiftShader software WebGL2; hardware GPU not exposed to Chromium in this environment)",
+  "captured_at": "2026-12-17",
+  "source": "e2e/perf.spec.ts PRF-01/02 fixture; worst observed p95 across 8 environment samples (clean 5-run p95 and full-e2e runs), within PERFORMANCE \u00a73 budgets",
+  "metrics": {
+    "fcp_ms": {
+      "p95": 700
+    },
+    "shell_ready_ms": {
+      "p95": 1800
+    },
+    "palette_open_ms": {
+      "p95": 20.0
+    },
+    "props_render_ms": {
+      "p95": 119.2
+    },
+    "reopen_ms": {
+      "p95": 1400
+    }
+  },
+  "calibration": {
+    "date": "2026-12-24",
+    "note": "CI runner envelope: palette_open p95 14.6 ms, fcp p95 636 ms (local soft baseline was 12.4/496). Baselines set to 20/700/1800/1400 ms within contract budgets (120/1200/2500/3000); props baseline kept at observed 119.2 ms (budget 120 ms)."
+  }
+}

@@ -1,7 +1,12 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { PageBreadcrumb } from '../app/components/PageBreadcrumb';
+import { IcoWarning } from '../app/components/Icons';
 import * as THREE from 'three';
 import { api } from '../shared/api';
+import { nextAutoName } from '../shared/naming';
+import { notify } from '../shared/toast';
+import { useI18n } from '../shared/i18n';
 import type { Sketch, SketchConstraintType, SketchResponse, FeatureItem } from '../shared/types';
 import { SketchCanvas2D } from './SketchCanvas2D';
 import { SketchCanvas3D } from './SketchCanvas3D';
@@ -16,14 +21,15 @@ type ConstraintTool = SketchConstraintType | null;
 type CreatingFeature = { featureType: FeatureType; sketchIds: string[]; currentSketchIdx: number } | null;
 
 const MULTI_SKETCH_LABELS: Record<string, string[]> = {
-  revolve: ['轮廓', '轴线'],
-  sweep: ['轮廓', '路径'],
-  loft: ['截面1', '截面2'],
-  fusion: ['截面1', '截面2'],
-  lofted_fusion: ['截面1', '截面2', '路径'],
+  revolve: ['sketch.role.profile', 'sketch.role.axis'],
+  sweep: ['sketch.role.profile', 'sketch.role.path'],
+  loft: ['sketch.role.profile1', 'sketch.role.profile2'],
+  fusion: ['sketch.role.profile1', 'sketch.role.profile2'],
+  lofted_fusion: ['sketch.role.profile1', 'sketch.role.profile2', 'sketch.role.path'],
 };
 
 export function ComponentEditorPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [sketches, setSketches] = useState<SketchResponse[]>([]);
@@ -82,7 +88,11 @@ export function ComponentEditorPage() {
     if (currentComponentId) {
       loadSketches(currentComponentId);
       loadFeatures(currentComponentId);
-      api.getComponent(currentComponentId).then(c => setComponentName(c.name)).catch(() => {});
+      api.getComponent(currentComponentId)
+        .then((c) => setComponentName(c.name))
+        .catch((err: unknown) =>
+          notify.error(`${t('sketch.err.load_failure')}: ${err instanceof Error ? err.message : String(err)}`),
+        );
     }
   }, [currentComponentId, loadSketches, loadFeatures]);
 
@@ -138,7 +148,7 @@ export function ComponentEditorPage() {
       refreshUndoStatus();
       if (currentSketch) loadSketch(currentSketch.id);
     } catch (e) {
-      alert('撤销失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.undo' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }, [currentSketch]);
 
@@ -148,7 +158,7 @@ export function ComponentEditorPage() {
       refreshUndoStatus();
       if (currentSketch) loadSketch(currentSketch.id);
     } catch (e) {
-      alert('重做失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.redo' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }, [currentSketch]);
 
@@ -187,7 +197,7 @@ export function ComponentEditorPage() {
         await solveAndLoad(currentSketch.id);
       }
     } catch (e) {
-      alert('更新约束失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.constraint_update' as never)}: ${e instanceof Error ? e.message : String(e)}`);
       setEditingConstraint(null);
     }
   };
@@ -217,8 +227,15 @@ export function ComponentEditorPage() {
         handleDeleteEntity();
       }
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    // Page-scoped (INTERACTION §5.1): attached to the editor shell container,
+    // not `window` — the workspace registry is the only global listener.
+    const shell = document.querySelector('.component-editor-shell');
+    const target = (shell ?? window) as HTMLElement | Window;
+    const listener = handler as EventListener;
+    target.addEventListener('keydown', listener);
+    return () => {
+      target.removeEventListener('keydown', listener);
+    };
   }, [activeTool, pendingPolyPoints, selectedEntityIdx, currentSketch, handleUndo, handleRedo]);
 
   // Auto-load a sketch when features exist but no sketch is selected
@@ -289,7 +306,7 @@ export function ComponentEditorPage() {
         await loadSketch(currentSketch.id);
         setPendingLineStart({ x, y });
       } catch (e) {
-        alert('添加线段失败: ' + (e instanceof Error ? e.message : String(e)));
+        notify.error(`${t('sketch.err.add_line' as never)}: ${e instanceof Error ? e.message : String(e)}`);
         setPendingLineStart(null);
       }
       return;
@@ -311,7 +328,7 @@ export function ComponentEditorPage() {
         await loadSketch(currentSketch.id);
         setPendingLineStart(null);
       } catch (e) {
-        alert('添加圆形失败: ' + (e instanceof Error ? e.message : String(e)));
+        notify.error(`${t('sketch.err.add_circle' as never)}: ${e instanceof Error ? e.message : String(e)}`);
         setPendingLineStart(null);
       }
       return;
@@ -341,7 +358,7 @@ export function ComponentEditorPage() {
         setPendingLineStart(null);
         setPendingPolyPoints([]);
       } catch (e) {
-        alert('添加弧线失败: ' + (e instanceof Error ? e.message : String(e)));
+        notify.error(`${t('sketch.err.add_arc' as never)}: ${e instanceof Error ? e.message : String(e)}`);
         setPendingLineStart(null);
         setPendingPolyPoints([]);
       }
@@ -367,7 +384,7 @@ export function ComponentEditorPage() {
         await loadSketch(currentSketch.id);
         setPendingLineStart(null);
       } catch (e) {
-        alert('添加矩形失败: ' + (e instanceof Error ? e.message : String(e)));
+        notify.error(`${t('sketch.err.add_rect' as never)}: ${e instanceof Error ? e.message : String(e)}`);
         setPendingLineStart(null);
       }
       return;
@@ -394,7 +411,7 @@ export function ComponentEditorPage() {
         await loadSketch(currentSketch.id);
         setPendingLineStart(null);
       } catch (e) {
-        alert('添加正多边形失败: ' + (e instanceof Error ? e.message : String(e)));
+        notify.error(`${t('sketch.err.add_polygon' as never)}: ${e instanceof Error ? e.message : String(e)}`);
         setPendingLineStart(null);
       }
       return;
@@ -432,7 +449,7 @@ export function ComponentEditorPage() {
         setPendingLineStart(null);
         setPendingPolyPoints([]);
       } catch (e) {
-        alert('添加椭圆失败: ' + (e instanceof Error ? e.message : String(e)));
+        notify.error(`${t('sketch.err.add_ellipse' as never)}: ${e instanceof Error ? e.message : String(e)}`);
         setPendingLineStart(null);
         setPendingPolyPoints([]);
       }
@@ -456,7 +473,7 @@ export function ComponentEditorPage() {
       await loadSketch(currentSketch.id);
       setSelectedEntityIdx((res as any).index);
     } catch (e) {
-      alert('添加实体失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.add_entity' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -473,7 +490,7 @@ export function ComponentEditorPage() {
       setPendingPolyPoints([]);
       setPendingLineStart(null);
     } catch (e) {
-      alert('添加' + type + '失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.op_add')}${type}${t('sketch.err.feature_failed').slice(0, -8)}: ` + (e instanceof Error ? e.message : String(e)));
       setPendingPolyPoints([]);
       setPendingLineStart(null);
     }
@@ -485,7 +502,7 @@ export function ComponentEditorPage() {
     try {
       await solveAndLoad(currentSketch.id);
     } catch (e) {
-      alert('求解失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.solve' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
     setSolving(false);
   };
@@ -502,7 +519,7 @@ export function ComponentEditorPage() {
       });
       await loadSketch(currentSketch.id);
     } catch (e) {
-      alert('添加约束失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.add_constraint' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -596,7 +613,7 @@ export function ComponentEditorPage() {
       await api.updateSketchEntity(currentSketch.id, bestIdx, { points: newPoints });
       await loadSketch(currentSketch.id);
     } catch (e) {
-      alert('延伸失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.extend' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -612,7 +629,7 @@ export function ComponentEditorPage() {
         axisIdx = i; break;
       }
     }
-    if (axisIdx < 0) { alert('请先绘制一条镜像轴（参考线）'); return; }
+    if (axisIdx < 0) { notify.error(t('sketch.err.mirror_axis_missing')); return; }
 
     const { mirrorPoint } = await import('../shared/geometry');
     const axis = entities[axisIdx];
@@ -672,6 +689,7 @@ export function ComponentEditorPage() {
         : 1;
 
       const sketchIds: string[] = [];
+      const sketchNamesBacklog: string[] = [];
       for (let i = 0; i < sketchCount; i++) {
         const label = type === 'revolve'
           ? (i === 0 ? 'profile' : 'axis')
@@ -682,8 +700,15 @@ export function ComponentEditorPage() {
           : type === 'lofted_fusion'
           ? (i === 0 ? 'profile1' : i === 1 ? 'profile2' : 'path')
           : (i === 0 ? 'profile' : 'section');
+        // A3: drop the timestamp suffix; the shared auto-name keeps names
+        // recognizable and unique.
+        const name = nextAutoName(
+          `${type}-${label}`,
+          sketches.map((sk) => sk.name ?? '').concat(sketchNamesBacklog),
+        );
+        sketchNamesBacklog.push(name);
         const sketch = await api.createSketch({
-          name: `${type}-${label}-${Date.now()}`,
+          name,
           component_id: currentComponentId,
         });
         sketchIds.push(sketch.id);
@@ -695,7 +720,7 @@ export function ComponentEditorPage() {
       setPendingLineStart(null);
       setCreatingFeature({ featureType: type, sketchIds, currentSketchIdx: 0 });
     } catch (e) {
-      alert('创建 Sketch 失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${t('sketch.err.create_sketch' as never)}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -751,7 +776,7 @@ export function ComponentEditorPage() {
       setEditingFeature(null);
       await loadFeatures(currentComponentId);
     } catch (e) {
-      alert((editingFeature.id ? '编辑' : '添加') + ' Feature 失败: ' + (e instanceof Error ? e.message : String(e)));
+      notify.error(`${editingFeature.id ? t('sketch.err.op_edit') : t('sketch.err.op_add')} ${t('sketch.err.feature_failed')}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -1085,13 +1110,14 @@ export function ComponentEditorPage() {
   if (!currentComponentId) {
     return (
       <div className="component-editor-shell">
+        <PageBreadcrumb trail={['shell.crumb.projects', 'shell.crumb.editors', 'Component Editor']} />
         <div className="component-topbar">
           <button onClick={handleBack} className="component-back-btn">&larr; Back</button>
           <span className="component-title">Component Editor</span>
         </div>
         <div className="component-canvas-area">
           <div className="component-empty">
-            请从主视图创建或编辑 Component
+            {t('sketch.warn.pick_from_main')}
           </div>
         </div>
       </div>
@@ -1101,6 +1127,7 @@ export function ComponentEditorPage() {
   return (
     <div className="component-editor-shell">
       {/* Top bar */}
+      <PageBreadcrumb trail={['shell.crumb.projects', 'shell.crumb.editors', 'Component Editor']} />
       <div className="component-topbar">
         <button onClick={handleBack} className="component-back-btn">&larr; Back</button>
         {editingName ? (
@@ -1112,14 +1139,21 @@ export function ComponentEditorPage() {
             onBlur={() => {
               setEditingName(false);
               if (currentComponentId && componentName.trim()) {
-                api.updateObject(currentComponentId, { name: componentName.trim() }).catch(() => {});
+                api.updateObject(currentComponentId, { name: componentName.trim() }).catch(
+                  (err: unknown) =>
+                    notify.error(`${t('sketch.err.rename_save')}: ${err instanceof Error ? err.message : String(err)}`),
+                );
               }
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
               if (e.key === 'Escape') {
                 setEditingName(false);
-                api.getComponent(currentComponentId).then(c => setComponentName(c.name)).catch(() => {});
+                api.getComponent(currentComponentId)
+                  .then((c) => setComponentName(c.name))
+                  .catch((err: unknown) =>
+                    notify.error(`${t('sketch.err.load_failure')}: ${err instanceof Error ? err.message : String(err)}`),
+                  );
               }
             }}
           />
@@ -1127,7 +1161,7 @@ export function ComponentEditorPage() {
           <span
             className="component-title component-title-editable"
             onClick={() => setEditingName(true)}
-            title="点击编辑名称"
+            title={t('sketch.dlg.edit_name')}
           >{componentName || 'Component Editor'}</span>
         )}
       </div>
@@ -1210,7 +1244,12 @@ export function ComponentEditorPage() {
           {/* Drawing mode banner */}
           {creatingFeature && (
             <div className="component-creating-banner">
-              ⚠ 正在绘制 {creatingFeature.featureType} {MULTI_SKETCH_LABELS[creatingFeature.featureType]?.[creatingFeature.currentSketchIdx] ?? '轮廓'} — 完成后点击 Done
+              <IcoWarning /> {creatingFeature.featureType} {(() => {
+                const labels = MULTI_SKETCH_LABELS[creatingFeature.featureType] ?? [];
+                const idx = creatingFeature.currentSketchIdx ?? 0;
+                const label = labels[idx] ?? '';
+                return label.startsWith('sketch.') ? t(label as never) : label;
+              })()}
             </div>
           )}
 
@@ -1308,10 +1347,10 @@ export function ComponentEditorPage() {
         <div className="dimension-edit-overlay" onClick={() => setEditingConstraint(null)}>
           <div className="dimension-edit-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="dimension-edit-header">
-              编辑 {editingConstraint.type === 'Length' ? '长度' :
-                    editingConstraint.type === 'Distance' ? '距离' :
-                    editingConstraint.type === 'Angle' ? '角度' :
-                    editingConstraint.type === 'Radius' ? '半径' : '直径'}
+              {t('sketch.dlg.edit')} {editingConstraint.type === 'Length' ? t('sketch.c_length') :
+                    editingConstraint.type === 'Distance' ? t('sketch.c_distance') :
+                    editingConstraint.type === 'Angle' ? t('sketch.c_angle') :
+                    editingConstraint.type === 'Radius' ? t('sketch.c_radius') : t('sketch.c_diameter')}
             </div>
             <input
               className="dimension-edit-input"
@@ -1332,14 +1371,14 @@ export function ComponentEditorPage() {
               }}
             />
             <div className="dimension-edit-actions">
-              <button className="dimension-edit-btn" onClick={() => setEditingConstraint(null)}>取消</button>
+              <button className="dimension-edit-btn" onClick={() => setEditingConstraint(null)}>{t('sketch.dlg.cancel')}</button>
               <button
                 className="dimension-edit-btn dimension-edit-confirm"
                 onClick={() => {
                   const input = document.querySelector('.dimension-edit-input') as HTMLInputElement;
                   if (input) handleConstraintValueChange(parseFloat(input.value) || 0);
                 }}
-              >确认</button>
+              >{t('sketch.dlg.confirm')}</button>
             </div>
           </div>
         </div>

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../shared/api';
 import type { MeshInfo, MeshMaterial } from './ThreeViewer';
-import type { OmniObject, ObjectPropertyDef, TreeNode } from '../../shared/types';
+import type { BomResponse, OmniObject, ObjectPropertyDef, TreeNode } from '../../shared/types';
 import type { CreationForm, CreationPhase } from '../../shared/types/creation';
 import { CATALOG_TYPES } from '../../shared/catalog';
 import { CatalogParams } from './create/CatalogParams';
 import { PropertyDefPanel } from './PropertyDefPanel';
+import { IcoClose } from './Icons';
+import { SkeletonLines } from './Loading';
+import { useI18n } from '../../shared/i18n';
+import { useDelayedLoading } from '../../shared/useDelayedLoading';
 
 type ObjectPropertiesPanelProps = {
   selectedIds?: readonly string[];
@@ -29,26 +33,98 @@ const LINEAR_TYPES = new Set(['road', 'pipe', 'beam', 'column', 'duct', 'bridge'
 const POINT_TYPES = new Set(['point_cloud', 'terrain_model', 'feature_line', 'contour_line']);
 const BODY_TYPES = new Set(['tank', 'pump', 'valve', 'gear', 'equipment', 'part', 'assembly']);
 
+function findSelectedNodeName(nodes: TreeNode[] | undefined, id: string): string | null {
+  if (!nodes) return null;
+  for (const node of nodes) {
+    if (node.id === id) return node.name;
+    const nested = findSelectedNodeName(node.children, id);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingForm, creationPhase, onSaved, onClose, onExtraChange, onChangeForm, onSubmitCreate, panelMode = 'floating', onToggleMode, onGetMaterial, onSetMaterial }: ObjectPropertiesPanelProps) {
-  const [object, setObject] = useState<OmniObject | null>(null);
+    const { t } = useI18n();
+const [object, setObject] = useState<OmniObject | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [propertyDefs, setPropertyDefs] = useState<ObjectPropertyDef[]>([]);
   const [localIfc, setLocalIfc] = useState('');
   const [localDesc, setLocalDesc] = useState('');
   const [material, setMaterial] = useState<MeshMaterial>({ color: '#cccccc', roughness: 0.5, metalness: 0.1 });
+  const [bom, setBom] = useState<BomResponse | null>(null);
+  const tableRef = useRef<HTMLDivElement | null>(null);
+
+  // A11Y §3: arrow keys move between property rows; Esc leaves the cell.
+  const handleTableKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const row = target.closest<HTMLElement>('[role="row"]');
+    if (!row || !tableRef.current) return;
+    const rows = Array.from(tableRef.current.querySelectorAll<HTMLElement>('[role="row"]'));
+    const index = rows.indexOf(row);
+    const focusCell = (nextRow: HTMLElement | undefined, last = false) => {
+      if (!nextRow) return;
+      const cells = Array.from(nextRow.querySelectorAll<HTMLElement>('[role="cell"]'));
+      const cell = last ? cells[cells.length - 1] : cells[0];
+      cell?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+    };
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusCell(rows[index + 1]);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusCell(rows[index - 1]);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusCell(row);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusCell(row, true);
+    } else if (event.key === 'Escape') {
+      target.blur();
+    }
+  };
 
   const selectedCount = selectedIds?.length ?? 0;
   const primaryId = selectedCount === 1 ? selectedIds![0] : null;
+  const showSkeleton = useDelayedLoading(loading);
+
+  // Phase 8-4 (ASSEMBLY §1): BOM lines for an Assembly container.
+  useEffect(() => {
+    let cancelled = false;
+    setBom(null);
+    if (typeof window !== 'undefined') console.log('[bom] effect', primaryId);
+    if (!primaryId) return undefined;
+    api
+      .objectBom(primaryId)
+      .then((res) => {
+        if (typeof window !== 'undefined') console.log('[bom] res', JSON.stringify({ root: res.root_object_type, rootId: res.root_id, n: res.rows.length }));
+        if (!cancelled && res.root_object_type === 'Assembly' && res.rows.length > 0) {
+          setBom(res);
+        }
+      })
+      .catch(() => {
+        /* not an assembly, or the server declined — no BOM section */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [primaryId, reloadKey]);
 
   // Load object + property defs when single selection changes
   useEffect(() => {
     if (!primaryId) {
       setObject(null);
       setPropertyDefs([]);
+      setLoading(false);
+      setError(null);
       return;
     }
     let cancelled = false;
+    setLoading(true);
+    setError(null);
     async function load() {
       try {
         const [next, defs] = await Promise.all([
@@ -67,6 +143,8 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
     void load();
@@ -81,7 +159,7 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
     }, 2000);
 
     return () => { cancelled = true; clearInterval(interval); };
-  }, [primaryId, meshInfo?.type]);
+  }, [primaryId, meshInfo?.type, reloadKey]);
 
   useEffect(() => {
     if (creatingForm) {
@@ -107,28 +185,30 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
     setSaving(true);
     setError(null);
     const form = new FormData(event.currentTarget);
-    const response = await api.updateProperties(object.id, {
-      name: String(form.get('name') ?? ''),
-      description: String(form.get('description') ?? ''),
-      ifc_class: String(form.get('ifc_class') ?? ''),
-    });
-    setSaving(false);
-    if (!response.ok) {
-      setError(`${response.status} ${response.statusText}`);
+    try {
+      await api.updateProperties(object.id, {
+        name: String(form.get('name') ?? ''),
+        description: String(form.get('description') ?? ''),
+        ifc_class: String(form.get('ifc_class') ?? ''),
+      });
+    } catch (err) {
+      setSaving(false);
+      setError(err instanceof Error ? err.message : String(err));
       return;
     }
+    setSaving(false);
     onSaved();
   }
 
   async function saveGeoParam(key: string, value: string) {
     if (!object) return;
     try {
-      const res = await api.setProperty(object.id, { name: key, value });
-      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      // requestVoid throws on non-ok — the single error contract
+      await api.setProperty(object.id, { name: key, value });
       // Optimistic update — next poll will confirm
       onSaved();
     } catch (err) {
-      setError(`保存属性 ${key} 失败: ${err instanceof Error ? err.message : String(err)}`);
+      setError(t('props.save_failed', { key, message: err instanceof Error ? err.message : String(err) }));
     }
   }
 
@@ -161,60 +241,60 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
     return (
       <section className={`properties-panel ${modeClass}`}>
         <div className="panel-header">
-          <h3>新建图元属性</h3>
+          <h3>{t('props.editor_title')}</h3>
           <div className="panel-header-actions">
-            <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? '切换至停靠模式' : '切换至悬浮模式'}>
+            <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
               {panelMode === 'floating' ? '⊞' : '⊟'}
             </button>
-            <button className="close-btn" onClick={onClose} title="Close">✕</button>
+            <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
           </div>
         </div>
         {error && <p className="error">{error}</p>}
 
         <div className="propsets-section">
-          <h3>基本属性</h3>
+          <h3>{t('props.section.basic')}</h3>
           <div className="prop-row">
-            <span className="prop-label">类型</span>
-            <input className="prop-value" readOnly value={ct} />
+            <span className="prop-label">{t('props.field.type')}</span>
+            <input className="prop-value" readOnly value={ct} aria-label={t('props.type')} />
           </div>
           <div className="prop-row">
-            <span className="prop-label">名称</span>
-            <input className="prop-value" value={creatingForm.name} placeholder={`${ct}-...`} onChange={(e) => handleChange({ name: e.target.value })} />
+            <span className="prop-label">{t('props.field.name')}</span>
+            <input className="prop-value" value={creatingForm.name} aria-label={t('props.name')} placeholder={`${ct}-...`} onChange={(e) => handleChange({ name: e.target.value })} />
           </div>
           <div className="prop-row">
-            <span className="prop-label">IFC Class</span>
-            <input className="prop-value" value={localIfc} onChange={(e) => { setLocalIfc(e.target.value); notifyExtra(e.target.value, localDesc); }} />
+            <span className="prop-label">{t('props.ifc_class_label')}</span>
+            <input className="prop-value" value={localIfc} aria-label={t('props.ifc_class')} onChange={(e) => { setLocalIfc(e.target.value); notifyExtra(e.target.value, localDesc); }} />
           </div>
           <div className="prop-row">
-            <span className="prop-label">描述</span>
-            <textarea className="prop-value-text" value={localDesc} onChange={(e) => { setLocalDesc(e.target.value); notifyExtra(localIfc, e.target.value); }} rows={2} />
+            <span className="prop-label">{t('props.field.description')}</span>
+            <textarea className="prop-value-text" value={localDesc} aria-label={t('props.description')} onChange={(e) => { setLocalDesc(e.target.value); notifyExtra(localIfc, e.target.value); }} rows={2} />
           </div>
         </div>
 
         {isCatalog && (
           <div className="propsets-section">
-            <h3>构件参数</h3>
+            <h3>{t('props.section.params')}</h3>
             <CatalogParams form={creatingForm} onChange={handleChange} />
           </div>
         )}
 
         {(isLinear || posStr) && (
           <div className="propsets-section">
-            <h3>几何参数</h3>
+            <h3>{t('props.section.geometry')}</h3>
             {isLinear && (
               <>
                 <div className="prop-row">
-                  <span className="prop-label">起点</span>
-                  <input className="prop-value" readOnly value={startStrFrom(creatingForm)} />
+                  <span className="prop-label">{t('props.field.start')}</span>
+                  <input className="prop-value" readOnly value={startStrFrom(creatingForm)} aria-label={t('props.start_point')} />
                 </div>
                 <div className="prop-row">
-                  <span className="prop-label">终点</span>
-                  <input className="prop-value" readOnly value={endStrFrom(creatingForm)} />
+                  <span className="prop-label">{t('props.field.end')}</span>
+                  <input className="prop-value" readOnly value={endStrFrom(creatingForm)} aria-label={t('props.end_point')} />
                 </div>
                 <div className="prop-row">
-                  <span className="prop-label">长度</span>
+                  <span className="prop-label">{t('props.field.length')}</span>
                   <div className="prop-row-inline">
-                    <input className="prop-value" value={creatingForm.length} onChange={(e) => handleChange({ length: e.target.value })} />
+                    <input className="prop-value" value={creatingForm.length} aria-label={t('props.length')} onChange={(e) => handleChange({ length: e.target.value })} />
                     <span className="prop-value">m</span>
                   </div>
                 </div>
@@ -222,8 +302,8 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
             )}
             {!isLinear && posStr && (
               <div className="prop-row">
-                <span className="prop-label">位置</span>
-                <input className="prop-value" value={posStr} readOnly />
+                <span className="prop-label">{t('props.field.position')}</span>
+                <input className="prop-value" value={posStr} readOnly aria-label={t('props.position')} />
               </div>
             )}
             </div>
@@ -231,15 +311,15 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
 
         <div className="propsets-section hint" style={{ padding: '8px', fontSize: '12px', color: '#888' }}>
           {creationPhase === 'picking'
-            ? '在 3D 视图中点击放置点，可在此实时调整类型和参数。'
+            ? t('props.hint.place')
             : isConfiguring
-              ? '在面板中设置参数后点击"创建"。'
-              : '在此设置 IFC 分类和描述。'}
+              ? t('props.hint.configure')
+              : t('props.hint.ifc')}
         </div>
 
         <div className="form-actions">
           <button className="primary" disabled={isCreating} onClick={onSubmitCreate}>
-            {isCreating ? '创建中...' : isConfiguring ? '创建' : '创建'}
+            {isCreating ? t('props.create.saving') : t('props.create.submit')}
           </button>
         </div>
       </section>
@@ -254,10 +334,10 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
         <div className="panel-header">
           <h3>{selectedCount} objects selected</h3>
           <div className="panel-header-actions">
-            <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? '切换至停靠模式' : '切换至悬浮模式'}>
+            <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
               {panelMode === 'floating' ? '⊞' : '⊟'}
             </button>
-            <button className="close-btn" onClick={onClose} title="Close">✕</button>
+            <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
           </div>
         </div>
         <div className="propsets-section">
@@ -270,7 +350,47 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
   }
 
   // === NORMAL MODE: single object ===
-  if (!object) return <section className="properties-panel">Loading...</section>;
+  if (!object) {
+    if (error) {
+      return (
+        <section className="properties-panel">
+          <div className="panel-state panel-state--error" role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{t('props.retry')}</button>
+          </div>
+        </section>
+      );
+    }
+    if (loading || showSkeleton) {
+      // PRF-02: paint the panel frame immediately on selection; the object
+      // details stream in behind the skeleton instead of waiting on the API.
+      const title = findSelectedNodeName(tree, primaryId ?? '') ?? t('props.loading_properties');
+      return (
+        <section
+          className={`properties-panel ${panelMode === 'floating' ? 'properties-panel--floating' : 'properties-panel--docked'}`}
+          aria-busy="true"
+          aria-label={t('props.loading_properties')}
+        >
+          <div className="panel-header">
+            <h3>{title}</h3>
+            <div className="panel-header-actions">
+              <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
+                {panelMode === 'floating' ? '⊞' : '⊟'}
+              </button>
+              <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
+            </div>
+          </div>
+          {loading && <div className="panel-loading-line" aria-hidden="true" />}
+          {showSkeleton && <SkeletonLines count={8} />}
+        </section>
+      );
+    }
+    return (
+      <section className="properties-panel">
+        <div className="panel-state">{t('props.select_hint')}</div>
+      </section>
+    );
+  }
 
   const bbox = meshInfo?.bbox || [[0, 0, 0], [0, 0, 0]];
   const size = [
@@ -289,40 +409,48 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
   const modeClass = panelMode === 'floating' ? 'properties-panel--floating' : 'properties-panel--docked';
 
   // Collapse the mesh-info group from the data-driven property panel
-  const collapsedGroups = new Set<string>(['几何参数']);
+  const collapsedGroups = new Set<string>([t('props.group_geometry')]);
 
   return (
     <section className={`properties-panel ${modeClass}`} key={object.id}>
       <div className="panel-header">
         <h3>{object.name || 'Properties'}</h3>
         <div className="panel-header-actions">
-          <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? '切换至停靠模式' : '切换至悬浮模式'}>
+          <button className="mode-toggle" onClick={onToggleMode} title={panelMode === 'floating' ? t('props.mode.to_docked') : t('props.mode.to_floating')}>
             {panelMode === 'floating' ? '⊞' : '⊟'}
           </button>
-          <button className="close-btn" onClick={onClose} title="Close">✕</button>
+          <button className="close-btn" onClick={onClose} title={t('props.close')}><IcoClose /></button>
         </div>
       </div>
-      {error && <p className="error">{error}</p>}
+      {loading && <div className="panel-loading-line" aria-hidden="true" />}
+      {error && (
+        <div className="panel-state panel-state--error" role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{t('props.retry')}</button>
+        </div>
+      )}
 
       <form onSubmit={(event) => void save(event)}>
-        <div className="prop-row"><span className="prop-label">Type</span><input className="prop-value" readOnly value={typeName} /></div>
-        <div className="prop-row"><span className="prop-label">Name</span><input className="prop-value" name="name" key={`name-${object.id}`} defaultValue={object.name} /></div>
-        <div className="prop-row"><span className="prop-label">IFC Class</span><input className="prop-value" name="ifc_class" key={`ifc-${object.id}`} defaultValue={object.ifc_class} /></div>
+        <div ref={tableRef} role="table" aria-label={t('props.object_properties')} aria-rowcount={3 + (meshInfo ? 5 : 0)} aria-colcount={2} onKeyDown={handleTableKeyDown}>
+        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Type</span><span className="prop-cell" role="cell"><input aria-label={t('props.type')} className="prop-value" readOnly value={typeName} /></span></div>
+        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Name</span><span className="prop-cell" role="cell"><input aria-label={t('props.name')} className="prop-value" name="name" key={`name-${object.id}`} defaultValue={object.name} /></span></div>
+        <div className="prop-row" role="row"><span className="prop-label" role="rowheader">IFC Class</span><span className="prop-cell" role="cell"><input aria-label={t('props.ifc_class')} className="prop-value" name="ifc_class" key={`ifc-${object.id}`} defaultValue={object.ifc_class} /></span></div>
         {meshInfo && (
           <>
-            <div className="prop-row"><span className="prop-label">Triangles</span><input className="prop-value" readOnly value={meshInfo.tcount} /></div>
-            <div className="prop-row"><span className="prop-label">Vertices</span><input className="prop-value" readOnly value={meshInfo.vcount} /></div>
-            <div className="prop-row"><span className="prop-label">Size (XYZ)</span><input className="prop-value" readOnly value={`${size[0]} × ${size[1]} × ${size[2]}`} /></div>
-            <div className="prop-row"><span className="prop-label">BBox Min</span><input className="prop-value" readOnly value={`${bbox[0][0].toFixed(2)}, ${bbox[0][1].toFixed(2)}, ${bbox[0][2].toFixed(2)}`} /></div>
-            <div className="prop-row"><span className="prop-label">BBox Max</span><input className="prop-value" readOnly value={`${bbox[1][0].toFixed(2)}, ${bbox[1][1].toFixed(2)}, ${bbox[1][2].toFixed(2)}`} /></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Triangles</span><span className="prop-cell" role="cell"><input aria-label={t('props.triangles')} className="prop-value" readOnly value={meshInfo.tcount} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Vertices</span><span className="prop-cell" role="cell"><input aria-label={t('props.vertices')} className="prop-value" readOnly value={meshInfo.vcount} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">Size (XYZ)</span><span className="prop-cell" role="cell"><input aria-label={t('props.size_xyz')} className="prop-value" readOnly value={`${size[0]} × ${size[1]} × ${size[2]}`} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">BBox Min</span><span className="prop-cell" role="cell"><input aria-label={t('props.bbox_min')} className="prop-value" readOnly value={`${bbox[0][0].toFixed(2)}, ${bbox[0][1].toFixed(2)}, ${bbox[0][2].toFixed(2)}`} /></span></div>
+            <div className="prop-row" role="row"><span className="prop-label" role="rowheader">BBox Max</span><span className="prop-cell" role="cell"><input aria-label={t('props.bbox_max')} className="prop-value" readOnly value={`${bbox[1][0].toFixed(2)}, ${bbox[1][1].toFixed(2)}, ${bbox[1][2].toFixed(2)}`} /></span></div>
           </>
         )}
-        {onGetMaterial && onSetMaterial && primaryId && (
+        </div>
+{onGetMaterial && onSetMaterial && primaryId && (
           <div className="propsets-section">
-            <h3>材质</h3>
+            <h3>{t('props.section.material')}</h3>
             <div className="prop-row">
-              <span className="prop-label">颜色</span>
-              <input className="prop-value" type="color" value={material.color}
+              <span className="prop-label">{t('props.field.color')}</span>
+              <input className="prop-value" type="color" value={material.color} aria-label={t('props.color')}
                 onChange={(e) => {
                   const next = { ...material, color: e.target.value };
                   setMaterial(next);
@@ -331,8 +459,8 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
               />
             </div>
             <div className="prop-row">
-              <span className="prop-label">粗糙度</span>
-              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.roughness}
+              <span className="prop-label">{t('props.field.roughness')}</span>
+              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.roughness} aria-label={t('props.roughness')}
                 onChange={(e) => {
                   const next = { ...material, roughness: parseFloat(e.target.value) };
                   setMaterial(next);
@@ -342,8 +470,8 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
               <span className="prop-value" style={{ width: 32, textAlign: 'right' }}>{material.roughness.toFixed(2)}</span>
             </div>
             <div className="prop-row">
-              <span className="prop-label">金属度</span>
-              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.metalness}
+              <span className="prop-label">{t('props.field.metalness')}</span>
+              <input className="prop-value" type="range" min="0" max="1" step="0.01" value={material.metalness} aria-label={t('props.metalness')}
                 onChange={(e) => {
                   const next = { ...material, metalness: parseFloat(e.target.value) };
                   setMaterial(next);
@@ -355,9 +483,31 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
           </div>
         )}
         <div className="prop-row">
-          <span className="prop-label">Description</span>
-          <textarea className="prop-value-text" name="description" key={`desc-${object.id}`} defaultValue={object.description} rows={2} />
+          <span className="prop-label">{t('props.description_label')}</span>
+          <textarea className="prop-value-text" name="description" aria-label={t('props.description')} key={`desc-${object.id}`} defaultValue={object.description} rows={2} />
         </div>
+        {bom && (
+          <div className="propsets-section">
+            <h3>{t('props.section.bom')}</h3>
+            <div role="table" aria-label={t('props.bill_of_materials')} aria-colcount={4} aria-rowcount={bom.rows.length + 1}>
+              <div className="bom-row bom-row-head" role="row">
+                <span role="columnheader">{t('props.bom.col_object')}</span>
+                <span role="columnheader">{t('props.bom.col_type')}</span>
+                <span role="columnheader">{t('props.bom.col_source')}</span>
+                <span role="columnheader">{t('props.bom.col_volume')}</span>
+              </div>
+              {bom.rows.map((row) => (
+                <div className="bom-row" role="row" key={row.object_id}>
+                  <span role="cell" title={row.name}>{row.name}</span>
+                  <span role="cell">{row.object_type}</span>
+                  <span role="cell">{row.component_def_id ? t('props.bom.source_catalog') : row.kind === 'part' ? t('props.bom.source_part') : t('props.bom.source_proxy')}</span>
+                  <span role="cell">{row.bbox_volume_m3 != null ? row.bbox_volume_m3.toFixed(2) : '—'}</span>
+                </div>
+              ))}
+            </div>
+            <small className="hint">{t('props.bom.total', { total: bom.totals.total_volume_m3.toFixed(2) })}</small>
+          </div>
+        )}
         <div className="form-actions">
           <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
         </div>
@@ -374,29 +524,29 @@ export function ObjectPropertiesPanel({ selectedIds, tree, meshInfo, creatingFor
       {/* Linear geometry params (start/end points) — still rendered alongside the data-driven panel */}
       {isLinear && (startPoint || endPoint) && (
         <div className="propsets-section">
-          <h3>线性几何参数</h3>
+          <h3>{t('props.section.linear')}</h3>
           {startPoint && (
-            <ParamRow label="起点" value={startPoint} onChange={(v) => saveGeoParam('start_point', v)} />
+            <ParamRow label={t('props.field.start')} value={startPoint} onChange={(v) => saveGeoParam('start_point', v)} />
           )}
           {endPoint && (
-            <ParamRow label="终点" value={endPoint} onChange={(v) => saveGeoParam('end_point', v)} />
+            <ParamRow label={t('props.field.end')} value={endPoint} onChange={(v) => saveGeoParam('end_point', v)} />
           )}
         </div>
       )}
 
       {object.catalog_ref && (
         <div className="propsets-section">
-          <h3>目录引用</h3>
-          <div className="prop-row"><span className="prop-label">目录构件</span><input className="prop-value" readOnly value={object.catalog_ref.component_def_id} /></div>
+          <h3>{t('props.section.catref')}</h3>
+          <div className="prop-row"><span className="prop-label">{t('props.field.component')}</span><input className="prop-value" readOnly value={object.catalog_ref.component_def_id} /></div>
           {object.catalog_ref.series_id && (
-            <div className="prop-row"><span className="prop-label">系列</span><input className="prop-value" readOnly value={object.catalog_ref.series_id} /></div>
+            <div className="prop-row"><span className="prop-label">{t('props.field.series')}</span><input className="prop-value" readOnly value={object.catalog_ref.series_id} /></div>
           )}
           {object.catalog_ref.selector_path.length > 0 && (
-            <div className="prop-row"><span className="prop-label">选择路径</span><input className="prop-value" readOnly value={object.catalog_ref.selector_path.join(' → ')} /></div>
+            <div className="prop-row"><span className="prop-label">{t('props.field.selection_path')}</span><input className="prop-value" readOnly value={object.catalog_ref.selector_path.join(' → ')} /></div>
           )}
           {Object.keys(object.catalog_ref.param_values).length > 0 && (
             <details className="propset" open>
-              <summary className="propset-title">实例参数</summary>
+              <summary className="propset-title">{t('props.section.params')}</summary>
               {Object.entries(object.catalog_ref.param_values).map(([k, v]) => (
                 <div key={k} className="propset-prop">
                   <span className="propset-prop-name">{k}</span>

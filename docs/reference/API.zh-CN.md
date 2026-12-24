@@ -1,6 +1,13 @@
+---
+title: "OmniM REST API 参考"
+status: reference
+last_updated: 2026-10-31
+applies_to: "crates/server, proto"
+evidence: "audited against crates/server/src/lib.rs route table 2026-10-27"
+---
 # OmniM REST API 参考
 
-> **权威唯一来源**：[`crates/server/src/lib.rs`](../../crates/server/src/lib.rs) 中 `build_router` 内的 `.route(...)` 路由表。本文档通过审计该路由表生成；下列所有端点均可在该表中按相同顺序找到。
+> **权威唯一来源**：[`crates/server/src/lib.rs`](../../crates/server/src/lib.rs) 中 `build_router` 内的 `.route(...)` 路由表。本文档已对照该路由表审计；下列端点均可在表中找到，**但明确标注 📅 计划中的除外**。服务器共暴露 **87 条唯一路径**（2026-10-30 从 `.route(...)` 调用计数；88 次注册，其中一条路径注册了两次）。一条路径可承载多个 HTTP 方法。
 
 ## 目录
 
@@ -12,6 +19,7 @@
 6. [关系](#关系)
 7. [材质](#材质)
 8. [测量](#测量)
+8a. [轴网基准](#轴网基准)
 9. [生命周期](#生命周期)
 10. [行政区划](#行政区划)
 11. [拆分结构](#拆分结构)
@@ -33,7 +41,7 @@
 - **无认证。** 服务器面向本地 / 单用户使用，没有 API Key、会话或令牌。
 - **无 WebSocket / 实时协作。** OmniM 仅提供 **REST** 接口，没有实时同步、事件流或在线状态。需要较新的状态时轮询 `GET /api/tree` 或 `GET /api/objects`；Web UI 在每次变更后简单重新拉取。
 - **内存中的单一项目。** 所有路由操作同一个共享 `Project`（`Arc<RwLock<Project>>`，即 `SharedProject`）。读共享读锁；写占用写锁，变更串行执行。
-- **撤销/重做后端。** 变更类端点（对象创建/删除、草图编辑、GenRule 创建）会把操作压入 Omcom 执行器的历史栈，通过 `GET /api/undo-status` 查询。
+- **撤销/重做后端（✅ 完整）。** 所有变更端点都经 Omcom 执行器并入撤销/重做历史，可通过 `GET /api/undo-status` 查询。IFC 导入是单条整项目事务（`Command::ReplaceProject`）；`.omnimlib` 导入全局库与 `section_handler` 缓存锁是仅有的已记录例外（见 [WRITE_PATHS](../architecture/WRITE_PATHS.zh-CN.md)）。变更默认落盘；`POST /api/project/save` 显式保存，`OMNIM_EPHEMERAL=1` 关闭写入。
 
 ## 基础 URL 约定
 
@@ -83,7 +91,7 @@ curl -sS "$BASE/api/stats"
 | `POST /api/objects` | 创建对象。 |
 | `GET /api/objects/{id}` | 获取单个对象。 |
 | `PUT /api/objects/{id}` | 更新名称/描述/IFC 类/标签。 |
-| `DELETE /api/objects/{id}` | 删除对象（可撤销）。 |
+| `DELETE /api/objects/{id}` | 删除对象（可撤销）。`?cascade_children=true` 删除整棵子树；`Assembly` 容器默认级联，其余对象默认提升子件。 |
 | `PUT /api/objects/{id}/prop` | 设置单个字符串属性。 |
 | `PUT /api/objects/{id}/properties` | 批量更新字段 + 属性。 |
 | `GET /api/object-types/{type}/properties` | 某类型的属性定义。 |
@@ -98,14 +106,20 @@ curl -sS "$BASE/api/stats"
     "ifc_class": "IfcWall",
     "tags": ["facade"],
     "geometry": { "operations": [ /* ParametricGeometry，可选 */ ] },
-    "parent_id": "可选父对象 id"
+    "parent_id": "可选父对象 id",
+    "elevation": 3.9,
+    "level_id": "可选楼层(storey)对象 id"
   }
   ```
 
-  `object_type`（大小写不敏感）接受：`wall`、`slab`、`roof`、`floor`、`beam`、`column`、`door`、`window`、`road`、`pipe`、`duct`、`cabletray`、`tank`、`pump`、`valve`、`gear`、`part`、`assembly`、`component`。未知名称会导致 Omcom 创建操作记录未指定类型——请使用上面列出的名称。请求内部包装为一个 Omcom `CreateObject` 命令（会记入撤销历史），然后追加 `ifc_class`、`tags` 与 `parent_id`。响应：创建的 `OmniObject`；执行失败时 `500`。
+  `object_type`（大小写不敏感）接受：`wall`、`slab`、`roof`、`floor`、`beam`、`column`、`door`、`window`、`road`、`pipe`、`duct`、`cabletray`、`tank`、`pump`、`valve`、`gear`、`part`、`assembly`、`component`。未知名称会导致 Omcom 创建操作记录未指定类型——请使用上面列出的名称。请求内部包装为一个 Omcom `CreateObject` 命令（会记入撤销历史），然后追加 `ifc_class`、`tags` 与 `parent_id`。`elevation` 为基准标高（米，对 `storey` 有意义，对应 IfcBuildingStorey.Elevation）；`level_id` 把对象挂到既有 `BuildingStorey`，服务端校验（id 不存在或目标非楼层 → `400` 并给出理由）。响应：创建的 `OmniObject`；校验失败 `400` 并附校验理由，仅内部错误才 `500`。
 
-- `OmniObject` JSON 结构（protobuf 派生）：`{ id, name, description, object_type（整数枚举）, status（整数）, properties[], property_sets[], geometry（Geometry 或 null）, material_id, parent_id, tags[], ifc_class, features[], sketch_ids[], dirty, catalog_ref }`。
-- `PUT /api/objects/{id}` 请求体：`{ name?, description?, ifc_class?, tags? }` → 成功返回空响应，找不到为 `404`。
+- `OmniObject` JSON 结构（protobuf 派生）：`{ id, name, description, object_type（整数枚举）, status（整数）, properties[], property_sets[], geometry（Geometry 或 null）, material_id, parent_id, tags[], ifc_class, features[], sketch_ids[], dirty, catalog_ref, elevation（数值或 null，P8-S1）, level_id（字符串或 null，P8-S1） }`。
+- `PUT /api/objects/{id}` 请求体：`{ name?, description?, ifc_class?, tags?, elevation?, level_id?, bottom_level_id?, top_level_id? }`（`""` 清除挂接；范围引用必须成对设置）→ 成功返回空响应，找不到为 `404`。所有字段均可撤销/重做（P8-S1 把 `ModifyObject` 快照扩展到全部可修改字段）。
+
+- **标高驱动竖向范围（P8-S2）**：对象可携带 `bottom_level_id` + `top_level_id`（`POST`/`PUT /api/objects` 与 `layered` genrule 变体）。必须成对设置；均须引用 `BuildingStorey`；顶部标高须高于底部（无标高的楼层按 0 m 计）。解析结果：`elevation` 取底部楼层标高；对路径驱动（`PathSweep`）几何——即 Wave-3 建筑族——路径基高平移到该标高、扫掠高度置为 `top − bottom`；普通盒体几何仅获得 `elevation` 基准。修改楼层 `elevation` 会把所有受约束对象作为**一步撤销**重新解析。删除仍被对象引用的楼层返回 `400`（请先解除挂接）。
+
+- **连接器绑定（P8-S4）**：`POST /api/objects/{from}/connect/{to}` 绑定**最近的实例连接器对**（对象上的 `instance_connectors`，如路由管两端）：连接记录 `from_point`/`to_point` 与 `connection_detail: "from:<id>;to:<id>"`。口径需在 1.5 mm 内一致，非空连接类型码必须相同（否则 `400`）。无实例连接器的对象保持既有行为（`from_point`/`to_point` 为空）。
 - `PUT /api/objects/{id}/prop` 请求体：`{ "name": "FireRating", "value": "2h" }` — 值以字符串 `PropertyValue` 存储。成功返回空响应，`404`。
 - `PUT /api/objects/{id}/properties` 请求体：类似 `PUT /api/objects/{id}`，外加 `"properties": { "k": "v", ... }`（字符串映射）。适合编辑器一次性同步。成功返回空响应。
 - `GET /api/object-types/{type}/properties` → `Vec<ObjectPropertyDef>`（例如 "wall" 的属性定义）；未知类型返回空列表。
@@ -163,7 +177,7 @@ curl -sS -X POST "$BASE/api/objects/column-1/connect/beam-2"
 | `POST /api/materials` | 创建材质。 |
 | `PUT /api/objects/{id}/material` | 为对象指定材质。 |
 
-- `POST /api/materials` 请求体（`CreateMaterialRequest`）：`{ "id": "concrete-c30", "name": "C30 Concrete", "category": "concrete", "density": 2400.0 }`。`category` 按 `MaterialCategory` 变体大小写不敏感解析（未知 → `Unspecified`）。成功返回空响应。
+- `POST /api/materials` 请求体（`CreateMaterialRequest`）：`{ "id": "concrete-c30", "name": "C30 Concrete", "category": "concrete", "density": 2400.0 }`。`category` 按 `MaterialCategory` 变体大小写不敏感解析（未知 → `Unspecified`）。重复 id 返回 `400`。成功返回空响应。
 - `PUT /api/objects/{id}/material` 请求体：`{ "material_id": "concrete-c30" }` → 成功返回空响应；`400` 材质或对象不存在。
 - `GET /api/materials` → `Vec<Material>`（protobuf 派生：`id`、`name`、`category` 整数、`density` 等）。
 
@@ -190,6 +204,26 @@ curl -sS -X PUT "$BASE/api/objects/obj-1/material" -H 'Content-Type: application
   ```
 
   `type` 为自由字符串（常用的有 `distance`、`area`、`angle`、`volume`）；`color` 默认 `#44ff88`。响应：创建的 `Measurement`（`{ id, type, points, value, color, label }`）。`DELETE` 成功返回空响应，`404` id 不存在。
+
+## 轴网基准
+
+轴网线是**基准注记而非对象**——无网格几何、不进对象树，存储在 `Project.grids`（P8-S1）。与测量一样可撤销并随项目落盘。
+
+| 方法与路径 | 用途 |
+|---|---|
+| `GET /api/grids` | 列出轴线：先 AlongX（数字族）后 AlongY（字母族），按坐标排序。 |
+| `POST /api/grids` | 创建轴线。→ `201` 返回创建结果。 |
+| `PUT /api/grids/{id}` | 全量替换更新。→ `404` id 不存在。 |
+| `DELETE /api/grids/{id}` | 删除（可撤销）。→ `404` id 不存在。 |
+
+- `POST`/`PUT` 请求体（`GridLineRequest`）：
+
+  ```json
+  { "label": "A", "axis": "along_y", "coordinate": -3.0,
+    "extent_min": 0.0, "extent_max": 24.0 }
+  ```
+
+  `axis` 取 `along_x`（平行 X、`y = coordinate`，数字族）或 `along_y`（平行 Y、`x = coordinate`，字母族）；`extent_min/max` 默认 `0`（UI 视为无限延伸）。标签在同一轴族内唯一（重复 → `400`）；空标签或未知轴 → `400`。响应结构：`{ id, label, axis: "AlongX" | "AlongY", coordinate, extent_min, extent_max }`。
 
 ## 生命周期
 
@@ -284,10 +318,11 @@ curl -sS -X PUT "$BASE/api/objects/obj-1/material" -H 'Content-Type: application
     "vertex_count": 8, "triangle_count": 12,
     "positions": [/* f32 x,y,z 顺序展开的一维数组 */],
     "normals":   [/* f32 平铺的三元组 */],
-    "bbox_min": [0,0,0], "bbox_max": [5,3,0.3] }
+    "bbox_min": [0,0,0], "bbox_max": [5,3,0.3],
+    "level_id": null, "bottom_level_id": "storey-uuid", "elevation": 0.0 }
   ```
 
-  只包含有几何的对象；这是 Web 查看器（`web/src/shared/api.ts`）加载时消费的批量端点。
+  只包含有几何的对象；这是 Web 查看器（`web/src/shared/api.ts`）加载时消费的批量端点。`level_id`/`bottom_level_id`/`elevation`（P8-S4）供楼层视图选择器在客户端过滤视口。
 
 ## IFC 导入与导出
 
@@ -298,6 +333,7 @@ curl -sS -X PUT "$BASE/api/objects/obj-1/material" -H 'Content-Type: application
 
 - `GET /api/export/ifc` → `200`，`Content-Type: application/ifc`，`Content-Disposition: attachment; filename="project.ifc"`（原始 IFC STEP 文本）。
 - `POST /api/import/ifc` — 请求体为 **原始 IFC 文本**，不是 JSON。100 MB 的请求体上限主要为该路由服务。
+  - 仅支持 **IFC 2x3 / IFC 4 子集**（见 [FORMAT_COMPAT](../status/FORMAT_COMPAT.zh-CN.md)）；不支持 IFC 4x3 特有实体、材质/工程量/分类映射，也不承诺无损往返。
   - 查询参数：`normalize`（默认 `true` — 将导入几何平移到原点附近）与 `mode`（默认 `merge` | `replace` — 整体替换项目）。
   - 响应 `ImportIfcResponse`：`{ success, imported, objects, message }`。IFC 解析失败仍返回 HTTP `200`，`success: false`。
 
@@ -421,10 +457,11 @@ curl -sS -X POST "$BASE/api/sketches/$SID/extrude" -H 'Content-Type: application
     "params": { "length": 2000, "bore": 100 },
     "position": { "x": 0, "y": 0, "z": 0 },
     "rotation_z": 0,
+    "rotation": { "x": 0, "y": 0.7071, "z": 0, "w": 0.7071 },
     "skip_series_gate": false }
   ```
 
-  `skip_series_gate: true` 会跳过"目录变换必须来自系列选择"的校验。响应 `InstantiateResponse`：`{ component_id, object_type, name }`；失败（如参数值非法）为 `400`。
+  `rotation_z` 为绕 Z 的平面偏航；可选 `rotation` 为**局部四元数**（在 `position` 平移前应用），用于把沿局部 +Z 挤出的线性构件（梁/管/风管）放倒到拾取线段方向。界面在两点拾取时会自动发送该四元数，并让构件从起点沿线段延伸。`skip_series_gate: true` 会跳过"目录变换必须来自系列选择"的校验。响应 `InstantiateResponse`：`{ component_id, object_type, name }`；失败（如参数值非法）为 `400`。
 - `POST /api/catalog/preview` 请求体：`{ "component_def_id": "def-1", "params": {...} }` → `c::MeshGeometry`（vertices/normals/uvs/faces），由毫米缩放到米；临时实例在响应前被移除，不会持久化到项目。
 
 ```bash
@@ -432,6 +469,37 @@ curl -sS -X POST "$BASE/api/sketches/$SID/extrude" -H 'Content-Type: application
 curl -sS -X POST "$BASE/api/catalog/instantiate" -H 'Content-Type: application/json' \
   -d '{"component_def_id":"def-1","instance_name":"Pipe A","params":{"length":2000}}'
 ```
+
+## 装配容器（Assembly）
+
+装配是**容器对象**：直接子件为目录 `Component`（带 `catalog_ref`）或基本体 `Part`，子件是普通对象（可单独选择/删除/导出）。设计契约见 [ASSEMBLY](../specification/ASSEMBLY.zh-CN.md)。
+
+| 方法与路径 | 用途 |
+|---|---|
+| `POST /api/assemblies` | 创建装配容器 + 子件（单步撤销）。 |
+
+- 请求体（`CreateAssemblyRequest`）：
+
+  ```json
+  {
+    "name": "Pump skid",
+    "parent_id": "可选父对象 id",
+    "skip_series_gate": true,
+    "parts": [
+      { "name": "base", "shape": "box", "p1": 2.0, "p2": 1.0, "p3": 0.2,
+        "position": { "x": 0, "y": 0, "z": 0 }, "rotation_z": 0 },
+      { "name": "pump", "component_def_id": "<ComponentDef id>",
+        "params": { "length": 1200 }, "position": { "x": 0, "y": 0, "z": 0.3 },
+        "rotation_z": 0.785 }
+    ]
+  }
+  ```
+
+  `parts` 为 1–64 个；目录子件参数单位 mm、`position` 单位 m、`rotation_z` 为弧度；基本体 `shape ∈ {box,cylinder,sphere,cone}`，尺寸单位 m 且须为正。`skip_series_gate` 语义同目录实例化。响应 `{ assembly_id, name, parts:[{id,name,kind}], part_count }`；校验失败 `400`。
+- 容器无自身几何；子件位姿在建时烘焙进几何。
+- `PUT /api/objects/{assembly_id}/transform` 对带子件的容器级联到全部直接子件（一次撤销）。
+- `DELETE /api/objects/{assembly_id}` 默认删除整棵子树（一次撤销恢复）。
+- 遗留：`POST /api/genrule` 的 `{"type":"assembly",...}` 仍返回合并网格（无结构），仅供脚本/内建设备类型使用。
 
 ## 系列（Series）
 
@@ -485,17 +553,48 @@ curl -sS -X POST "$BASE/api/series/ser-1/select" -H 'Content-Type: application/j
   |---|---|
   | `wall` | `name`, `length`, `height`, `core_thickness`, `finish_thickness`, `start_x/y/z`, `end_x/y/z`, `parent_id?`, `series_id?` |
   | `slab` | `name`, `length`, `width`, `structural_thickness`, `finish_thickness`, `parent_id?`, `series_id?` |
-  | `road` | `name`, `length`, `width`, `thickness`, `parent_id?`, `series_id?` |
-  | `pipe` | `name`, `length`, `radius`, `parent_id?`, `series_id?` |
-  | `door` / `window` | `name`, `wall_id`, `opening_width`, `opening_height`, `position_x`, `position_z`, `parent_id?`（父级为墙；从墙包围盒布尔减去开洞） |
+  | `road` | `name`, `length`, `width`, `thickness`, `parent_id?`, `series_id?`；可选 `alignment`（拾取的折线，即 Path（开放），`[x,y,z]`，米，默认空）。`alignment` ≥ 2 点时沿折线逐段生成道路（每段按 `build_road` 生成网格、按段角旋转并平移到段起点，统一使用 `width`/`thickness`）；少于 2 点时退化为 `length` 的单段直路。道路的拾取折线放 `alignment` —— `path` 保留给 `layered` 的墙体语义。 |
+  | `pipe` | `name`, `length`, `radius`, `parent_id?`, `series_id?`——遗留直管；追加 `path`（`{ points, closed:false }`，≥ 2 点）启用**管道路由**（P8）：圆形截面经 `Pipe-Path` 特征树沿折线扫掠，产出 `PipePlant` 对象并记录 `route_points`/`pipe_radius` 属性与 **两个实例连接器**（`start`/`end`，口径 = 2×radius，方向朝外）。每个内部弯点另生成 `Fitting` 弯头占位，全部作为**单步撤销**记录。`radius ≤ 0` → `400`。 |
+  | `door` / `window` | `name`, `wall_id`, `opening_width`, `opening_height`, `position_x`, `position_z`, `parent_id?`（父级为墙；门扇/窗扇 + 边框落在墙体中心线，`position_x` 为沿墙路径距离、`position_z` 为离地/窗台高；宿主墙不重剪，洞口用 `opening` 对象） |
+  | `opening` | `name`, `wall_id`（宿主**必须是** `Wall`）、`opening_width`、`opening_height`、`position_x`、`position_z`、`parent_id?`——创建挂到墙上的 `ObjectType::Opening` 空腔体积（IfcOpeningElement）；宿主网格不重剪 |
   | `assembly` | `name`, `components[]`（`{ name, shape: box\|cylinder\|sphere\|cone, p1, p2, p3, tx, ty, tz }`）, `parent_id?` |
-  | `layered` | `name`, `mode`（`wall\|slab\|roof\|floor`）, `length`, `width`, `height`, `layers[]`（`{ name, thickness, material_id, function }`）, `path[]`（墙中心线 `[x,y,z]` 点）或 `boundary[]`（slab/roof/floor 闭合轮廓）, `start_*`/`end_*`, `parent_id?`, `series_id?` |
-  | `line` | `name`, `alignment`（`[x,y,z]` 点，≥ 2）, `diameter`, `parent_id?` — 生成细引导管线（`FeatureLine`） |
+  | `layered` | `name`, `mode`（`wall\|slab\|roof\|floor`）, `length`, `width`, `height`, `layers[]`（`{ name, thickness, material_id, function }`）, `path` / `boundary`（见下方路径契约）, `start_*`/`end_*`, `parent_id?`, `series_id?`, `bottom_level_id?`/`top_level_id?`（P8-S2 竖向范围——**创建前**校验，非法组合不会留下孤儿对象；该族 `series_id` 仅作元数据） |
+  | `line` | `name`, `path` / `alignment`（见下方路径契约，≥ 2 点）, `diameter`, `parent_id?` — 生成细引导管线（`FeatureLine`） |
 
-  单位为米。`series_id` 非空时改走目录/系列实例化路径，而非直接生成网格。
+  **路径契约（2026-10-28，DATA_MODEL §1）。** 路径形输入接受契约形态
+  `{ "points": [[x,y,z],…], "closed": bool }`，**或**遗留裸数组
+  （`path[]` / `boundary[]` / `alignment[]`）。遗留数组按历史闭合语义归一化
+  （path → 开放，boundary → 闭合）。同一输入同时给出两种拼写
+  （`path` + `boundary`、`path` + `alignment`）返回 `400`。
+
+  **`(objectType, form)` 授权矩阵（DATA_MODEL §1 治理规则 4）。**
+  分派前检查 `gen_rule::matrix::authorize(kind, form)`；矩阵外的组合返回
+  **400 "creation method '<form>' is not authorized for object type '<kind>'"**。
+  当前授权行：
+
+  | kind | form | 创成类 |
+  |---|---|---|
+  | `wall` | `panel`（开放中心线） | Surface |
+  | `wall` | `region`（封闭轮廓块） | Surface |
+  | `slab` / `floor` | `region` | Surface |
+  | `roof` | `region`（轮廓）/ `panel`（两点坡向段） | Surface |
+  | `road` | `linear`（开放 alignment） | Linear |
+  | `line` | `point`（引导管） | Point |
+
+  创建的对象会把判定结果记录为 `genesis_class` / `genesis_form` 属性。
+  road 与 line 的路径必须开放（`closed: true` → 400）；roof 的 `panel`
+  路径必须恰好 2 个互异点。
+
+  单位为米。`series_id` 非空时改走目录/系列路径：它只用于选择 `ComponentDef` 以记录元数据/系列归属，几何仍由硬编码的 `build_wall`/`build_slab`/`build_road`/`build_pipe` 网格生成器产生（`param_values: HashMap::new()`）。这属过渡实现——经 `/api/catalog/instantiate` 的特征树/BRep 才是正式几何路径。
+
+  分层构件的拾取高程（`path`/`boundary` 携带 `[x, y, z]`）：拾取的 z 不再被丢弃。
+  - 墙体 `path`：z 值被保留；所有拾取 z 相等时，几何体落在该高程（bbox 最小 z = 拾取 z）。若 z 各不相同（斜坡路径），简化方案以**首点 z** 为基准高程并忽略其余差异（当前为纯平面拉伸，不支持逐点放坡）。
+  - `boundary`（slab/roof/floor 轮廓）：基准高程取第一个轮廓点的 z（最底层底面）。
+  - `roof` profile 模式：`mode = "roof"` 且 `path` 恰为 2 个互异点（无 `boundary`）时生成两点轮廓屋面：跨度沿 start→end，垂直跨度延伸 `width`（≤ 0 时取 1.0），各层沿层法向自 `path[0].z` 向上堆叠；坡度/朝向由调用点按段角度的旋转负责。
+  - `road` 的 `alignment` ≥ 2 点时沿折线逐段铺设，统一使用 `width`/`thickness`。
 
 - 响应：创建的 `OmniObject`（带生成的 `geometry`）。
-- 错误：`404` `wall_id` 不存在（door/window），`400`（层数为空、对齐点不足 2、系列不可解等），并透传 GenRule 引擎错误。
+- 错误：`404` `wall_id` 不存在（door/window），`400`（层数为空、对齐点不足 2、系列不可解、**轮廓无效** —— `validate_boundary` 拒绝少于 3 点、共线点、零长度边、退化面积或自相交（蝴蝶结）闭合轮廓，消息中给出具体原因；墙体 `path` 需 ≥ 2 个互异点），并透传 GenRule 引擎错误。
 
 ```bash
 curl -sS -X POST "$BASE/api/genrule" -H 'Content-Type: application/json' \
@@ -544,6 +643,27 @@ curl -sS -X POST "$BASE/api/amir/translate" -H 'Content-Type: application/json' 
 curl -sS -X POST "$BASE/api/amir/describe" -H 'Content-Type: application/json' \
   -d '{"object_ids":null,"format":"text"}'
 ```
+
+## 项目会话（项目首页）
+
+实现 [DATA_INTEGRITY](../specification/ui/DATA_INTEGRITY.zh-CN.md) §2 的项目首页契约。
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| GET | `/api/projects` | 列出允许根目录下的 `.omnim`（最多 20 个）：名称、路径、大小、修改时间。 |
+| GET | `/api/projects/current` | `{ open, name, path }`；服务重启后 `open` 为 false，直到显式新建/打开。 |
+| POST | `/api/projects/new` | 请求体 `{ name, sample? }`；创建并切换项目、写盘、清空撤销。同名 slug → `409`。 |
+| POST | `/api/projects/open` | 请求体 `{ path }`；加载并切换项目、清空撤销。文件不存在 → `404`。 |
+| POST | `/api/project/save` | 显式保存到当前路径。 |
+| POST | `/api/project/save-as` | 请求体 `{ path }`；写入新文件并切换会话保存目标。 |
+
+- **允许根目录**：`OMNIM_PROJECTS_DIR`，否则当前项目父目录（`main.rs` 默认 `~/.omnim/projects`）。相对路径在根目录下解析；`..`、根外绝对路径、非 `.omnim` 文件与符号链接逃逸均返回 `400`（`UI-SEC-03`）。
+- **示例项目**：`{ "name": "Demo", "sample": true }` 种入两个楼层（0 / 3.9 m）与四条轴网（A/B、1/2）。
+- **最近列表**：客户端在 `localStorage` 保存最多 10 条；服务端列表用于存在性校验。自动保存/恢复端点仍为计划。
+
+> **安全边界：** 服务端没有鉴权。`/api/project/open` 与允许根目录规则
+> （[SECURITY_PRIVACY](../specification/ui/SECURITY_PRIVACY.zh-CN.md) §4）用于防止任意路径读取；
+> 服务绝不应暴露到不可信网络。
 
 ## 静态文件
 

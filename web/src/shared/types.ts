@@ -50,6 +50,8 @@ export type OmniObject = {
   properties: Record<string, PropertyValue>;
   property_sets: PropertySet[];
   catalog_ref?: CatalogRef | null;
+  /** Datum elevation in metres (P8-S1); present on storeys. */
+  elevation?: number | null;
 };
 
 export type UpdatePropertiesRequest = {
@@ -58,6 +60,28 @@ export type UpdatePropertiesRequest = {
   ifc_class?: string;
   tags?: string[];
   properties?: Record<string, string>;
+};
+
+/** Fields accepted by `PUT /api/objects/{id}` (datum-aware update). */
+export type UpdateObjectRequest = {
+  name?: string;
+  description?: string;
+  ifc_class?: string;
+  tags?: string[];
+  elevation?: number;
+  level_id?: string;
+  bottom_level_id?: string;
+  top_level_id?: string;
+};
+
+/** Grid datum line (grid axis), P8-S1/S3. `axis` is the direction the line runs. */
+export type GridLine = {
+  id: string;
+  label: string;
+  axis: 'AlongX' | 'AlongY';
+  coordinate: number;
+  extent_min: number;
+  extent_max: number;
 };
 
 export type TreeNode = {
@@ -79,6 +103,10 @@ export type MeshObject = {
   normals: number[];
   bbox_min: [number, number, number];
   bbox_max: [number, number, number];
+  /** Storey association (P8-S4 storey view). */
+  level_id?: string | null;
+  bottom_level_id?: string | null;
+  elevation?: number | null;
 };
 
 export type MeshResponse = {
@@ -136,6 +164,8 @@ export type GenRuleRoadRequest = {
   length: number;
   width: number;
   thickness: number;
+  /** Picked polyline path (start/end or full N-point alignment). */
+  alignment?: [number, number, number][];
   parent_id?: string;
   series_id?: string;
 };
@@ -171,6 +201,18 @@ export type GenRuleWindowRequest = {
   parent_id?: string;
 };
 
+/** Standalone opening volume (IfcOpeningElement), host-relative (P8). */
+export type GenRuleOpeningRequest = {
+  genrule: 'opening';
+  name: string;
+  wall_id: string;
+  opening_width: number;
+  opening_height: number;
+  position_x: number;
+  position_z: number;
+  parent_id?: string;
+};
+
 export type AssemblyComponentDef = {
   name: string;
   shape: string;
@@ -180,6 +222,42 @@ export type AssemblyComponentDef = {
   tx: number;
   ty: number;
   tz: number;
+};
+
+/** One part of the new assembly container (docs/specification/ASSEMBLY.md). */
+export type AssemblyPartInput = {
+  name: string;
+  /** Catalog part; when absent the part is a baked primitive. */
+  component_def_id?: string;
+  params?: Record<string, number>;
+  shape?: string;
+  p1?: number;
+  p2?: number;
+  p3?: number;
+  /** Metres. */
+  position?: { x: number; y: number; z: number };
+  /** Radians about the position point. */
+  rotation_z?: number;
+};
+
+export type CreateAssemblyRequest = {
+  name: string;
+  parent_id?: string;
+  skip_series_gate?: boolean;
+  parts: AssemblyPartInput[];
+};
+
+export type AssemblyPartInfo = {
+  id: string;
+  name: string;
+  kind: 'component' | 'part';
+};
+
+export type CreateAssemblyResponse = {
+  assembly_id: string;
+  name: string;
+  parts: AssemblyPartInfo[];
+  part_count: number;
 };
 
 export type GenRuleAssemblyRequest = {
@@ -232,6 +310,7 @@ export type GenRuleRequest =
   | GenRulePipeRequest
   | GenRuleDoorRequest
   | GenRuleWindowRequest
+  | GenRuleOpeningRequest
   | GenRuleAssemblyRequest
   | GenRuleLayeredRequest
   | GenRuleLineRequest;
@@ -252,6 +331,8 @@ export type ExecutionResult = {
   success: boolean;
   message: string;
   created_ids: string[];
+  /** Non-fatal caveats: approximate-kernel notices, etc. */
+  warnings?: string[];
 };
 
 // AMIR AI types
@@ -538,19 +619,19 @@ export type Material = {
   standards: string[];
 };
 
-export const MATERIAL_CATEGORY_NAMES: Record<number, string> = {
-  0: '未分类',
-  1: '金属',
-  2: '混凝土',
-  3: '木材',
-  4: '砌体',
-  5: '塑料',
-  6: '复合材料',
-  7: '玻璃',
-  8: '保温',
-  9: '土壤',
-  10: '水',
-  99: '其他',
+export const MATERIAL_CATEGORY_KEYS: Record<number, string> = {
+  0: 'lib.mat.cat.0',
+  1: 'lib.mat.cat.1',
+  2: 'lib.mat.cat.2',
+  3: 'lib.mat.cat.3',
+  4: 'lib.mat.cat.4',
+  5: 'lib.mat.cat.5',
+  6: 'lib.mat.cat.6',
+  7: 'lib.mat.cat.7',
+  8: 'lib.mat.cat.8',
+  9: 'lib.mat.cat.9',
+  10: 'lib.mat.cat.10',
+  99: 'lib.mat.cat.99',
 };
 
 // ── Layer structure (LayerEditor) types ──
@@ -593,4 +674,89 @@ export type Measurement = {
   label: string;
   color: string;
   created_at: number;
+};
+
+export type ProjectSummary = {
+  name: string;
+  path: string;
+  size: number;
+  modified: number | null;
+};
+
+/** Motion joint list item (ASSEMBLY §9). */
+export type JointItem = {
+  id: string;
+  name: string;
+  kind: string;
+  from_object_id: string;
+  to_object_id: string;
+  origin?: [number, number, number] | null;
+  axis?: [number, number, number] | null;
+  limit_min?: number | null;
+  limit_max?: number | null;
+};
+
+/** Grouped door/window schedule row (DATA_MODEL opening schedule). */
+export type OpeningsScheduleRow = {
+  object_type: 'door' | 'window';
+  width_mm: number;
+  height_mm: number;
+  leaf_count?: number | null;
+  with_sill?: boolean | null;
+  with_lintel?: boolean | null;
+  frame_type?: string | null;
+  count: number;
+};
+
+/** Editable project metadata (DATA_INTEGRITY §2.3, UI-DAT-07). */
+export type ProjectMeta = {
+  name: string;
+  description: string;
+  author: string;
+  /** Display units only; stored geometry stays metric. */
+  unit_system: string;
+  mode_version: number;
+  created_at?: number | null;
+  modified_at?: number | null;
+};
+
+export type BomRow = {
+  object_id: string;
+  name: string;
+  object_type: string;
+  kind: 'component' | 'part' | 'proxy';
+  component_def_id?: string | null;
+  series_id?: string | null;
+  bbox_volume_m3?: number | null;
+};
+
+export type BomResponse = {
+  root_id: string;
+  root_object_type: string;
+  rows: BomRow[];
+  totals: { row_count: number; total_volume_m3: number };
+};
+
+/** DATA_INTEGRITY §7 (UI-DAT-10): named snapshot metadata. */
+export type SnapshotMeta = {
+  id: string;
+  label: string;
+  created_at: number;
+  object_count: number;
+  command_id: string;
+};
+
+export type CurrentProject = {
+  open: boolean;
+  name: string;
+  path: string | null;
+};
+
+/** DATA_INTEGRITY §2.4 (UI-DAT-09): opening-time dependency report. */
+export type DependencyReport = {
+  ok: boolean;
+  missing_series: { id: string; name: string; affected_objects: number }[];
+  missing_component_defs: { id: string; name: string; affected_objects: number }[];
+  missing_external_files: { series_id: string; name: string; path: string }[];
+  affected_objects: number;
 };
