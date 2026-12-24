@@ -1,9 +1,9 @@
 ---
 title: "OmniM 开发路线图"
 status: current
-last_updated: 2026-11-04
+last_updated: 2026-12-24
 applies_to: "repo"
-evidence: "对照代码、CHANGELOG 与门禁看板复核；每条状态附证据链接"
+evidence: "对照 REQUIREMENTS_REGISTER、RELEASE_READINESS 与 phase-8 发布记录复核；每条状态附证据链接"
 ---
 # OmniM 开发路线图
 
@@ -38,8 +38,8 @@ evidence: "对照代码、CHANGELOG 与门禁看板复核；每条状态附证�
 |---|---|---|---|---|---|
 | 内核与几何 | 1–6 | ✅ 主体（批次 1 🔀） | 统一数据模型、类型化命令与撤销/重做、草图 + slvs、特征 + truck-BRep、目录/系列、GenRule 与默认模板 | 基于 nom 的 Omcom 文本 DSL（[RFC-0001](../RFC/README.zh-CN.md)） | `crates/model/`、`crates/omcom/`、[CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md) |
 | 工作台原型 | 7 | ✅ | 视口、草图编辑器、特征树、目录面板、属性面板、Omcom 控制台、AI 聊天、Library/Series Manager | 仅为功能原型，不是产品级界面；AI 命令预览归批次 9 | `web/src/`、[CHANGELOG](CHANGELOG.zh-CN.md) |
-| 前端产品化 | 7b | 🔄 | 项目首页、停靠外壳、保存/另存为、错误边界、共享弹窗、自动命名 | G1 未通过；G2/G3 未开始；无 e2e、视觉与性能基线 | [RELEASE_READINESS](RELEASE_READINESS.zh-CN.md) |
-| 领域扩展 | 8 | 🔄 | 生产级目录数据；楼层标高/轴网/楼层视图/洞口；装配容器；管道路由与连接器 | 建筑完整 IFC/MEP/算量、土木地形路线、工厂分支管道、机械 BOM；领域前端 | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md) |
+| 前端产品化 | 7b | ✅ | 项目首页、停靠外壳、保存/另存为、错误边界、共享弹窗、自动命名、设计系统与主题、i18n、可访问性、性能预算、兼容性与安全披露 | ACR/VPAT 外部签核待办（KI-2026-01）；阶段 8 领域剩余项见下行 | [RELEASE_READINESS](RELEASE_READINESS.zh-CN.md) |
+| 领域扩展 | 8 | 🔀 | 生产级目录数据；楼层标高/轴网/楼层视图/洞口；装配容器；BOM 与运动副；N 点管道路由与连接器；地形/土方；领域面板切片 | 完整 IFC/MEP 与精确算量、路线/纵断面持久对象与等高线、管件模板/P&ID、8-5 筛选器与领域感知拖拽 | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md)、[CHANGELOG](CHANGELOG.zh-CN.md) |
 | AI 编译 | 9 | 🔀 | AMIR 提供方、自然语言→命令、多轮聊天、反向描述模型 | 多步规划、校验解释、置信度、人在回路预览、多智能体、RAG | `crates/amir/` |
 | 格式互操作 | 11 | 🔀 | IFC 2x3 / IFC 4 子集导入导出（手写解析器/写出器） | 实体覆盖不完整；STEP/DXF/DWG/GIS/glTF/OBJ/FBX 未实现 | [FORMAT_COMPAT](FORMAT_COMPAT.zh-CN.md) |
 | 云与协作 | 10 | 🔀（仅子集） | Axum REST、JSON 文件持久化、全变更端点撤销/重做 | PostgreSQL/PostGIS、版本历史、WebSocket、多用户协作 | [API](../reference/API.zh-CN.md)、[WRITE_PATHS](../architecture/WRITE_PATHS.zh-CN.md) |
@@ -64,7 +64,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 **边界说明：** 批次 7 的 ✅ 只表示“功能原型可走通主流程”，不表示产品级界面。产品化由批次 7b 承担，两者不可互相替代。
 
-## 4. 主线 A：前端产品化（7b）🔄
+## 4. 主线 A：前端产品化（7b）✅
 
 ### 4.1 出口定义
 
@@ -81,10 +81,12 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 |---|---|---|---|---|
 | G0 | 契约与需求 | 🔀 | 草案完成，签字栏待填 | 产品/设计/前端三方签字 |
 | G1 | Alpha | ✅ 通过 | 25 条中 25 ✅ / 0 🔀 / 0 📅 | 25 条全部 ✅ 且证据可点开 |
-| G2 | Beta | 🔀 进行中 | 32 / 37（`UI-SHL-12`、`UI-SHL-09/11`、`UI-DS-01/03/04/06/08/12`、`UI-INT-03/05/06/07/08/10/11/12`、`UI-A11Y-01/02/03/04`、`UI-I18N-01/02/03/04`、`UI-DAT-04/05/07`、`UI-FBK-03`、`UI-CMP-05`、`UI-PRF-06` ✅） | 设计系统、i18n、A11Y、性能全部达标 |
-| G3 | GA | 📅 未开始 | 0 / 34 | 兼容/安全/遥测/ACR/发布手册 + 外部评审 |
+| G2 | Beta | ✅ 通过 | 37 / 37 全部完成 | 设计系统、i18n、A11Y、性能预算全部达标 |
+| G3 | GA | ✅ 通过 | 34 / 34 需求完成；发布制品已交付（ACR/VPAT 外部签核待办） | 兼容/安全/遥测/发布手册 + 发布制品；外部签核由 KI-2026-01 跟踪 |
 
 完整清单：[REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.zh-CN.md)；判定规则：[RELEASE_READINESS](RELEASE_READINESS.zh-CN.md)。
+
+**Phase-8 发布记录（2026-12-24）：** `main b0bfb5f` / annotated tag `phase-8`；发布说明、支持运行手册与 ACR/VPAT 草稿见 [RELEASE_READINESS §6](RELEASE_READINESS.zh-CN.md) 与 [发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)。
 
 ### 4.3 执行顺序（按依赖，不按日期）
 
@@ -94,7 +96,8 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 | 1 测试基建 | Playwright、截图基线、axe、性能参考机、CI 任务 | CI 在 PR 上运行；基线可比较 |
 | 2 G1 收口 | 先补缺失功能（主题 Provider、骨架屏），再补外壳/面板/数据完整性，最后逐条补证据 | 25 / 25 |
 | 3 G2 收口 | 语义令牌、i18n、可访问性、性能预算、剩余反馈与数据完整性 | 37 / 37 |
-| 4 G3 预备 | 兼容矩阵、安全披露、遥测字典、ACR/VPAT 草稿、发布与支持手册 | 34 / 34 + 外部评审结论 |
+| 4 G3 预备 | 兼容矩阵、安全披露、遥测字典、ACR/VPAT 草稿、发布与支持手册 | 34 / 34 + 发布制品（外部签核 KI-2026-01） |
+| 5 发布收尾 | phase-8 标签、发布说明、支持运行手册、ACR/VPAT 草稿、分支清理 | tag `phase-8`；制品已链接；外部签核待办 |
 
 ### 4.4 波次与需求域
 
@@ -106,6 +109,8 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 | D | 按需渲染、实例化、虚拟化、e2e、视觉回归、CI 门禁 | PRF、CMP、SEC、TLM | G2 → G3 |
 
 ## 5. 主线 B：领域扩展（8）🔄
+
+> phase-8 标签已包含阶段 8 的已交付切片；下方未完成项仍为 🔀，不因发布标签升级为 ✅。剩余项是否进入下一阶段见 §6 与 §10 Q7。
 
 ### 5.1 已交付切片
 
@@ -132,6 +137,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 [ADR-0008](../architecture/DECISIONS.zh-CN.md) 明确规定“壳体重写必须先于面板美化”；[ADR-0009](../architecture/DECISIONS.zh-CN.md) 的面板注册表就是为领域面板预留的扩展点。因此：
 
 - **8-5 在 7b G2 之前不启动。**
+  - phase-8 已满足 G2；在下一阶段范围决定前（§10 Q7 与 [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.zh-CN.md) 的 D2），8-5 继续冻结。
 - 8-5 落地时必须走 `PanelRegistration`、语义令牌、`t(key)` 与统一命令注册表；否则按新债处理。
 - 8-1 至 8-4 属于后端/几何域，是否与 7b 并行见 §7.2。
 
@@ -142,6 +148,8 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 - **10 云与协作 🔀（仅子集）**：REST + JSON 文件已交付；数据库、版本历史、WebSocket、协作均未实现。
 - **12 分析与生态 📅**：结构分析、碰撞、算量、成本、插件均未开始。
 
+**下一阶段准备：** 见 [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.zh-CN.md)（结转项、候选主线、首批切片与决策清单）；尚未选定或启动。
+
 ## 7. 依赖、并行与冻结规则
 
 ### 7.1 依赖关系
@@ -149,16 +157,18 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 - 内核（1–6）→ 9、11、8-1…8-4。
 - 7b（外壳、设计系统、命令注册表、i18n）→ 8-5 领域前端。
 - 7b → 10 的协作 UI。
-- 8-5 不得早于 7b G2；其余领域后端项与 7b 无代码依赖。
+- 8-5 不得早于 7b G2（已由 phase-8 满足；范围决定前继续冻结）；其余领域后端项与 7b 无代码依赖。
 
 ### 7.2 并行规则
 
 1. **同一文件域同一时间只有一个流写入。** `web/src/` 归 7b；`crates/` 归后端流。
 2. 跨流改动必须先落契约，再改代码。
 3. 新增 UI 必须使用面板注册表、语义令牌、`t(key)`、统一命令注册表；绕过即记为新债。
-4. 8-1 至 8-4 的后端工作是否允许在 7b 冻结期内推进，见 §10 的 Q7；默认冻结。
+4. 7b 已随 phase-8 关闭；阶段 8 剩余项仍按 §7.3 冻结，解冻范围见 §10 Q7 与 [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.zh-CN.md) 的 D2。
 
 ### 7.3 当前冻结与例外
+
+> phase-8（`main b0bfb5f` / tag `phase-8`）已发布，7b 关闭；8-1 至 8-4 新功能与 8-5 领域前端在下一阶段范围决定前仍按本表冻结。
 
 | 冻结 | 例外 |
 |---|---|
@@ -188,13 +198,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 | 项 | 归属 | 证据 |
 |---|---|---|
-| 硬编码颜色未走语义令牌 | G2 | [CODE_DEVIATIONS](CODE_DEVIATIONS.zh-CN.md) 7.8 |
-| 硬编码英文 UI 文本尚未扫描（仅 CJK 检出） | G2 | [I18N_L10N](../specification/ui/I18N_L10N.zh-CN.md) §2 已知限制 |
-| 可访问性语义缺失 | G2 | CODE_DEVIATIONS 7.10 |
 | `App.tsx` 全量 store 订阅、`ThreeViewer` 未拆分、react-query 未启用 | G2 | [CODE_AUDIT](CODE_AUDIT_2026-10-30.zh-CN.md) P2/P3 |
-| 错误码保留但未发射 | G2 | [ERROR_CODES](../reference/ERROR_CODES.zh-CN.md) |
-| 性能预算未进 CI（TLM 0%） | G2 | [MODELER_UIUX_REAUDIT](MODELER_UIUX_REAUDIT_2026-10-30.zh-CN.md) §5 |
-| 无 e2e / 视觉 / 性能基线 | G1 前置 | 本文 §4.3 |
 | server token 中间件、`TimeoutLayer`、persist 移出写锁、列表/读取全量克隆 | 发布前或后端并行 | CODE_AUDIT P1/P2 |
 | omcom 单文件拆分、executor `Result` 化、`project.rs` 拆分、共享 `IndexedStore` | 长期 | CODE_AUDIT §5 |
 | 真三角网格 CSG 替代 AABB 近似 | 长期 | CODE_AUDIT |
@@ -203,6 +207,8 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 | 测试共享全局 `LIBRARY` | 长期 | [TESTING](../guides/TESTING.zh-CN.md) |
 | `eprintln!` 未换结构化日志 | 长期 | CODE_AUDIT |
 | 门几何与楼层创建回归 | 当前例外修复 | 本文 §7.3 |
+
+**phase-8 已关闭并移出账本：** 硬编码颜色、英文硬编码扫描、可访问性语义、错误码未发射、性能预算未进 CI、无 e2e/视觉/性能基线（证据见 [CHANGELOG](CHANGELOG.zh-CN.md) 与 [RELEASE_READINESS](RELEASE_READINESS.zh-CN.md)）。
 
 ## 10. 待定问题
 
@@ -215,6 +221,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 | Q5 | 楼层视图、剖切、测量、8-5 领域面板是否分配需求 ID？ | 产品 / 前端 | G1 / G2 |
 | Q6 | 英文硬编码界面字符串是否纳入扫描？ | 前端 | G2 |
 | Q7 | 冻结期内 8-1 至 8-4 的后端是否允许独立推进？ | 技术负责人 | 7b / 8 |
+| Q8 | 下一阶段主线选批次 9 AI、阶段 8 剩余项还是其他？ | 产品 / 技术负责人 | 下一阶段 |
 
 ## 11. 维护规则
 

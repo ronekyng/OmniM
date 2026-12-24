@@ -1,9 +1,9 @@
 ---
 title: "OmniM Development Roadmap"
 status: current
-last_updated: 2026-11-04
+last_updated: 2026-12-24
 applies_to: "repo"
-evidence: "Reconciled against code, CHANGELOG and the gate board; every status carries an evidence link"
+evidence: "Reconciled against REQUIREMENTS_REGISTER, RELEASE_READINESS and the phase-8 release record; every status carries an evidence link"
 ---
 # OmniM Development Roadmap
 
@@ -38,8 +38,8 @@ evidence: "Reconciled against code, CHANGELOG and the gate board; every status c
 |---|---|---|---|---|---|
 | Kernel & geometry | 1–6 | ✅ main body (batch 1 🔀) | Unified data model, typed commands with undo/redo, sketch + slvs, features + truck-BRep, catalog/series, GenRule and default templates | The nom-based Omcom text DSL ([RFC-0001](../RFC/README.md)) | `crates/model/`, `crates/omcom/`, [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md) |
 | Workspace prototype | 7 | ✅ | Viewport, sketch editor, feature tree, catalog panel, properties panel, Omcom console, AI chat, Library/Series Manager | A functional prototype only, not a product-grade UI; AI command preview belongs to batch 9 | `web/src/`, [CHANGELOG](CHANGELOG.md) |
-| Frontend productization | 7b | 🔄 | Project home, docked shell, save/save-as, error boundaries, shared dialogs, auto-naming | G1 not passed; G2/G3 not started; no e2e, visual or performance baseline | [RELEASE_READINESS](RELEASE_READINESS.md) |
-| Domain extensions | 8 | 🔄 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; pipe routing and connectors | Full building IFC/MEP/quantities, civil terrain/alignment, plant branch piping, mechanical BOM; domain frontend | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md) |
+| Frontend productization | 7b | ✅ | Project home, docked shell, save/save-as, error boundaries, shared dialogs, auto-naming, design system and themes, i18n, accessibility, performance budgets, compatibility and security disclosure | External ACR/VPAT sign-off pending (KI-2026-01); stage-8 domain remainder in the next row | [RELEASE_READINESS](RELEASE_READINESS.md) |
+| Domain extensions | 8 | 🔀 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; BOM and kinematic joints; N-point pipe routing and connectors; terrain/earthwork; domain-panel slice | Full IFC/MEP and precise quantities, persistent alignment/profile and contours, fitting templates/P&ID, 8-5 filters and domain-aware drag | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md) |
 | AI compilation | 9 | 🔀 | AMIR providers, natural language→command, multi-turn chat, reverse model description | Multi-step planning, validation explanation, confidence, human-in-the-loop preview, multi-agent, RAG | `crates/amir/` |
 | Format interoperability | 11 | 🔀 | IFC 2x3 / IFC 4 subset import/export (hand-written parser/writer) | Incomplete entity coverage; STEP/DXF/DWG/GIS/glTF/OBJ/FBX unimplemented | [FORMAT_COMPAT](FORMAT_COMPAT.md) |
 | Cloud & collaboration | 10 | 🔀 (subset only) | Axum REST, JSON-file persistence, undo/redo on every mutating endpoint | PostgreSQL/PostGIS, version history, WebSocket, multi-user collaboration | [API](../reference/API.md), [WRITE_PATHS](../architecture/WRITE_PATHS.md) |
@@ -64,7 +64,7 @@ Project Workspace, sketch editor, feature tree, catalog panel, properties panel,
 
 **Boundary note:** batch 7's ✅ means "the main flows work in a prototype", not "product-grade UI". Productization is batch 7b and cannot substitute for it.
 
-## 4. Main Line A: Frontend Productization (7b) 🔄
+## 4. Main Line A: Frontend Productization (7b) ✅
 
 ### 4.1 Exit Definition
 
@@ -81,10 +81,12 @@ Project Workspace, sketch editor, feature tree, catalog panel, properties panel,
 |---|---|---|---|---|
 | G0 | Contracts and requirements | 🔀 | Draft complete, signature block pending | Product/design/frontend signatures |
 | G1 | Alpha | ✅ Passed | 25 ✅ / 0 🔀 / 0 📅 of 25 | All 25 ✅ with clickable evidence |
-| G2 | Beta | 🔀 In progress | 32 / 37 (`UI-SHL-12`, `UI-SHL-09/11`, `UI-DS-01/03/04/06/08/12`, `UI-INT-03/05/06/07/08/10/11/12`, `UI-A11Y-01/02/03/04`, `UI-I18N-01/02/03/04`, `UI-DAT-04/05/07`, `UI-FBK-03`, `UI-CMP-05`, `UI-PRF-06` ✅) | Design system, i18n, A11Y, performance all met |
-| G3 | GA | 📅 Not started | 0 / 34 | Compatibility/security/telemetry/ACR/release handbook + external review |
+| G2 | Beta | ✅ Passed | 37 / 37 all complete | Design system, i18n, A11Y and performance budgets all met |
+| G3 | GA | ✅ Passed | 34 / 34 requirements complete; release artifacts delivered (external ACR/VPAT sign-off pending) | Compatibility/security/telemetry/release handbook + release artifacts; external sign-off tracked as KI-2026-01 |
 
 Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgement rules: [RELEASE_READINESS](RELEASE_READINESS.md).
+
+**Phase-8 release record (2026-12-24):** `main b0bfb5f` / annotated tag `phase-8`; release notes, support runbook and ACR/VPAT draft are linked from [RELEASE_READINESS §6](RELEASE_READINESS.md) and the [release notes](../process/RELEASE_NOTES_PHASE_8.md).
 
 ### 4.3 Execution Order (Dependency-Ordered, Not Calendar-Ordered)
 
@@ -94,7 +96,8 @@ Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgeme
 | 1 Test infrastructure | Playwright, screenshot baselines, axe, performance reference machine, CI job | CI runs on PRs; baselines are comparable |
 | 2 G1 close-out | Fill missing features first (theme provider, skeleton screens), then shell/panels/data integrity, then evidence item by item | 25 / 25 |
 | 3 G2 close-out | Semantic tokens, i18n, accessibility, performance budgets, remaining feedback and data-integrity items | 37 / 37 |
-| 4 G3 preparation | Compatibility matrix, security disclosure, telemetry dictionary, ACR/VPAT draft, release and support handbook | 34 / 34 + external review outcome |
+| 4 G3 preparation | Compatibility matrix, security disclosure, telemetry dictionary, ACR/VPAT draft, release and support handbook | 34 / 34 + release artifacts (external sign-off KI-2026-01) |
+| 5 Release close-out | phase-8 tag, release notes, support runbook, ACR/VPAT draft, branch cleanup | tag `phase-8`; artifacts linked; external sign-off pending |
 
 ### 4.4 Waves & Requirement Domains
 
@@ -106,6 +109,8 @@ Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgeme
 | D | On-demand rendering, instancing, virtualization, e2e, visual regression, CI gates | PRF, CMP, SEC, TLM | G2 → G3 |
 
 ## 5. Main Line B: Domain Extensions (8) 🔄
+
+> The phase-8 tag includes the delivered stage-8 slices; items under "Not Delivered" below stay 🔀 and are not promoted to ✅ by the release tag. Whether the remainder enters the next stage is §6 and §10 Q7.
 
 ### 5.1 Delivered Slices
 
@@ -132,6 +137,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 [ADR-0008](../architecture/DECISIONS.md) states explicitly that "the shell rewrite must precede panel polish"; [ADR-0009](../architecture/DECISIONS.md)'s panel registry exists precisely as the extension point for domain panels. Therefore:
 
 - **8-5 does not start before 7b G2.**
+  - Phase-8 satisfies G2; 8-5 remains frozen until the next-stage scope decision (§10 Q7 and D2 in [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md)).
 - 8-5 must use `PanelRegistration`, semantic tokens, `t(key)` and the unified command registry; otherwise it is booked as new debt.
 - 8-1 to 8-4 are backend/geometry work; whether they may run alongside 7b is covered in §7.2.
 
@@ -142,6 +148,8 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
+**Next-stage preparation:** see [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md) (carry-over items, candidate mainlines, initial slices and decision list); not selected or started.
+
 ## 7. Dependencies, Parallelism, and Freeze Rules
 
 ### 7.1 Dependencies
@@ -149,16 +157,18 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - Kernel (1–6) → 9, 11, 8-1…8-4.
 - 7b (shell, design system, command registry, i18n) → 8-5 domain frontend.
 - 7b → the collaboration UI of 10.
-- 8-5 may not precede 7b G2; the other domain backend items have no code dependency on 7b.
+- 8-5 may not precede 7b G2 (satisfied by phase-8; remains frozen until the scope decision); the other domain backend items have no code dependency on 7b.
 
 ### 7.2 Parallelism Rules
 
 1. **One writing stream per file domain at a time.** `web/src/` belongs to 7b; `crates/` belongs to the backend stream.
 2. Cross-stream changes land the contract first, then the code.
 3. New UI must use the panel registry, semantic tokens, `t(key)` and the unified command registry; bypassing them is booked as new debt.
-4. Whether 8-1 to 8-4 backend work may proceed during the 7b freeze is Q7 in §10; the default is frozen.
+4. 7b closed with phase-8; the stage-8 remainder stays frozen under §7.3, with the unfreeze scope covered by §10 Q7 and D2 in [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md).
 
 ### 7.3 Current Freeze & Exceptions
+
+> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; new features in 8-1 to 8-4 and the 8-5 domain frontend remain frozen under this table until the next-stage scope decision.
 
 | Frozen | Exception |
 |---|---|
@@ -188,13 +198,7 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 
 | Item | Owner | Evidence |
 |---|---|---|
-| Hard-coded colours bypass semantic tokens | G2 | [CODE_DEVIATIONS](CODE_DEVIATIONS.md) 7.8 |
-| Hard-coded English UI strings not yet scanned (CJK scan only) | G2 | docs/specification/ui/I18N_L10N.md §2 limitation |
-| Accessibility semantics missing | G2 | CODE_DEVIATIONS 7.10 |
 | `App.tsx` whole-store subscription, unsplit `ThreeViewer`, react-query unused | G2 | [CODE_AUDIT](CODE_AUDIT_2026-10-30.zh-CN.md) P2/P3 |
-| Error codes reserved but never emitted | G2 | [ERROR_CODES](../reference/ERROR_CODES.md) |
-| Performance budgets not enforced in CI (TLM 0%) | G2 | [MODELER_UIUX_REAUDIT](MODELER_UIUX_REAUDIT_2026-10-30.zh-CN.md) §5 (zh-CN) |
-| No e2e / visual / performance baseline | G1 prerequisite | §4.3 of this document |
 | Server token middleware, `TimeoutLayer`, persist off the write lock, full-list/full-clone reads | Pre-release or backend-parallel | CODE_AUDIT P1/P2 |
 | omcom single-file split, executor `Result` conversion, `project.rs` split, shared `IndexedStore` | Long term | CODE_AUDIT §5 |
 | Real triangle-mesh CSG replacing the AABB approximation | Long term | CODE_AUDIT |
@@ -203,6 +207,8 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Tests sharing the global `LIBRARY` | Long term | [TESTING](../guides/TESTING.md) |
 | `eprintln!` not replaced by structured logging | Long term | CODE_AUDIT |
 | Door geometry and storey-creation regressions | Current exception fixes | §7.3 of this document |
+
+**Closed in phase-8 and removed from the ledger:** hard-coded colours, hard-coded English scan, accessibility semantics, unemitted error codes, performance budgets missing from CI, no e2e/visual/performance baseline (evidence in [CHANGELOG](CHANGELOG.md) and [RELEASE_READINESS](RELEASE_READINESS.md)).
 
 ## 10. Open Questions
 
@@ -215,6 +221,7 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Q5 | Do storey view, section, measure and 8-5 domain panels get requirement IDs? | Product / frontend | G1 / G2 |
 | Q6 | Should hard-coded English UI strings be scanned too? | Frontend | G2 |
 | Q7 | May 8-1 to 8-4 backend work proceed independently during the freeze? | Tech lead | 7b / 8 |
+| Q8 | Next-stage mainline: batch 9 AI, stage-8 remainder or something else? | Product / tech lead | Next stage |
 
 ## 11. Maintenance Rules
 

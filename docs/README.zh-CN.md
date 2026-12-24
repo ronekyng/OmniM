@@ -1,7 +1,7 @@
 ---
 title: "OmniM 文档"
 status: current
-last_updated: 2026-10-29
+last_updated: 2026-12-24
 applies_to: "repo"
 evidence: "verified against the docs tree 2026-10-27"
 ---
@@ -58,6 +58,7 @@ evidence: "verified against the docs tree 2026-10-27"
 - [兼容性](specification/ui/COMPATIBILITY.zh-CN.md) · [安全与隐私](specification/ui/SECURITY_PRIVACY.zh-CN.md) · [遥测](specification/ui/TELEMETRY.zh-CN.md) — GA 范围契约
 - [完成定义](process/DEFINITION_OF_DONE.zh-CN.md) · [设计运营](process/DESIGN_OPS.zh-CN.md) · [本地化流程](guides/LOCALIZATION_WORKFLOW.zh-CN.md)
 - [发布与支持清单](process/RELEASE_CHECKLIST.zh-CN.md) — 发布说明、迁移、运行手册、已知问题（[English](process/RELEASE_CHECKLIST.md)）
+- phase-8 发布制品：[发布说明](process/RELEASE_NOTES_PHASE_8.zh-CN.md) · [支持运行手册](process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md) · [ACR/VPAT 草稿](process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md)（[English](process/ACR_VPAT_PHASE_8_DRAFT.md)）
 - [G0 评审记录（2026-10-29）](process/G0_REVIEW_2026-10-29.zh-CN.md) — 独立评审发现与处置（[English](process/G0_REVIEW_2026-10-29.md)）
 - [Web 架构现状](architecture/WEB_ARCHITECTURE.zh-CN.md) — 前端今天是什么样，附实测债务（[English](architecture/WEB_ARCHITECTURE.md)）
 - [前端成熟度](status/FRONTEND_MATURITY.zh-CN.md) · [基线](status/FRONTEND_BASELINE.zh-CN.md) · [发布就绪度](status/RELEASE_READINESS.zh-CN.md)
@@ -72,6 +73,7 @@ evidence: "verified against the docs tree 2026-10-27"
 
 ### 📊 我想知道项目真实进度
 - [路线图](status/ROADMAP.zh-CN.md) — 工作流状态、门禁与依赖，附代码佐证
+- [下一阶段启动计划](status/NEXT_STAGE_PLAN.zh-CN.md) — phase-8 后的提案（[English](status/NEXT_STAGE_PLAN.md)）
 - [格式兼容性](status/FORMAT_COMPAT.zh-CN.md) — 如实的导入/导出支持矩阵
 - [代码偏差记录](status/CODE_DEVIATIONS.zh-CN.md)
 - [变更日志](status/CHANGELOG.zh-CN.md)
