@@ -5,6 +5,7 @@ pub mod intent;
 pub mod llm;
 pub mod orchestrator;
 pub mod prompt_parser;
+pub mod rag;
 pub mod reverse;
 pub mod templates;
 pub mod types;
@@ -15,6 +16,7 @@ use intent::IntentClassifier;
 use llm::{create_provider, ProviderConfig};
 use orchestrator::Orchestrator;
 use prompt_parser::PromptParser;
+use rag::RagIndex;
 use reverse::ReverseParser;
 use std::sync::Arc;
 
@@ -28,6 +30,8 @@ pub struct AmirEngine {
     generator: OmcomGenerator,
     reverse_parser: ReverseParser,
     session_manager: SessionManager,
+    rag: RagIndex,
+    rag_enabled: bool,
 }
 
 impl AmirEngine {
@@ -35,6 +39,7 @@ impl AmirEngine {
     pub fn new(config: AmirConfig) -> Result<Self, AmirError> {
         let provider = create_provider(&config.to_provider_config())?;
         let provider = Arc::from(provider);
+        let rag_enabled = config.rag_enabled;
 
         Ok(Self {
             prompt_parser: PromptParser::new(Arc::clone(&provider)),
@@ -43,6 +48,8 @@ impl AmirEngine {
             generator: OmcomGenerator::new(),
             reverse_parser: ReverseParser::new(provider),
             session_manager: SessionManager::new(),
+            rag: RagIndex::bundled(),
+            rag_enabled,
         })
     }
 
@@ -150,9 +157,34 @@ impl AmirEngine {
         selected_ids: &[String],
         project_context: Option<&str>,
     ) -> Result<(Vec<omnim_core::OmniCommand>, AmirPlan, Vec<String>), AmirError> {
+        // P9-S4: retrieve local guidance first, then append it to the prompt
+        // context. Retrieval is deterministic and never touches the network.
+        let rag_hits = if self.rag_enabled {
+            self.rag.search(text, 3)
+        } else {
+            Vec::new()
+        };
+        let sources: Vec<AmirSource> = rag_hits.iter().map(|hit| hit.source.clone()).collect();
+
+        let mut prompt_context = project_context.unwrap_or_default().to_string();
+        if !rag_hits.is_empty() {
+            if !prompt_context.is_empty() {
+                prompt_context.push_str("\n\n");
+            }
+            prompt_context.push_str(
+                "Local engineering guidance (reference only; cite IDs; not normative code text):\n",
+            );
+            prompt_context.push_str(&RagIndex::format_context(&rag_hits));
+        }
+        let prompt_context_ref = if prompt_context.is_empty() {
+            None
+        } else {
+            Some(prompt_context.as_str())
+        };
+
         let llm_steps = self
             .prompt_parser
-            .parse_plan(text, selected_ids, project_context)
+            .parse_plan(text, selected_ids, prompt_context_ref)
             .await?;
 
         let mut parsed_intents = Vec::with_capacity(llm_steps.len());
@@ -230,6 +262,7 @@ impl AmirEngine {
             can_apply,
             requires_confirmation,
             warnings: warnings.clone(),
+            sources,
         };
 
         Ok((all_commands, plan, warnings))
@@ -270,12 +303,22 @@ pub struct AmirConfig {
     pub temperature: Option<f64>,
     /// 最大 token 数
     pub max_tokens: Option<u32>,
+    /// P9-S4: local guidance retrieval (default on; `AMIR_RAG=0|false|off` disables)
+    #[serde(default = "default_rag_enabled")]
+    pub rag_enabled: bool,
+}
+
+fn default_rag_enabled() -> bool {
+    true
 }
 
 impl AmirConfig {
     /// 从环境变量创建配置
     pub fn from_env() -> Result<Self, AmirError> {
         let provider = std::env::var("AMIR_PROVIDER").unwrap_or_else(|_| "mock".to_string());
+        let rag_enabled = std::env::var("AMIR_RAG")
+            .map(|v| !matches!(v.to_lowercase().as_str(), "0" | "false" | "off" | "no"))
+            .unwrap_or(true);
 
         Ok(Self {
             provider,
@@ -288,6 +331,7 @@ impl AmirConfig {
             max_tokens: std::env::var("AMIR_MAX_TOKENS")
                 .ok()
                 .and_then(|v| v.parse().ok()),
+            rag_enabled,
         })
     }
 
@@ -312,6 +356,7 @@ impl Default for AmirConfig {
             base_url: None,
             temperature: Some(0.1),
             max_tokens: Some(1024),
+            rag_enabled: true,
         }
     }
 }
@@ -346,6 +391,36 @@ mod tests {
         assert!(resp.plan.requires_confirmation);
         assert!(resp.plan.warnings.is_empty());
         assert_eq!(resp.commands.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn rag_attaches_citations_and_can_be_disabled() {
+        let engine = mock_engine();
+        let resp = engine
+            .chat(None, "fire rated wall guidance", &[])
+            .await
+            .expect("rag plan");
+        assert!(!resp.plan.sources.is_empty());
+        assert_eq!(resp.plan.sources[0].id, "STD-WALL-01");
+        assert!(resp
+            .plan
+            .sources
+            .iter()
+            .all(|source| source.source.starts_with("fixtures/standards/")
+                && !source.source.starts_with("http")));
+        assert!(resp.plan.sources[0].snippet.contains("200 mm"));
+        assert!(resp.plan.steps[0].summary.contains("RatedWall"));
+
+        let disabled = AmirEngine::new(AmirConfig {
+            rag_enabled: false,
+            ..Default::default()
+        })
+        .expect("mock engine without rag");
+        let resp = disabled
+            .chat(None, "fire rated wall guidance", &[])
+            .await
+            .expect("plan without rag");
+        assert!(resp.plan.sources.is_empty());
     }
 
     #[tokio::test]

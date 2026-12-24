@@ -40,6 +40,8 @@ export const enUS = {
   'ai.plan.issue.malformed_command': 'The generated command is malformed.',
   'ai.plan.issue.validation_failed': 'The command failed model validation.',
   'ai.plan.issue.generic': 'Validation failed.',
+  'ai.plan.sources': 'Sources ({count})',
+  'ai.plan.sources_note': 'Local guidance citations, not normative standard text.',
   'console.ai_assistant': 'AI Assistant',
   'console.ask_amir_something': 'Ask AMIR something…',
   'console.bottom_panel': 'Bottom panel',

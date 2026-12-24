@@ -1785,6 +1785,56 @@ body { font-variant-numeric: tabular-nums; }
   color: var(--accent-ink);
   font-size: var(--fs-xs);
 }
+.ai-plan-sources {
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+}
+.ai-plan-sources summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+}
+.ai-plan-sources ul {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-plan-sources-note {
+  margin: 4px 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.ai-plan-source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ai-plan-source-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ai-plan-source-id {
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+}
+.ai-plan-source-title {
+  color: var(--text-strong);
+  font-size: var(--fs-xs);
+}
+.ai-plan-source-snippet {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+}
+.ai-plan-source-path {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .ai-plan-actions {
   display: flex;
   flex-wrap: wrap;

@@ -63,6 +63,10 @@ impl MockProvider {
         );
 
         responses.insert(
+            "fire rated wall guidance",
+            r#"{"intent":"create_object","domain":"building","object_type":"wall","object_name":"RatedWall","parameters":{"length":5.0,"height":3.0,"thickness":0.2},"entities":[],"confidence":0.93,"explanation":"Follows local guidance STD-WALL-01: start rated walls at 200 mm thickness."}"#.into(),
+        );
+        responses.insert(
             "create wall and column",
             r#"{"steps":[
               {"intent":"create_object","domain":"building","object_type":"wall","object_name":"PlanWall","parameters":{"length":5.0,"height":3.0,"thickness":0.2},"entities":[],"confidence":0.92,"explanation":"Create the requested wall first."},

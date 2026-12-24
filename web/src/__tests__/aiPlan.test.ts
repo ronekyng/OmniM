@@ -20,6 +20,7 @@ function makePlan(overrides: Partial<AmirPlan> = {}): AmirPlan {
     can_apply: true,
     requires_confirmation: true,
     warnings: [],
+    sources: [],
     ...overrides,
   };
 }

@@ -3,11 +3,11 @@ title: "OmniM Next-Stage Kickoff Plan (Proposal)"
 status: current
 last_updated: 2026-12-24
 applies_to: "repo"
-evidence: "phase-8 release baseline; mainline A selected, P9-S0..S3 delivered, P9-S4 contract first; Q7 decision recorded"
+evidence: "phase-8 release baseline; mainline A selected, P9-S0..S4 delivered; Q7 decision recorded"
 ---
 # OmniM Next-Stage Kickoff Plan (Proposal)
 
-> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0..S3 are delivered and P9-S4 starts with its contract ([AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3). **Q7 is decided: the stage-8 remainder stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first.** D3–D5 remain open.
+> **Decision record (2026-12-24):** mainline A (batch 9 AI compilation closure) is selected; P9-S0..S4 are delivered (including local guidance retrieval with citations, [AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3). **Q7 is decided: the stage-8 remainder stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first.** D3–D5 remain open.
 
 > **Status: active.** This document tracks phase-8 carry-over items, the selected mainline and remaining decisions; capability delivery state is tracked in [ROADMAP](ROADMAP.md) and [CHANGELOG](CHANGELOG.md).
 
@@ -51,7 +51,7 @@ Complete these documentation and decision steps before opening feature branches:
 
 ## 5. Candidate Initial Slices (Proposed, Not Committed)
 
-Mainline A is selected; P9-S0..S3 are delivered (2026-12-24); P9-S4 RAG contract first ([AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3), implementation follows. The initial candidate slices are kept as a record:
+Mainline A is selected; P9-S0..S4 are delivered (2026-12-24; P9-S4 is local guidance retrieval with `plan.sources` citations, [AMIR_SPEC](../specification/AMIR_SPEC.md) §4.3). The initial candidate slices are kept as a record:
 
 | Candidate slice | Content | Acceptance evidence |
 |---|---|---|

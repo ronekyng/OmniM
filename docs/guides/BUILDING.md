@@ -69,6 +69,7 @@ Environment variables (read in `crates/server/src/main.rs` and `crates/amir/src/
 | `AMIR_BASE_URL` | provider default | Custom/proxy base URL (e.g. self-hosted OpenAI-compatible API). |
 | `AMIR_TEMPERATURE` | `0.1` | Sampling temperature. |
 | `AMIR_MAX_TOKENS` | `1024` | Max tokens per reply. |
+| `AMIR_RAG` | enabled | Local engineering guidance retrieval; `0` / `false` / `off` disables it (P9-S4). |
 
 Provider details (exact env fallbacks) live in `crates/amir/src/llm/openai.rs` and `anthropic.rs`: if no `AMIR_API_KEY` is set, the OpenAI provider falls back to `OPENAI_API_KEY` and Anthropic to `ANTHROPIC_API_KEY`. Without a usable key, calls fail — stick with `AMIR_PROVIDER=mock` for keyless development.
 

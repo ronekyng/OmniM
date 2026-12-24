@@ -3,11 +3,11 @@ title: "OmniM 下一阶段启动计划（候选）"
 status: current
 last_updated: 2026-12-24
 applies_to: "repo"
-evidence: "phase-8 发布基线；主线 A 已选定，P9-S0..S3 已交付，P9-S4 契约先行；Q7 决策已记录"
+evidence: "phase-8 发布基线；主线 A 已选定，P9-S0..S4 已交付；Q7 决策已记录"
 ---
 # OmniM 下一阶段启动计划（候选）
 
-> **决策记录（2026-12-24）：** 已选定主线 A（批次 9 AI 编译收口）；P9-S0..S3 已交付，P9-S4 契约先行（[AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §4.3）。**Q7 已决定：阶段 8 剩余项冻结至批次 9 收口评审，仅保留安全/数据丢失/回归修复例外；之后按业务价值选切片，优先评估 8-5。** D3–D5 仍待定。
+> **决策记录（2026-12-24）：** 已选定主线 A（批次 9 AI 编译收口）；P9-S0..S4 已交付（含本地工程指南检索与引用，[AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §4.3）。**Q7 已决定：阶段 8 剩余项冻结至批次 9 收口评审，仅保留安全/数据丢失/回归修复例外；之后按业务价值选切片，优先评估 8-5。** D3–D5 仍待定。
 
 > **状态：执行中。** 本文件跟踪 phase-8 后的结转项、已选主线与剩余决策；能力交付状态以 [ROADMAP](ROADMAP.zh-CN.md) 与 [CHANGELOG](CHANGELOG.zh-CN.md) 为准。
 
@@ -51,7 +51,7 @@ evidence: "phase-8 发布基线；主线 A 已选定，P9-S0..S3 已交付，P9-
 
 ## 5. 首批候选切片（待确认，不是承诺）
 
-主线 A 已选定；P9-S0..S3 已交付（2026-12-24）；P9-S4 RAG 契约先行（[AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §4.3），实现随后。以下为首批候选切片记录：
+主线 A 已选定；P9-S0..S4 已交付（2026-12-24；P9-S4 为本地工程指南检索与 `plan.sources` 引用，见 [AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §4.3）。以下为首批候选切片记录：
 
 | 候选切片 | 内容 | 验收证据 |
 |---|---|---|
