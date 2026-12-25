@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-24] — 8-4 precise takeoff/mass properties (BOM mesh volume, surface area and mass)
+
+- **Precise geometric metrics**: `crates/model/src/geometry.rs` adds `mesh_metrics` (triangle-fan divergence-theorem volume + triangle area surface area, aligning face winding with vertex normals; invalid indices/empty meshes return None instead of fabricating), with unit tests.
+- **BOM extension**: rows from `GET /api/objects/{id}/bom` add `volume_m3`, `surface_area_m2`, `material_id`/`material_name`, `density_kg_m3` and `mass_kg`; catalog Component mm geometry is consistently scaled ×0.001 (bbox estimate also corrected to m³); material resolution prefers `object.material_id`, else resolves `default_material` through `catalog_ref` by ID/name; totals add `total_bbox_volume_m3`, `total_surface_area_m2` and `total_mass_kg` (provided only when every row with volume also has mass; otherwise null).
+- **Properties panel**: the BOM table adds a Mass kg column and shows precise volume/mass; the footer shows precise volume/mass versus the bbox estimate; `bbox_volume_m3` stays as a compatibility field.
+- **Tests and docs**: metrics unit tests in `crates/model/src/geometry.rs`; `crates/server/tests/bom.rs` covers precise volume/area/default S355 mass and custom-material total mass; e2e `bom.spec.ts` updated with a real component and new column/total assertions; ASSEMBLY §8, ROADMAP (8-4 ✅, Q7), NEXT_STAGE_PLAN, MODELER_HANDBOOK and CHANGELOG synced.
+
 ## [2026-12-24] — Batch-9 closure review and 8-5 domain panel filters/domain-aware drag
 
 - **Batch-9 closure review**: added [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md) (zh/en) recording P9-S0..S6 delivery and verification, boundaries/non-goals and verdict; selectively unfroze the 8-5 domain-panel filters and domain-aware drag slice.

@@ -119,18 +119,108 @@ async fn bom_lists_subtree_rows_with_kinds_and_volume() {
     assert_eq!(part["kind"], "part");
     assert!(part["component_def_id"].is_null(), "{}", response);
 
-    // Volume: the box part has a bbox; the totals must include it.
+    // Precise mesh metrics + default catalog material mass (P8-4).
+    let comp_bbox = comp["bbox_volume_m3"].as_f64().unwrap();
+    let comp_volume = comp["volume_m3"].as_f64().unwrap();
+    assert!(comp_bbox > 0.0 && comp_bbox < 1.0, "{}", response);
+    assert!(comp_volume > 0.0, "{}", response);
     assert!(
-        part["bbox_volume_m3"].as_f64().unwrap() > 0.0,
+        comp_volume < comp_bbox * 0.8,
+        "I-beam mesh volume should be well below bbox: {} vs {}",
+        comp_volume,
+        comp_bbox
+    );
+    assert!(comp["surface_area_m2"].as_f64().unwrap() > 0.0);
+    assert_eq!(comp["material_id"], "S355");
+    let density = comp["density_kg_m3"].as_f64().unwrap();
+    assert!(density > 0.0);
+    let mass = comp["mass_kg"].as_f64().unwrap();
+    assert!(
+        (mass - comp_volume * density).abs() < 0.01,
+        "mass {} != volume {} * density {}",
+        mass,
+        comp_volume,
+        density
+    );
+
+    let part_volume = part["volume_m3"].as_f64().unwrap();
+    let part_bbox = part["bbox_volume_m3"].as_f64().unwrap();
+    let part_area = part["surface_area_m2"].as_f64().unwrap();
+    assert!((part_volume - 0.06).abs() < 1e-6, "{}", part_volume);
+    assert!((part_bbox - 0.06).abs() < 1e-6, "{}", part_bbox);
+    assert!((part_area - 0.94).abs() < 1e-6, "{}", part_area);
+    assert!(part["mass_kg"].is_null(), "{}", response);
+
+    // Volume totals use precise mesh volumes; bbox total stays available.
+    assert!(
+        (response["totals"]["total_volume_m3"].as_f64().unwrap() - (comp_volume + part_volume))
+            .abs()
+            < 1e-4,
         "{}",
         response
     );
+    assert!(response["totals"]["total_bbox_volume_m3"].as_f64().unwrap() >= part_bbox);
+    // A row with volume but no material density makes the total mass unknown.
     assert!(
-        response["totals"]["total_volume_m3"].as_f64().unwrap()
-            >= part["bbox_volume_m3"].as_f64().unwrap(),
+        response["totals"]["total_mass_kg"].is_null(),
         "{}",
         response
     );
+}
+
+#[tokio::test]
+async fn bom_precise_mass_uses_assigned_material_for_totals() {
+    let (port, _) = test_server().await;
+    let client = reqwest::Client::new();
+    let resp = client
+        .post(api_url(port, "/api/assemblies"))
+        .json(&serde_json::json!({
+            "name": "Mass Assembly",
+            "parts": [
+                { "name": "MassBox", "shape": "box", "p1": 0.5, "p2": 0.4, "p3": 0.3 }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let asm: serde_json::Value = resp.json().await.unwrap();
+    let assembly_id = asm["assembly_id"].as_str().unwrap().to_string();
+
+    let resp = client
+        .post(api_url(port, "/api/materials"))
+        .json(&serde_json::json!({
+            "id": "bom-test-material",
+            "name": "BOM Test Material",
+            "category": "concrete",
+            "density": 2000.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+
+    let before = bom(port, &assembly_id).await;
+    let part_id = before["rows"][0]["object_id"].as_str().unwrap().to_string();
+    assert!(before["rows"][0]["mass_kg"].is_null());
+
+    let resp = client
+        .put(api_url(port, &format!("/api/objects/{}/material", part_id)))
+        .json(&serde_json::json!({ "material_id": "bom-test-material" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+
+    let after = bom(port, &assembly_id).await;
+    let row = &after["rows"][0];
+    assert_eq!(row["material_id"], "bom-test-material");
+    assert_eq!(row["material_name"], "BOM Test Material");
+    assert_eq!(row["density_kg_m3"], 2000.0);
+    assert!((row["volume_m3"].as_f64().unwrap() - 0.06).abs() < 1e-6);
+    assert!((row["mass_kg"].as_f64().unwrap() - 120.0).abs() < 0.01);
+    assert!((after["totals"]["total_mass_kg"].as_f64().unwrap() - 120.0).abs() < 0.01);
+    assert!((after["totals"]["total_volume_m3"].as_f64().unwrap() - 0.06).abs() < 1e-6);
 }
 
 #[tokio::test]

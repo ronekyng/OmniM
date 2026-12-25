@@ -489,23 +489,35 @@ const [object, setObject] = useState<OmniObject | null>(null);
         {bom && (
           <div className="propsets-section">
             <h3>{t('props.section.bom')}</h3>
-            <div role="table" aria-label={t('props.bill_of_materials')} aria-colcount={4} aria-rowcount={bom.rows.length + 1}>
+            <div role="table" aria-label={t('props.bill_of_materials')} aria-colcount={5} aria-rowcount={bom.rows.length + 1}>
               <div className="bom-row bom-row-head" role="row">
                 <span role="columnheader">{t('props.bom.col_object')}</span>
                 <span role="columnheader">{t('props.bom.col_type')}</span>
                 <span role="columnheader">{t('props.bom.col_source')}</span>
                 <span role="columnheader">{t('props.bom.col_volume')}</span>
+                <span role="columnheader">{t('props.bom.col_mass')}</span>
               </div>
               {bom.rows.map((row) => (
                 <div className="bom-row" role="row" key={row.object_id}>
                   <span role="cell" title={row.name}>{row.name}</span>
                   <span role="cell">{row.object_type}</span>
                   <span role="cell">{row.component_def_id ? t('props.bom.source_catalog') : row.kind === 'part' ? t('props.bom.source_part') : t('props.bom.source_proxy')}</span>
-                  <span role="cell">{row.bbox_volume_m3 != null ? row.bbox_volume_m3.toFixed(2) : '—'}</span>
+                  <span role="cell" title={row.bbox_volume_m3 != null ? `bbox ${row.bbox_volume_m3} m³` : undefined}>
+                    {row.volume_m3 != null ? row.volume_m3.toFixed(3) : '—'}
+                  </span>
+                  <span role="cell" title={row.material_name ?? undefined}>
+                    {row.mass_kg != null ? row.mass_kg.toFixed(2) : '—'}
+                  </span>
                 </div>
               ))}
             </div>
-            <small className="hint">{t('props.bom.total', { total: bom.totals.total_volume_m3.toFixed(2) })}</small>
+            <small className="hint">
+              {t('props.bom.total', {
+                volume: bom.totals.total_volume_m3.toFixed(3),
+                mass: bom.totals.total_mass_kg != null ? bom.totals.total_mass_kg.toFixed(2) : '—',
+                bbox: bom.totals.total_bbox_volume_m3.toFixed(2),
+              })}
+            </small>
           </div>
         )}
         <div className="form-actions">

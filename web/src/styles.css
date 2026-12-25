@@ -4846,7 +4846,7 @@ textarea:focus-visible,
 /* BOM / quantity rows (ASSEMBLY §1) */
 .bom-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 66px 72px;
+  grid-template-columns: minmax(0, 1fr) 48px 44px 54px 54px;
   gap: var(--space-1);
   align-items: center;
   padding: 4px 0;

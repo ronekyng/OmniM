@@ -157,7 +157,7 @@ evidence: "任务流程已对照 web/src/app/components/{MainToolbar,create,view
 5. 移动容器会级联到全部子件（一次撤销）；删除容器默认**整树删除**（`DELETE /api/objects/{id}`，容器自动级联；普通对象仍保持"子件提升"）。
 6. 旧路径 `POST /api/genrule` `{"type":"assembly",...}` 仍可用，但输出是**合并网格**（无结构），仅供脚本/遗留调用与内建设备类型（Stair/AHU/Chiller/Transformer/Reactor）。
 
-限制：子件没有独立 live placement（位姿已烘焙），没有 BOM/算量端点、没有运动副或约束装配；嵌套装配未开放。设计契约见 [ASSEMBLY](specification/ASSEMBLY.zh-CN.md)。
+限制：子件没有独立 live placement（位姿已烘焙），嵌套装配未开放。BOM/工程量端点已交付（`GET /api/objects/{id}/bom`，含精确网格体积/表面积、材质解析与质量，见 §8）；基础运动副已交付（§9），运动学求解器/约束装配仍计划中。设计契约见 [ASSEMBLY](specification/ASSEMBLY.zh-CN.md)。
 
 ### 5.3 运动学与制造（计划中）
 - **运动副、约束、轴、运动副对与执行器** 仅计划；没有配合求解器或运动仿真。**紧固件**（螺栓/螺母/垫圈/螺钉/铆钉/销）与制造对象类型（孔/型腔/槽/螺纹/PMI）仅计划。

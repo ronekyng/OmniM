@@ -157,7 +157,7 @@ Limits: straight segments only — **no elbows, tees, reducers, flanges, branche
 5. Moving the container cascades to all parts (one undo); deleting it removes the whole subtree by default (`DELETE /api/objects/{id}` cascades for containers; other objects still promote children).
 6. The legacy `POST /api/genrule` `{"type":"assembly",...}` path still works but returns a **merged mesh** (no structure), for scripts/backward compatibility and built-in equipment types (Stair/AHU/Chiller/Transformer/Reactor).
 
-Limits: parts have no live placement (poses are baked), no BOM/quantity endpoint, no kinematic joints or constrained assemblies; nested assemblies are not exposed. Contract: [ASSEMBLY](specification/ASSEMBLY.md).
+Limits: parts have no live placement (poses are baked), nested assemblies are not exposed. The BOM/quantity endpoint is delivered (`GET /api/objects/{id}/bom`, with precise mesh volume/surface area, material resolution and mass, see §8); basic motion joints are delivered (§9), while a kinematic solver/constrained assembly remains planned. Contract: [ASSEMBLY](specification/ASSEMBLY.md).
 
 ### 5.3 Kinematics and manufacturing (planned)
 - **Joints, constraints, axes, kinematic pairs and actuators** are planned-only; no mate solver or motion study. **Fasteners** (bolt/nut/washer/screw/rivet/pin) and the manufacturing object types (hole/pocket/slot/thread/PMI) are planned-only.
