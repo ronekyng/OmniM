@@ -1,9 +1,9 @@
 ---
 title: "OmniM 前端发布就绪度"
 status: current
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 applies_to: "web/"
-evidence: "2026-12-24 对照 REQUIREMENTS_REGISTER、发布制品与 tagged phase-8（main b0bfb5f）复核；并入建模师 UI/UX 复验（G1 体验档）口径区分"
+evidence: "2026-12-25 对照 REQUIREMENTS_REGISTER、发布制品与 tagged phase-9 复核；并入建模师 UI/UX 复验（G1 体验档）口径区分"
 ---
 # OmniM 前端发布就绪度
 
@@ -107,17 +107,17 @@ G1 的 25 条需求完整清单（从登记册生成，不是挑选子集）。
 | 安全（5） | 披露、路径根、CSP、同意 | ✅ 5/5（SEC-01/02/03/04/05） |
 | 遥测与支持（6） | 事件字典、诊断、帮助 | ✅ 6/6（TLM-01..06） |
 | 数据完整性（最终） | 冲突、依赖、快照 | ✅ 3/3（DAT-08/09/10 ✅） |
-| 合规产物 | ACR/VPAT 草稿 | ✅ [phase-8 ACR/VPAT 草稿](../process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md)（外部评审与签核待办，KI-2026-01） |
-| 发布说明与迁移 | 模板与流程见 [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.zh-CN.md) | ✅ [phase-8 发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)（项目模式未变，无需迁移） |
-| 支持运行手册 | 模板见 [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.zh-CN.md) §4–§5 | ✅ [phase-8 支持运行手册](../process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md)（3 个合成场景演练与 KI-2026-01..04 登记） |
+| 合规产物 | ACR/VPAT 草稿 | ✅ [phase-8 ACR/VPAT 草稿](../process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md)（phase-9 沿用；外部评审与签核待办，KI-2026-01） |
+| 发布说明与迁移 | 模板与流程见 [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.zh-CN.md) | ✅ [phase-9 发布说明](../process/RELEASE_NOTES_PHASE_9.zh-CN.md)（项目模式未变，无需迁移；BOM 合计字段语义见升级说明） |
+| 支持运行手册 | 模板见 [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.zh-CN.md) §4–§5 | ✅ [phase-9 支持运行手册](../process/SUPPORT_RUNBOOK_PHASE_9.zh-CN.md)（3 个合成场景演练与 KI-2026-01..04 登记） |
 
-**发布记录：** `main b0bfb5f` / annotated tag `phase-8`（2026-12-24）。
+**发布记录：** `develop ae0b50c` → `main` / annotated tag `phase-9`（2026-12-25）；上一发布 phase-8（`main b0bfb5f` / 2026-12-24）。
 
 **G3 判定：** ✅ **34/34 需求已完成**（`UI-A11Y-06/07/08`、`UI-CMP-01..06`、`UI-DS-05/07/10/11`、`UI-FBK-04/10`、`UI-I18N-05/06/07`、`UI-SEC-01/02/03/04/05`、`UI-TLM-01..06`、`UI-DAT-08/09/10`、`UI-PRF-05/07/08`）。发布流程制品已交付并链接上表；ACR/VPAT 仍为草稿，外部评审与签核待办（KI-2026-01），不计入 34 条需求计数。
 
 ## 7. 阻塞问题
 
-截至 phase-8 发布（2026-12-24，`main b0bfb5f` / `tag phase-8`），G1–G3 无未关闭的需求级阻塞；历史阻塞均已关闭：
+截至 phase-9 发布（2026-12-25，`tag phase-9`），G1–G3 无未关闭的需求级阻塞；历史阻塞均已关闭：
 
 | # | 问题 | 门禁 | 责任人 | 需求 | 状态 / 证据 |
 |---|---|---|---|---|---|
@@ -146,6 +146,7 @@ G1 的 25 条需求完整清单（从登记册生成，不是挑选子集）。
 | 2026-11-02 | G2（SHL-12/A11Y-02 部分） | 命令面板、F1 快捷键帮助、纯键盘 J1（创建楼层并保存） | `web/e2e/commands.spec.ts` |
 | 2026-11-03 | G2（A11Y-02 收口） | F2 就地重命名、属性行方向键、Esc；树双击语义改为重命名 | `web/e2e/a11y.spec.ts` |
 | 2026-12-24 | G1–G3 | Phase-8 发布收尾：G1 25/25、G2 37/37、G3 34/34；发布说明、支持运行手册（3 场景演练）与 ACR/VPAT 草稿交付 | `main b0bfb5f` / `tag phase-8`；[发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)、[运行手册](../process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md)、[ACR/VPAT 草稿](../process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md) |
+| 2026-12-25 | G1–G3 | Phase-9 发布收尾：G1 25/25、G2 37/37、G3 34/34；批次 9 AI 编译基线与 8-5/8-4/8-2-S1；发布说明与支持运行手册（3 场景演练）交付；ACR/VPAT 沿用 phase-8 草稿 | `develop ae0b50c` → `main` / `tag phase-9`；[发布说明](../process/RELEASE_NOTES_PHASE_9.zh-CN.md)、[运行手册](../process/SUPPORT_RUNBOOK_PHASE_9.zh-CN.md) |
 
 ## 9. 非目标
 

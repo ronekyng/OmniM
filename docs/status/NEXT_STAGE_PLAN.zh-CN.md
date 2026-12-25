@@ -3,18 +3,18 @@ title: "OmniM 下一阶段启动计划（候选）"
 status: current
 last_updated: 2026-12-25
 applies_to: "repo"
-evidence: "phase-8 发布基线；批次 9 收口评审完成（PHASE_9_CLOSURE_REVIEW）；8-5 与 8-4 已交付（8-4/8-5 ✅）；Q7 决策与 8-2-S1 定向解冻契约已记录"
+evidence: "phase-9 发布基线（此前 phase-8）；批次 9 收口评审完成（PHASE_9_CLOSURE_REVIEW）；8-5、8-4 与 8-2-S1 已交付；Q7 决策与 phase-9 发布决定已记录"
 ---
 # OmniM 下一阶段启动计划（候选）
 
-> **决策记录（2026-12-24；2026-12-25 更新）：** 主线 A（批次 9 AI 编译收口）P9-S0..S6 已交付并通过收口评审（[PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)）；8-5 领域面板筛选与领域感知拖拽已交付（8-5 ✅）；8-4 精确算量/质量属性已交付（8-4 ✅：网格体积/表面积/材质密度与质量）。**Q7 更新（2026-12-25）：定向解冻并交付 8-2-S1 等高线提取与持久化切片（契约见 [DATA_MODEL §6.8](../specification/DATA_MODEL.zh-CN.md)）；8-1、8-3 与 8-2 其余范围继续冻结。** D3–D5 仍待定。
+> **决策记录（2026-12-24；2026-12-25 更新）：** 主线 A（批次 9 AI 编译收口）P9-S0..S6 已交付并通过收口评审（[PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)）；8-5 领域面板筛选与领域感知拖拽已交付（8-5 ✅）；8-4 精确算量/质量属性已交付（8-4 ✅：网格体积/表面积/材质密度与质量）。**Q7 更新（2026-12-25）：定向解冻并交付 8-2-S1 等高线提取与持久化切片（契约见 [DATA_MODEL §6.8](../specification/DATA_MODEL.zh-CN.md)）；8-1、8-3 与 8-2 其余范围继续冻结。** **发布决定（2026-12-25）：phase-9 按当前 `develop ae0b50c` 全量发布（批次 9 基线 + 8-5 + 8-4 + 8-2-S1），ACR/VPAT 沿用 phase-8 草稿并继续由 KI-2026-01 跟踪。** D3–D5 仍待定。
 
 > **状态：执行中。** 本文件跟踪 phase-8 后的结转项、已选主线与剩余决策；能力交付状态以 [ROADMAP](ROADMAP.zh-CN.md) 与 [CHANGELOG](CHANGELOG.zh-CN.md) 为准。
 
 ## 1. 目的与基线
 
-- **发布基线：** `main b0bfb5f` / annotated tag `phase-8`（2026-12-24）。
-- **门禁状态：** G1 25/25、G2 37/37、G3 34/34 需求完成；phase-8 发布制品（发布说明、支持运行手册、ACR/VPAT 草稿）已交付，ACR/VPAT 外部签核待办。
+- **发布基线：** annotated tag `phase-9`（2026-12-25，代码基线 `develop ae0b50c`）；上一基线 phase-8（`main b0bfb5f` / 2026-12-24）。
+- **门禁状态：** G1 25/25、G2 37/37、G3 34/34 需求完成；phase-9 发布制品（发布说明、支持运行手册）已交付，ACR/VPAT 沿用 phase-8 草稿且外部签核待办（KI-2026-01）。
 - **冻结状态：** 8-5、8-4 精确算量/质量属性与 8-2-S1 等高线提取与持久化已交付完成；8-1、8-3 与 8-2 其余范围继续冻结，仅安全/数据丢失/回归修复例外。
 - **目标：** 在不破坏已过门禁的前提下，选定下一条主线并完成文档先行的启动准备。
 
@@ -92,6 +92,8 @@ evidence: "phase-8 发布基线；批次 9 收口评审完成（PHASE_9_CLOSURE_
 - [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)（批次 9 收口评审与 8-5 定向解冻）
 - [RELEASE_READINESS](RELEASE_READINESS.zh-CN.md)（门禁看板）
 - [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.zh-CN.md)
+- [phase-9 发布说明](../process/RELEASE_NOTES_PHASE_9.zh-CN.md)
+- [phase-9 支持运行手册](../process/SUPPORT_RUNBOOK_PHASE_9.zh-CN.md)
 - [phase-8 发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)
 - [phase-8 支持运行手册](../process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md)
 - [AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md)

@@ -3,7 +3,7 @@ title: "OmniM Development Roadmap"
 status: current
 last_updated: 2026-12-25
 applies_to: "repo"
-evidence: "Reconciled against REQUIREMENTS_REGISTER, RELEASE_READINESS and the phase-8 release record; every status carries an evidence link; 2026-12-25 records the selective 8-2-S1 unfreeze contract"
+evidence: "Reconciled against REQUIREMENTS_REGISTER, RELEASE_READINESS and the phase-8/phase-9 release records; every status carries an evidence link; 2026-12-25 records the selective 8-2-S1 unfreeze contract and phase-9 release record"
 ---
 # OmniM Development Roadmap
 
@@ -39,7 +39,7 @@ evidence: "Reconciled against REQUIREMENTS_REGISTER, RELEASE_READINESS and the p
 | Kernel & geometry | 1–6 | ✅ main body (batch 1 🔀) | Unified data model, typed commands with undo/redo, sketch + slvs, features + truck-BRep, catalog/series, GenRule and default templates | The nom-based Omcom text DSL ([RFC-0001](../RFC/README.md)) | `crates/model/`, `crates/omcom/`, [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md) |
 | Workspace prototype | 7 | ✅ | Viewport, sketch editor, feature tree, catalog panel, properties panel, Omcom console, AI chat, Library/Series Manager | A functional prototype only, not a product-grade UI; AI command preview belongs to batch 9 | `web/src/`, [CHANGELOG](CHANGELOG.md) |
 | Frontend productization | 7b | ✅ | Project home, docked shell, save/save-as, error boundaries, shared dialogs, auto-naming, design system and themes, i18n, accessibility, performance budgets, compatibility and security disclosure | External ACR/VPAT sign-off pending (KI-2026-01); stage-8 domain remainder in the next row | [RELEASE_READINESS](RELEASE_READINESS.md) |
-| Domain extensions | 8 | 🔀 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; BOM precise volume/surface area/mass and kinematic joints; N-point pipe routing and connectors; terrain/earthwork; domain-panel slice (with search/category filters and domain-aware drag) | Full IFC/MEP, persistent alignment/profile and contours, fitting templates/P&ID | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md) |
+| Domain extensions | 8 | 🔀 | Production catalog data; storey elevation/grid/storey view/openings; assembly container; BOM precise volume/surface area/mass and kinematic joints; N-point pipe routing and connectors; terrain/earthwork and contours; domain-panel slice (with search/category filters and domain-aware drag) | Full IFC/MEP, persistent alignment/profile, fitting templates/P&ID | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md) |
 | AI compilation | 9 | ✅ | AMIR providers, natural language→command, multi-turn chat, reverse model description, multi-step plan preview, multi-agent attribution, reference auto-repair and preview-time validation, confidence and human-in-the-loop confirm, local guidance retrieval with citations | Baseline scope complete (P9-S0..S6; general LLM rewrite is out of baseline, see [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.5) | `crates/amir/`, `crates/amir/src/{orchestrator,rag}.rs`, `web/src/app/components/AiPlanPreview.tsx` |
 | Format interoperability | 11 | 🔀 | IFC 2x3 / IFC 4 subset import/export (hand-written parser/writer) | Incomplete entity coverage; STEP/DXF/DWG/GIS/glTF/OBJ/FBX unimplemented | [FORMAT_COMPAT](FORMAT_COMPAT.md) |
 | Cloud & collaboration | 10 | 🔀 (subset only) | Axum REST, JSON-file persistence, undo/redo on every mutating endpoint | PostgreSQL/PostGIS, version history, WebSocket, multi-user collaboration | [API](../reference/API.md), [WRITE_PATHS](../architecture/WRITE_PATHS.md) |
@@ -88,6 +88,8 @@ Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgeme
 
 **Phase-8 release record (2026-12-24):** `main b0bfb5f` / annotated tag `phase-8`; release notes, support runbook and ACR/VPAT draft are linked from [RELEASE_READINESS §6](RELEASE_READINESS.md) and the [release notes](../process/RELEASE_NOTES_PHASE_8.md).
 
+**Phase-9 release record (2026-12-25):** `develop ae0b50c` → `main` / annotated tag `phase-9`; scope: batch-9 AI compilation baseline (P9-S0..S6) and stage-8 slices 8-5, 8-4, 8-2-S1; release notes and support runbook are linked from [RELEASE_READINESS §6](RELEASE_READINESS.md) and the [release notes](../process/RELEASE_NOTES_PHASE_9.md); ACR/VPAT reuses the phase-8 draft under KI-2026-01; 8-1, 8-3 and the rest of 8-2 stay frozen.
+
 ### 4.3 Execution Order (Dependency-Ordered, Not Calendar-Ordered)
 
 | Step | Content | Completion criterion |
@@ -97,7 +99,7 @@ Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgeme
 | 2 G1 close-out | Fill missing features first (theme provider, skeleton screens), then shell/panels/data integrity, then evidence item by item | 25 / 25 |
 | 3 G2 close-out | Semantic tokens, i18n, accessibility, performance budgets, remaining feedback and data-integrity items | 37 / 37 |
 | 4 G3 preparation | Compatibility matrix, security disclosure, telemetry dictionary, ACR/VPAT draft, release and support handbook | 34 / 34 + release artifacts (external sign-off KI-2026-01) |
-| 5 Release close-out | phase-8 tag, release notes, support runbook, ACR/VPAT draft, branch cleanup | tag `phase-8`; artifacts linked; external sign-off pending |
+| 5 Release close-out | phase-8/phase-9 tags, release notes, support runbook, ACR/VPAT draft, branch cleanup | tag `phase-8`, tag `phase-9`; artifacts linked; external sign-off pending |
 
 ### 4.4 Waves & Requirement Domains
 
@@ -110,7 +112,7 @@ Full list: [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md); judgeme
 
 ## 5. Main Line B: Domain Extensions (8) 🔄
 
-> The phase-8 tag includes the delivered stage-8 slices; items under "Not Delivered" below stay 🔀 and are not promoted to ✅ by the release tag. Decision (2026-12-24): the remainder stays frozen until the batch-9 closure review (§7.3, §10 Q7). 2026-12-25: slice 8-2-S1 (terrain contour extraction and persistence) was selectively unfrozen and delivered.
+> The phase-8/phase-9 tags include delivered slices; items under "Not Delivered" below stay 🔀 and are not promoted to ✅ by the release tag. Decision (2026-12-24): the remainder stays frozen until the batch-9 closure review (§7.3, §10 Q7). 2026-12-25: slice 8-2-S1 (terrain contour extraction and persistence) was selectively unfrozen and delivered.
 
 ### 5.1 Delivered Slices
 
@@ -143,7 +145,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 
 ## 6. Other Workstreams (9–12)
 
-- **9 AI compilation ✅**: engine, providers, translation and chat delivered; P9-S0..S6 baseline delivered (multi-agent orchestration with `steps[].agent` attribution, multi-step plans, preview-time validation, confidence/risk and human-in-the-loop explicit Apply, local guidance lexical retrieval with citations, reference auto-repair and re-validation, [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.4–§3.6/§4.3); batch-9 closure review pending (general LLM rewrite is out of baseline).
+- **9 AI compilation ✅**: engine, providers, translation and chat delivered; P9-S0..S6 baseline delivered (multi-agent orchestration with `steps[].agent` attribution, multi-step plans, preview-time validation, confidence/risk and human-in-the-loop explicit Apply, local guidance lexical retrieval with citations, reference auto-repair and re-validation, [AMIR_SPEC](../specification/AMIR_SPEC.md) §3.4–§3.6/§4.3); batch-9 closure review complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md); general LLM rewrite is out of baseline).
 - **11 Format interoperability 🔀**: IFC subset only; other formats unimplemented, see the matrix in [FORMAT_COMPAT](FORMAT_COMPAT.md).
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
@@ -168,7 +170,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 
 ### 7.3 Current Freeze & Exceptions
 
-> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **updated 2026-12-25: the batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)), 8-5 is delivered (✅) and 8-4 precise takeoff/mass properties is delivered (8-4 ✅); slice 8-2-S1 (terrain contour extraction and persistence) is delivered (2026-12-25, contract in [DATA_MODEL §6.8](../specification/DATA_MODEL.md)); 8-1, 8-3 and the rest of 8-2 stay frozen, with only security/data-loss/regression fixes excepted.**
+> phase-9 (`tag phase-9`, 2026-12-25) is released with batch-9 AI compilation baseline, 8-5, 8-4 and 8-2-S1; phase-8 (`main b0bfb5f` / tag `phase-8`) is the previous baseline and 7b is closed. **The batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); 8-1, 8-3 and the rest of 8-2 stay frozen, with only security/data-loss/regression fixes excepted.**
 
 | Frozen | Exception |
 |---|---|

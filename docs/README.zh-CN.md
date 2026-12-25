@@ -58,6 +58,7 @@ evidence: "verified against the docs tree 2026-10-27"
 - [兼容性](specification/ui/COMPATIBILITY.zh-CN.md) · [安全与隐私](specification/ui/SECURITY_PRIVACY.zh-CN.md) · [遥测](specification/ui/TELEMETRY.zh-CN.md) — GA 范围契约
 - [完成定义](process/DEFINITION_OF_DONE.zh-CN.md) · [设计运营](process/DESIGN_OPS.zh-CN.md) · [本地化流程](guides/LOCALIZATION_WORKFLOW.zh-CN.md)
 - [发布与支持清单](process/RELEASE_CHECKLIST.zh-CN.md) — 发布说明、迁移、运行手册、已知问题（[English](process/RELEASE_CHECKLIST.md)）
+- phase-9 发布制品：[发布说明](process/RELEASE_NOTES_PHASE_9.zh-CN.md) · [支持运行手册](process/SUPPORT_RUNBOOK_PHASE_9.zh-CN.md)
 - phase-8 发布制品：[发布说明](process/RELEASE_NOTES_PHASE_8.zh-CN.md) · [支持运行手册](process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md) · [ACR/VPAT 草稿](process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md)（[English](process/ACR_VPAT_PHASE_8_DRAFT.md)）
 - [G0 评审记录（2026-10-29）](process/G0_REVIEW_2026-10-29.zh-CN.md) — 独立评审发现与处置（[English](process/G0_REVIEW_2026-10-29.md)）
 - [Web 架构现状](architecture/WEB_ARCHITECTURE.zh-CN.md) — 前端今天是什么样，附实测债务（[English](architecture/WEB_ARCHITECTURE.md)）

@@ -22,6 +22,12 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-25] — Phase-9 发布（批次 9 AI 编译基线与领域切片）
+
+- **发布流程**：`release/phase-9` → `main` 以 Merge commit 合并并创建 annotated tag `phase-9`；代码基线 `develop ae0b50c`，范围包含批次 9 AI 编译基线（P9-S0..S6）与阶段 8 切片 8-5、8-4、8-2-S1；8-1、8-3 与 8-2 其余范围继续冻结；发布分支通过完整 CI（含三引擎浏览器矩阵）。
+- **发布制品**：新增 [RELEASE_NOTES_PHASE_9](../process/RELEASE_NOTES_PHASE_9.zh-CN.md)、[SUPPORT_RUNBOOK_PHASE_9](../process/SUPPORT_RUNBOOK_PHASE_9.zh-CN.md)（3 个合成场景演练与 KI-2026-01..04 登记）；`RELEASE_READINESS`、`ROADMAP`、`NEXT_STAGE_PLAN` 更新 phase-9 发布记录；ACR/VPAT 沿用 phase-8 草稿，外部签核继续挂 KI-2026-01。
+- **兼容性说明**：项目模式未变、无需迁移；BOM `totals.total_volume_m3` 改为精确网格体积合计，旧包围盒合计保留为 `total_bbox_volume_m3`；AI 计划必须先预览再显式应用；新增等高线端点与 `ContourLine` 持久化。
+
 ## [2026-12-25] — 8-2-S1 地形等高线提取与持久化
 
 - **TIN 等高线内核**：`crates/model/src/civil.rs` 新增 `TinModel::contours(interval, base_z)` 与 `ContourPolyline`：按 `base_z + k×interval` 在 TIN 高程范围内提取高程层，沿三角形边线性插值、跨共享边拼接折线并区分开放链/闭合环；丢弃零长度/退化段，按首点字典序稳定排序；非法 `interval`/`base_z` 返回错误，不重三角化、不外推凸包。附平面/山丘/非法参数单测。

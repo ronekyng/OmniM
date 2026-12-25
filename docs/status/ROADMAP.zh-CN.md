@@ -3,7 +3,7 @@ title: "OmniM 开发路线图"
 status: current
 last_updated: 2026-12-25
 applies_to: "repo"
-evidence: "对照 REQUIREMENTS_REGISTER、RELEASE_READINESS 与 phase-8 发布记录复核；每条状态附证据链接；2026-12-25 记录 8-2-S1 定向解冻契约"
+evidence: "对照 REQUIREMENTS_REGISTER、RELEASE_READINESS 与 phase-8/phase-9 发布记录复核；每条状态附证据链接；2026-12-25 记录 8-2-S1 定向解冻契约与 phase-9 发布记录"
 ---
 # OmniM 开发路线图
 
@@ -39,7 +39,7 @@ evidence: "对照 REQUIREMENTS_REGISTER、RELEASE_READINESS 与 phase-8 发布�
 | 内核与几何 | 1–6 | ✅ 主体（批次 1 🔀） | 统一数据模型、类型化命令与撤销/重做、草图 + slvs、特征 + truck-BRep、目录/系列、GenRule 与默认模板 | 基于 nom 的 Omcom 文本 DSL（[RFC-0001](../RFC/README.zh-CN.md)） | `crates/model/`、`crates/omcom/`、[CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md) |
 | 工作台原型 | 7 | ✅ | 视口、草图编辑器、特征树、目录面板、属性面板、Omcom 控制台、AI 聊天、Library/Series Manager | 仅为功能原型，不是产品级界面；AI 命令预览归批次 9 | `web/src/`、[CHANGELOG](CHANGELOG.zh-CN.md) |
 | 前端产品化 | 7b | ✅ | 项目首页、停靠外壳、保存/另存为、错误边界、共享弹窗、自动命名、设计系统与主题、i18n、可访问性、性能预算、兼容性与安全披露 | ACR/VPAT 外部签核待办（KI-2026-01）；阶段 8 领域剩余项见下行 | [RELEASE_READINESS](RELEASE_READINESS.zh-CN.md) |
-| 领域扩展 | 8 | 🔀 | 生产级目录数据；楼层标高/轴网/楼层视图/洞口；装配容器；BOM 精确体积/表面积/质量与运动副；N 点管道路由与连接器；地形/土方；领域面板切片（含搜索/分类筛选与领域感知拖拽） | 完整 IFC/MEP、路线/纵断面持久对象与等高线、管件模板/P&ID | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md)、[CHANGELOG](CHANGELOG.zh-CN.md) |
+| 领域扩展 | 8 | 🔀 | 生产级目录数据；楼层标高/轴网/楼层视图/洞口；装配容器；BOM 精确体积/表面积/质量与运动副；N 点管道路由与连接器；地形/土方与等高线；领域面板切片（含搜索/分类筛选与领域感知拖拽） | 完整 IFC/MEP、路线/纵断面持久对象、管件模板/P&ID | [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.zh-CN.md)、[CHANGELOG](CHANGELOG.zh-CN.md) |
 | AI 编译 | 9 | ✅ | AMIR 提供方、自然语言→命令、多轮聊天、反向描述模型、多步计划预览、多智能体编排归属、引用自动修正与预览期校验、置信度与人在回路确认、本地工程指南检索与引用 | 基线范围完成（P9-S0..S6；通用 LLM 自动重写不在基线，见 [AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §3.5） | `crates/amir/`、`crates/amir/src/{orchestrator,rag}.rs`、`web/src/app/components/AiPlanPreview.tsx` |
 | 格式互操作 | 11 | 🔀 | IFC 2x3 / IFC 4 子集导入导出（手写解析器/写出器） | 实体覆盖不完整；STEP/DXF/DWG/GIS/glTF/OBJ/FBX 未实现 | [FORMAT_COMPAT](FORMAT_COMPAT.zh-CN.md) |
 | 云与协作 | 10 | 🔀（仅子集） | Axum REST、JSON 文件持久化、全变更端点撤销/重做 | PostgreSQL/PostGIS、版本历史、WebSocket、多用户协作 | [API](../reference/API.zh-CN.md)、[WRITE_PATHS](../architecture/WRITE_PATHS.zh-CN.md) |
@@ -88,6 +88,8 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 **Phase-8 发布记录（2026-12-24）：** `main b0bfb5f` / annotated tag `phase-8`；发布说明、支持运行手册与 ACR/VPAT 草稿见 [RELEASE_READINESS §6](RELEASE_READINESS.zh-CN.md) 与 [发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)。
 
+**Phase-9 发布记录（2026-12-25）：** `develop ae0b50c` → `main` / annotated tag `phase-9`；范围：批次 9 AI 编译基线（P9-S0..S6）与阶段 8 切片 8-5、8-4、8-2-S1；发布说明与支持运行手册见 [RELEASE_READINESS §6](RELEASE_READINESS.zh-CN.md) 与 [发布说明](../process/RELEASE_NOTES_PHASE_9.zh-CN.md)；ACR/VPAT 沿用 phase-8 草稿并挂 KI-2026-01；8-1、8-3 与 8-2 其余范围继续冻结。
+
 ### 4.3 执行顺序（按依赖，不按日期）
 
 | 步骤 | 内容 | 完成判据 |
@@ -97,7 +99,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 | 2 G1 收口 | 先补缺失功能（主题 Provider、骨架屏），再补外壳/面板/数据完整性，最后逐条补证据 | 25 / 25 |
 | 3 G2 收口 | 语义令牌、i18n、可访问性、性能预算、剩余反馈与数据完整性 | 37 / 37 |
 | 4 G3 预备 | 兼容矩阵、安全披露、遥测字典、ACR/VPAT 草稿、发布与支持手册 | 34 / 34 + 发布制品（外部签核 KI-2026-01） |
-| 5 发布收尾 | phase-8 标签、发布说明、支持运行手册、ACR/VPAT 草稿、分支清理 | tag `phase-8`；制品已链接；外部签核待办 |
+| 5 发布收尾 | phase-8/phase-9 标签、发布说明、支持运行手册、ACR/VPAT 草稿、分支清理 | tag `phase-8`、tag `phase-9`；制品已链接；外部签核待办 |
 
 ### 4.4 波次与需求域
 
@@ -110,7 +112,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 ## 5. 主线 B：领域扩展（8）🔄
 
-> phase-8 标签已包含阶段 8 的已交付切片；下方未完成项仍为 🔀，不因发布标签升级为 ✅。2026-12-24 决定：剩余项冻结至批次 9 收口评审（§7.3、§10 Q7）。2026-12-25：定向解冻并交付 8-2-S1 等高线提取与持久化切片。
+> phase-8/phase-9 标签包含已交付切片；下方未完成项仍为 🔀，不因发布标签升级为 ✅。2026-12-24 决定：剩余项冻结至批次 9 收口评审（§7.3、§10 Q7）。2026-12-25：定向解冻并交付 8-2-S1 等高线提取与持久化切片。
 
 ### 5.1 已交付切片
 
@@ -143,7 +145,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 ## 6. 其他工作流（9–12）
 
-- **9 AI 编译 ✅**：引擎、提供方、翻译与聊天已交付；P9-S0..S6 基线已交付（多智能体编排与 `steps[].agent` 归属、多步计划、预览期校验、置信度/风险与人在回路显式应用、本地工程指南词法检索与引用、引用自动修正与复验，[AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §3.4–§3.6/§4.3）；批次 9 收口评审待进行（通用 LLM 自动重写不在基线范围）。
+- **9 AI 编译 ✅**：引擎、提供方、翻译与聊天已交付；P9-S0..S6 基线已交付（多智能体编排与 `steps[].agent` 归属、多步计划、预览期校验、置信度/风险与人在回路显式应用、本地工程指南词法检索与引用、引用自动修正与复验，[AMIR_SPEC](../specification/AMIR_SPEC.zh-CN.md) §3.4–§3.6/§4.3）；收口评审已完成（[PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)；通用 LLM 自动重写不在基线范围）。
 - **11 格式互操作 🔀**：只有 IFC 子集；其余格式未实现，矩阵见 [FORMAT_COMPAT](FORMAT_COMPAT.zh-CN.md)。
 - **10 云与协作 🔀（仅子集）**：REST + JSON 文件已交付；数据库、版本历史、WebSocket、协作均未实现。
 - **12 分析与生态 📅**：结构分析、碰撞、算量、成本、插件均未开始。
@@ -168,7 +170,7 @@ Project Workspace、草图编辑器、特征树、目录面板、属性面板、
 
 ### 7.3 当前冻结与例外
 
-> phase-8（`main b0bfb5f` / tag `phase-8`）已发布，7b 关闭；**2026-12-25 更新：批次 9 收口评审完成（[PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)），8-5 已交付（✅），8-4 精确算量/质量属性已交付（8-4 ✅）；8-2-S1 等高线提取与持久化切片已交付（2026-12-25，契约见 [DATA_MODEL §6.8](../specification/DATA_MODEL.zh-CN.md)）；8-1、8-3 与 8-2 其余范围继续冻结，仅保留安全/数据丢失/回归修复例外。**
+> phase-9（`tag phase-9`，2026-12-25）已发布，范围含批次 9 AI 编译基线、8-5、8-4 与 8-2-S1；phase-8（`main b0bfb5f` / tag `phase-8`）为上一基线，7b 关闭。**批次 9 收口评审完成（[PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)）；8-1、8-3 与 8-2 其余范围继续冻结，仅保留安全/数据丢失/回归修复例外。**
 
 | 冻结 | 例外 |
 |---|---|

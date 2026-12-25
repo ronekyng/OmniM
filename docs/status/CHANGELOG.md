@@ -22,6 +22,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2026-12-25] — Phase-9 release (batch-9 AI compilation baseline and domain slices)
+
+- **Release flow**: `release/phase-9` merged into `main` with a Merge commit and annotated tag `phase-9`; code baseline `develop ae0b50c`, covering batch-9 AI compilation baseline (P9-S0..S6) and stage-8 slices 8-5, 8-4, 8-2-S1; 8-1, 8-3 and the rest of 8-2 stay frozen; the release branch passed full CI including the three-engine browser matrix.
+- **Release artifacts**: added [RELEASE_NOTES_PHASE_9](../process/RELEASE_NOTES_PHASE_9.md) and [SUPPORT_RUNBOOK_PHASE_9](../process/SUPPORT_RUNBOOK_PHASE_9.md) (3 synthetic drills and KI-2026-01..04 register); `RELEASE_READINESS`, `ROADMAP` and `NEXT_STAGE_PLAN` carry the phase-9 release record; ACR/VPAT reuses the phase-8 draft with external sign-off tracked under KI-2026-01.
+- **Compatibility notes**: project mode unchanged with no migration required; BOM `totals.total_volume_m3` is now the precise mesh-volume sum with the former bbox sum preserved as `total_bbox_volume_m3`; AI plans require preview and explicit Apply; new contour endpoint and `ContourLine` persistence.
+
 ## [2026-12-25] — 8-2-S1 terrain contour extraction and persistence
 
 - **TIN contour kernel**: `crates/model/src/civil.rs` adds `TinModel::contours(interval, base_z)` and `ContourPolyline`: extracts levels `base_z + k×interval` strictly inside the TIN elevation range, linearly interpolates along triangle edges, stitches per-triangle segments across shared edges into open chains / closed loops, drops zero-length or degenerate segments, and sorts stably by first point. Invalid `interval`/`base_z` returns an error; it never re-triangulates or extrapolates outside the hull. Unit tests cover a plane, a hill and invalid parameters.

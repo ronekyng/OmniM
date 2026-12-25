@@ -60,6 +60,7 @@ This is the entry point to the OmniM documentation. It is organized by audience 
 - [Compatibility](specification/ui/COMPATIBILITY.md) · [Security & Privacy](specification/ui/SECURITY_PRIVACY.md) · [Telemetry](specification/ui/TELEMETRY.md) — GA-scope contracts
 - [Definition of Done](process/DEFINITION_OF_DONE.md) · [Design Ops](process/DESIGN_OPS.md) · [Localization Workflow](guides/LOCALIZATION_WORKFLOW.md)
 - [Release & Support Checklist](process/RELEASE_CHECKLIST.md) — release notes, migration, runbook, known issues ([中文](process/RELEASE_CHECKLIST.zh-CN.md))
+- phase-9 release artifacts: [release notes](process/RELEASE_NOTES_PHASE_9.md) · [support runbook](process/SUPPORT_RUNBOOK_PHASE_9.md)
 - phase-8 release artifacts: [release notes](process/RELEASE_NOTES_PHASE_8.md) · [support runbook](process/SUPPORT_RUNBOOK_PHASE_8.md) · [ACR/VPAT draft](process/ACR_VPAT_PHASE_8_DRAFT.md) ([中文](process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md))
 - [G0 Review Record (2026-10-29)](process/G0_REVIEW_2026-10-29.md) — independent review findings and dispositions ([中文](process/G0_REVIEW_2026-10-29.zh-CN.md))
 - [Web Architecture](architecture/WEB_ARCHITECTURE.md) — what the frontend is today, with measured debt ([中文](architecture/WEB_ARCHITECTURE.zh-CN.md))
