@@ -1,7 +1,7 @@
 ---
 title: "变更日志（Changelog）"
 status: history
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ evidence: "audited against code 2026-10-27"
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；本项目暂不使用语义化版本，条目按路线图批次组织。
 
-**最后更新：2026-12-24**
+**最后更新：2026-12-25**
 
 ## Keep a Changelog 图例
 
@@ -21,6 +21,12 @@ evidence: "audited against code 2026-10-27"
 - **未实现（已知缺口）** — 已计划但缺失的能力，为诚实起见明确列出
 
 ---
+
+## [2026-12-25] — 8-2-S1 地形等高线提取与持久化
+
+- **TIN 等高线内核**：`crates/model/src/civil.rs` 新增 `TinModel::contours(interval, base_z)` 与 `ContourPolyline`：按 `base_z + k×interval` 在 TIN 高程范围内提取高程层，沿三角形边线性插值、跨共享边拼接折线并区分开放链/闭合环；丢弃零长度/退化段，按首点字典序稳定排序；非法 `interval`/`base_z` 返回错误，不重三角化、不外推凸包。附平面/山丘/非法参数单测。
+- **服务端端点**：新增 `POST /api/terrain/{id}/contours`（modeler），请求 `{interval, base_z?}`；响应 `{terrain_id, interval, base_z, elevations, contour_count, point_count, created}`；每条折线持久化为 `ContourLine`（对象类型 502，细导管几何 z=等高线高程），属性 `terrain_id`/`elevation`/`interval`/`contour_index`/`closed`/`points`/`point_count`；批量创建记为单步撤销/重做并默认落盘；缺失或非地形 404，非法参数 400，范围内无高程层 200 空结果；`ROUTE_TABLE` 同步，写入路径白名单登记。
+- **测试与文档**：`crates/server/tests/civil.rs` 覆盖提取/属性/撤销重做/空结果/错误/落盘；DATA_MODEL §6.8、DOMAINS、ROADMAP（8-2-S1 交付、Q7）、NEXT_STAGE_PLAN、CHANGELOG 同步；8-1、8-3 与 8-2 其余范围继续冻结。
 
 ## [2026-12-24] — 8-4 精确算量/质量属性（BOM 网格体积、表面积与质量）
 

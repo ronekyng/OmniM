@@ -1245,7 +1245,7 @@ enum TerrainRole {
 - 高程层：`z_k = base_z + k × interval`（k 为整数），仅提取严格位于 TIN 高程范围 `(z_min, z_max)` 内的层；层在三角形边上按高程线性插值，逐三角形生成线段后按共享 TIN 边拼接为折线（闭合环标记 `closed=true`；到达凸包边界的链为开放折线）；零长度段丢弃。提取不改变地形对象、不重新三角化、不外推凸包。
 - 持久化：每条折线一个 `ContourLine` 对象；几何沿用 `line` genrule 的细导管约定并位于 `z = z_k`；字符串属性 `terrain_id`、`elevation`（米，精确到 0.001）、`interval`、`contour_index`（k）、`closed`（`"true"`/`"false"`）、`points`（JSON `[[x,y,z],...]`，z 均等于 `elevation`）、`point_count`。同一高程有多个分量时名称追加 ` #2`、` #3`…（按首点 XY 字典序稳定排序）；单分量名称为 `Contour <地形名> <elevation>m`。
 - 响应：`200` `{ "terrain_id", "interval", "base_z", "elevations": [z_k...], "contour_count", "point_count", "created": [对象...] }`；有效请求但在范围内无高程层时返回 `contour_count=0` 与空 `created`（200）。错误：`404` 地形不存在或对象类型不是 `TerrainModel`；`400` `interval` 非正/非有限或 `base_z` 非有限；`500` 已存 `survey_points` 损坏。失败不产生部分对象。
-- 撤销/保存：所有对象作为一次批量写入，单步撤销、redo 对称、默认落盘；请求体或提取阶段失败不改变项目与撤销栈。
+- 撤销/保存：所有对象作为一次批量写入，单步撤销、redo 对称、默认落盘；请求体或提取阶段失败不改变项目与撤销栈。闭合环的点列不重复首点（`closed=true`，几何导管包含闭合段）；`elevations` 为产出等高线的唯一高程并升序排列。
 - 非目标：等高线样式/标注渲染、UI、`FeatureLine` 自动生成、路线/纵断面对象。
 
 **用途**：TerrainModel 作为：

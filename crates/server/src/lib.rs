@@ -319,6 +319,7 @@ pub const ROUTE_TABLE: &[&str] = &[
     "/api/changelog",
     "/api/stats",
     "/api/system",
+    "/api/terrain/{id}/contours",
     "/api/terrain/{id}/elevation",
     "/api/tree",
     "/api/undo",
@@ -505,6 +506,8 @@ fn build_router(state: SharedState) -> Router {
         .route("/api/joints/{id}", put(update_joint).delete(delete_joint))
         // 2026-11-03 Phase 8-2: terrain elevation query + grid earthwork
         .route("/api/terrain/{id}/elevation", get(terrain_elevation))
+        // 2026-12-25 8-2-S1: terrain contour extraction + persistence
+        .route("/api/terrain/{id}/contours", post(terrain_contours))
         .route("/api/earthwork", post(earthwork_balance))
         // 2026-11-03 Phase 8-1: door/window schedule over a container subtree
         .route("/api/schedules/openings", get(openings_schedule))
@@ -5543,6 +5546,148 @@ async fn terrain_elevation(
         "terrain_id": obj.id,
         "vertex_count": tin.stats().vertex_count,
         "triangle_count": tin.triangle_count(),
+    })))
+}
+
+#[derive(Deserialize)]
+struct ContoursRequest {
+    /// Vertical spacing between contour levels (metres, > 0).
+    interval: f64,
+    /// Reference elevation for level indices (metres, default 0).
+    #[serde(default)]
+    base_z: f64,
+}
+
+/// `POST /api/terrain/{id}/contours` — extract TIN contours and persist them
+/// as `ContourLine` objects (8-2-S1, DATA_MODEL §6.8).
+///
+/// The whole extraction is one undoable batch and persisted by default.
+async fn terrain_contours(
+    State(state): State<SharedState>,
+    Path(id): Path<String>,
+    Json(req): Json<ContoursRequest>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if !req.interval.is_finite() || req.interval <= 0.0 {
+        return Err(ApiError::bad_request(
+            "interval must be finite and positive",
+        ));
+    }
+    if !req.base_z.is_finite() {
+        return Err(ApiError::bad_request("base_z must be finite"));
+    }
+    // Same lock order as mutation::apply: project -> save_path -> executor.
+    let mut p = state.project.write().await;
+    let save_path = state.save_path.read().await.clone();
+    let mut exe = state.executor.write().await;
+
+    let terrain = p
+        .objects
+        .get(&id)
+        .filter(|o| o.object_type == c::ObjectType::TerrainModel as i32)
+        .cloned()
+        .ok_or_else(|| ApiError::not_found(format!("terrain model '{}' not found", id)))?;
+    let points = survey_points_of(&terrain)?;
+    let tin =
+        omnim_model::civil::TinModel::from_survey_points(&points).map_err(ApiError::internal)?;
+    let polylines = tin
+        .contours(req.interval, req.base_z)
+        .map_err(ApiError::bad_request)?;
+
+    if polylines.is_empty() {
+        return Ok(Json(serde_json::json!({
+            "terrain_id": id,
+            "interval": req.interval,
+            "base_z": req.base_z,
+            "elevations": [],
+            "contour_count": 0,
+            "point_count": 0,
+            "created": [],
+        })));
+    }
+
+    // Count components per level so multi-component names get stable suffixes.
+    let mut components_per_level: std::collections::BTreeMap<i64, usize> =
+        std::collections::BTreeMap::new();
+    for line in &polylines {
+        *components_per_level.entry(line.contour_index).or_insert(0) += 1;
+    }
+    let mut seen_per_level: std::collections::BTreeMap<i64, usize> =
+        std::collections::BTreeMap::new();
+
+    let mut created: Vec<omnim_model::OmniObject> = Vec::with_capacity(polylines.len());
+    let mut elevations: Vec<f64> = Vec::new();
+    let mut total_points = 0usize;
+
+    for line in &polylines {
+        let part = {
+            let n = seen_per_level.entry(line.contour_index).or_insert(0);
+            *n += 1;
+            *n
+        };
+        let base_name = format!("Contour {} {:.3}m", terrain.name, line.elevation);
+        let name = if components_per_level[&line.contour_index] > 1 {
+            format!("{} #{}", base_name, part)
+        } else {
+            base_name
+        };
+        let mut alignment: Vec<c::Point3D> = line
+            .points
+            .iter()
+            .map(|pt| c::Point3D {
+                x: pt[0],
+                y: pt[1],
+                z: pt[2],
+            })
+            .collect();
+        if line.closed {
+            alignment.push(alignment[0].clone());
+        }
+        let mesh = omnim_model::gen_rule::linear_component::build_guide_line(&alignment, 0.05, 16);
+        let geom = omnim_model::geometry::mesh_to_geometry(&mesh);
+        let oid = p
+            .create_object(c::ObjectType::ContourLine, &name)
+            .id
+            .clone();
+        let obj = p
+            .objects
+            .get_mut(&oid)
+            .expect("contour object was just created");
+        obj.geometry = Some(geom);
+        obj.set_property("terrain_id", str_prop(&terrain.id));
+        obj.set_property("elevation", str_prop(&format!("{:.3}", line.elevation)));
+        obj.set_property("interval", str_prop(&format!("{}", req.interval)));
+        obj.set_property(
+            "contour_index",
+            str_prop(&format!("{}", line.contour_index)),
+        );
+        obj.set_property(
+            "closed",
+            str_prop(if line.closed { "true" } else { "false" }),
+        );
+        obj.set_property(
+            "points",
+            str_prop(&serde_json::to_string(&line.points).unwrap_or_default()),
+        );
+        obj.set_property("point_count", str_prop(&format!("{}", line.points.len())));
+        total_points += line.points.len();
+        if elevations.last().copied() != Some(line.elevation) {
+            elevations.push(line.elevation);
+        }
+        created.push(obj.clone());
+    }
+
+    p.objects.rebuild_children();
+    exe.record_create_batch(&created);
+    let _ = mutation::persist(&save_path, &p);
+
+    Ok(Json(serde_json::json!({
+        "terrain_id": id,
+        "interval": req.interval,
+        "base_z": req.base_z,
+        "elevations": elevations,
+        "contour_count": created.len(),
+        "point_count": total_points,
+        "created": created,
     })))
 }
 
