@@ -1,9 +1,9 @@
 ---
 title: "Assembly Container & Parts (装配容器与子件)"
 status: design
-last_updated: 2026-11-03
+last_updated: 2026-12-24
 applies_to: "proto/, crates/model, crates/omcom, crates/server, web/"
-evidence: "design contract for the Phase-8 assembly upgrade; implemented incrementally by the same change set"
+evidence: "design contract for the Phase-8 assembly upgrade; §8 adds the 8-4 precise takeoff/mass properties slice (mesh volume, surface area, material density and mass)"
 ---
 # Assembly Container & Parts (装配容器与子件)
 
@@ -120,7 +120,7 @@ types (`Stair`, `AHU`, `Chiller`, `Transformer`, `Reactor`) that reuse
 - Per-part live placement field and non-destructive move of individual parts.
 - A kinematic **solver** (motion simulation / interference); the basic joints are delivered (§9).
 
-## 8. BOM / quantity endpoint (delivered)
+## 8. BOM / quantity endpoint (delivered, incl. 8-4 precise takeoff/mass properties)
 
 `GET /api/objects/{id}/bom` (Phase 8-4): for a container it returns one row per **descendant** (the container itself has no geometry); a leaf returns itself.
 
@@ -129,10 +129,17 @@ types (`Stair`, `AHU`, `Chiller`, `Transformer`, `Reactor`) that reuse
 | `object_id/name/object_type` | instance identity and type name |
 | `kind` | `component` (catalog_ref) / `part` (primitive) / `proxy` (domain object) |
 | `component_def_id / series_id` | catalog source |
-| `bbox_volume_m3` | bounding-box volume (m³ estimate; omitted when zero) |
-| `totals` | `row_count` and `total_volume_m3` |
+| `bbox_volume_m3` | bounding-box volume estimate (m³; omitted when zero; kept for compatibility) |
+| `volume_m3` | precise mesh volume (m³, triangle-fan divergence theorem; null for missing/degenerate geometry or surface-only types such as TerrainModel; catalog Component mm geometry is scaled ×0.001 first) |
+| `surface_area_m2` | mesh surface area (m², triangle area sum) |
+| `material_id` / `material_name` | effective material: `object.material_id` first, else resolve the catalog `default_material` via `catalog_ref` (project material by ID or case-insensitive name) |
+| `density_kg_m3` | material density (kg/m³, returned only when >0) |
+| `mass_kg` | `volume_m3 × density_kg_m3` when both are available; otherwise null |
 
-The response carries `root_object_type`; `Assembly` marks a container listing. The properties panel shows this table for selected Assembly containers (including a "bbox estimate" total).
+`totals`: `row_count`, `total_volume_m3` (sum of row `volume_m3`), `total_bbox_volume_m3` (sum of row `bbox_volume_m3`), `total_surface_area_m2` (sum of surface areas), `total_mass_kg` (sum only when at least one row has volume and every row with volume also has `mass_kg`; otherwise null).
+
+Computation boundary: volume/area are computed from real meshes rather than bbox estimates; open surfaces, missing geometry, invalid indices or degenerate meshes produce no fabricated numbers. `total_volume_m3` keeps its existing field name while `total_bbox_volume_m3` preserves the old estimate for comparison. The properties panel shows precise volume/mass rows and a "precise volume / mass / bbox estimate" total.
+The response carries `root_object_type`; `Assembly` marks a container listing.
 - Nested assemblies and part replacement workflows.
 
 ## 9. Motion joints (delivered, Phase 8-4)
