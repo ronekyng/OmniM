@@ -1,9 +1,9 @@
 ---
 title: "OmniM Frontend Release Readiness"
 status: current
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 applies_to: "web/"
-evidence: "2026-12-24 re-checked against REQUIREMENTS_REGISTER, release artifacts and tagged phase-8 (main b0bfb5f); includes the modeler UI/UX re-audit (G1 experience tier) scope note"
+evidence: "2026-12-25 re-checked against REQUIREMENTS_REGISTER, release artifacts and tagged phase-9; includes the modeler UI/UX re-audit (G1 experience tier) scope note"
 ---
 # OmniM Frontend Release Readiness
 
@@ -107,17 +107,17 @@ Complete list of the 25 G1 requirements (generated from the register, not a hand
 | Security (5) | Disclosure, path roots, CSP, consent | ✅ 5/5 (SEC-01/02/03/04/05) |
 | Telemetry and support (6) | Event dictionary, diagnostics, help | ✅ 6/6 (TLM-01..06) |
 | Data integrity (final) | Conflict handling, dependencies, snapshots | ✅ 3/3 (DAT-08/09/10 ✅) |
-| Conformance artifact | ACR/VPAT draft | ✅ [phase-8 ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md) (external review and sign-off pending, KI-2026-01) |
-| Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | ✅ [phase-8 release notes](../process/RELEASE_NOTES_PHASE_8.md) (schema unchanged, no migration required) |
-| Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | ✅ [phase-8 support runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md) (3 synthetic drills and KI-2026-01..04 register) |
+| Conformance artifact | ACR/VPAT draft | ✅ [phase-8 ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md) (reused for phase-9; external review and sign-off pending, KI-2026-01) |
+| Release notes and migration | Template and process in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) | ✅ [phase-9 release notes](../process/RELEASE_NOTES_PHASE_9.md) (schema unchanged, no migration required; BOM totals semantics in Upgrade Notes) |
+| Support runbook | Templates in [RELEASE_CHECKLIST](../process/RELEASE_CHECKLIST.md) §4–§5 | ✅ [phase-9 support runbook](../process/SUPPORT_RUNBOOK_PHASE_9.md) (3 synthetic drills and KI-2026-01..04 register) |
 
-**Release record:** `main b0bfb5f` / annotated tag `phase-8` (2026-12-24).
+**Release record:** `develop ae0b50c` → `main` / annotated tag `phase-9` (2026-12-25); previous release phase-8 (`main b0bfb5f` / 2026-12-24).
 
 **G3 verdict:** ✅ **34/34 requirements complete** (`UI-A11Y-06/07/08`, `UI-CMP-01..06`, `UI-DS-05/07/10/11`, `UI-FBK-04/10`, `UI-I18N-05/06/07`, `UI-SEC-01/02/03/04/05`, `UI-TLM-01..06`, `UI-DAT-08/09/10`, `UI-PRF-05/07/08`). Release-process artifacts are delivered and linked above; the ACR/VPAT remains a draft with external review and sign-off pending (KI-2026-01), and is not part of the 34 requirement rows.
 
 ## 7. Blocking Issues
 
-As of the phase-8 release (2026-12-24, `main b0bfb5f` / `tag phase-8`), G1–G3 have no open requirement-level blockers; historical blockers are closed:
+As of the phase-9 release (2026-12-25, `tag phase-9`), G1–G3 have no open requirement-level blockers; historical blockers are closed:
 
 | # | Issue | Gate | Owner | Requirement | Status / evidence |
 |---|---|---|---|---|---|
@@ -146,6 +146,7 @@ As of the phase-8 release (2026-12-24, `main b0bfb5f` / `tag phase-8`), G1–G3 
 | 2026-11-02 | G2 (SHL-12/A11Y-02 partial) | Command palette, F1 shortcut help, keyboard-only J1 (create storey + save) | `web/e2e/commands.spec.ts` |
 | 2026-11-03 | G2 (A11Y-02 close) | F2 inline rename, property-row arrows and Esc; tree double-click now renames | `web/e2e/a11y.spec.ts` |
 | 2026-12-24 | G1–G3 | Phase-8 release close-out: G1 25/25, G2 37/37, G3 34/34; release notes, support runbook (3 drills) and ACR/VPAT draft delivered | `main b0bfb5f` / `tag phase-8`; [release notes](../process/RELEASE_NOTES_PHASE_8.md), [runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md), [ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md) |
+| 2026-12-25 | G1–G3 | Phase-9 release close-out: G1 25/25, G2 37/37, G3 34/34; batch-9 AI baseline plus 8-5/8-4/8-2-S1; release notes and support runbook (3 drills) delivered; ACR/VPAT phase-8 draft reused | `develop ae0b50c` → `main` / `tag phase-9`; [release notes](../process/RELEASE_NOTES_PHASE_9.md), [runbook](../process/SUPPORT_RUNBOOK_PHASE_9.md) |
 
 ## 9. Non-Goals
 

@@ -3,18 +3,18 @@ title: "OmniM Next-Stage Kickoff Plan (Proposal)"
 status: current
 last_updated: 2026-12-25
 applies_to: "repo"
-evidence: "phase-8 release baseline; batch-9 closure review complete (PHASE_9_CLOSURE_REVIEW); 8-5 and 8-4 delivered (8-4/8-5 ✅); Q7 decision and 8-2-S1 unfreeze contract recorded"
+evidence: "phase-9 release baseline (previously phase-8); batch-9 closure review complete (PHASE_9_CLOSURE_REVIEW); 8-5, 8-4 and 8-2-S1 delivered; Q7 decision and phase-9 release decision recorded"
 ---
 # OmniM Next-Stage Kickoff Plan (Proposal)
 
-> **Decision record (2026-12-24; updated 2026-12-25):** mainline A (batch 9 AI compilation closure) delivered P9-S0..S6 and passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); 8-5 domain panel filters and domain-aware drag is delivered (8-5 ✅); 8-4 precise takeoff/mass properties is delivered (8-4 ✅: mesh volume/surface area/material density and mass). **Q7 updated (2026-12-25): slice 8-2-S1 (terrain contour extraction and persistence) was selectively unfrozen and delivered (contract in [DATA_MODEL §6.8](../specification/DATA_MODEL.md)); 8-1, 8-3 and the rest of 8-2 stay frozen.** D3–D5 remain open.
+> **Decision record (2026-12-24; updated 2026-12-25):** mainline A (batch 9 AI compilation closure) delivered P9-S0..S6 and passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); 8-5 domain panel filters and domain-aware drag is delivered (8-5 ✅); 8-4 precise takeoff/mass properties is delivered (8-4 ✅: mesh volume/surface area/material density and mass). **Q7 updated (2026-12-25): slice 8-2-S1 (terrain contour extraction and persistence) was selectively unfrozen and delivered (contract in [DATA_MODEL §6.8](../specification/DATA_MODEL.md)); 8-1, 8-3 and the rest of 8-2 stay frozen.** **Release decision (2026-12-25): phase-9 ships all of current `develop ae0b50c` (batch-9 baseline + 8-5 + 8-4 + 8-2-S1); ACR/VPAT reuses the phase-8 draft and stays tracked under KI-2026-01.** D3–D5 remain open.
 
 > **Status: active.** This document tracks phase-8 carry-over items, the selected mainline and remaining decisions; capability delivery state is tracked in [ROADMAP](ROADMAP.md) and [CHANGELOG](CHANGELOG.md).
 
 ## 1. Purpose and Baseline
 
-- **Release baseline:** `main b0bfb5f` / annotated tag `phase-8` (2026-12-24).
-- **Gate state:** G1 25/25, G2 37/37, G3 34/34 requirements complete; phase-8 release artifacts (release notes, support runbook, ACR/VPAT draft) delivered, with external ACR/VPAT sign-off pending.
+- **Release baseline:** annotated tag `phase-9` (2026-12-25, code baseline `develop ae0b50c`); previous baseline phase-8 (`main b0bfb5f` / 2026-12-24).
+- **Gate state:** G1 25/25, G2 37/37, G3 34/34 requirements complete; phase-9 release artifacts (release notes, support runbook) delivered, with ACR/VPAT reusing the phase-8 draft and external sign-off pending (KI-2026-01).
 - **Freeze state:** 8-5, 8-4 precise takeoff/mass properties and slice 8-2-S1 (terrain contour extraction and persistence) are delivered; 8-1, 8-3 and the rest of 8-2 stay frozen, with only security/data-loss/regression fixes excepted.
 - **Goal:** pick the next mainline and complete docs-first preparation without regressing passed gates.
 
@@ -92,6 +92,8 @@ Slice 8-2-S1 has been selectively unfrozen and delivered as one distinct mainlin
 - [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md) (batch-9 closure review and selective 8-5 unfreeze)
 - [RELEASE_READINESS](RELEASE_READINESS.md) (gate board)
 - [REQUIREMENTS_REGISTER](../product/REQUIREMENTS_REGISTER.md)
+- [phase-9 release notes](../process/RELEASE_NOTES_PHASE_9.md)
+- [phase-9 support runbook](../process/SUPPORT_RUNBOOK_PHASE_9.md)
 - [phase-8 release notes](../process/RELEASE_NOTES_PHASE_8.md)
 - [phase-8 support runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md)
 - [AMIR_SPEC](../specification/AMIR_SPEC.md)
