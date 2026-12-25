@@ -1,9 +1,9 @@
 ---
 title: "OmniM Unified Data Model"
 status: design
-last_updated: 2026-11-03
-applies_to: "proto/, crates/model"
-evidence: "n/a (design contract)"
+last_updated: 2026-12-25
+applies_to: "proto/, crates/model, crates/server"
+evidence: "n/a (design contract); 2026-12-25 adds the 8-2-S1 terrain contour extraction contract"
 ---
 # OmniM Unified Data Model
 
@@ -1293,6 +1293,15 @@ enum TerrainRole {
 - `volume_analysis(other, method)` → CutVolume / FillVolume / EarthworkBalance
 - `surface_area()` → total surface area
 - `daylight_analysis(linear_component, slope_ratio)` → intersection curve with a LinearComponent End Condition
+
+**Contour extraction contract (slice 8-2-S1, 2026-12-25):** `POST /api/terrain/{id}/contours` (modeler role, persisted mutation) extracts contours from a terrain object's TIN and stores them as `ContourLine` objects (`ObjectType` 502).
+
+- Request body: `{ "interval": <metres>, "base_z": <metres, optional, default 0> }`; `interval` must be finite and > 0, `base_z` finite.
+- Levels: `z_k = base_z + k × interval` (integer k), extracting only levels strictly inside the TIN elevation range `(z_min, z_max)`; levels are linearly interpolated along triangle edges, per-triangle segments are stitched across shared TIN edges into polylines (closed loops set `closed=true`; chains ending on the hull boundary stay open); zero-length segments are discarded. Extraction never mutates the terrain object, re-triangulates or extrapolates outside the hull.
+- Persistence: one `ContourLine` object per polyline; geometry follows the `line` genrule thin guide-tube convention at `z = z_k`; string properties `terrain_id`, `elevation` (metres, rounded to 0.001), `interval`, `contour_index` (k), `closed` (`"true"`/`"false"`), `points` (JSON `[[x,y,z],...]` with z equal to `elevation`), `point_count`. When a level has multiple components the names append ` #2`, ` #3`, … (stable order by first point XY lexicographic); a single component is named `Contour <terrain name> <elevation>m`.
+- Response: `200` `{ "terrain_id", "interval", "base_z", "elevations": [z_k...], "contour_count", "point_count", "created": [objects...] }`; a valid request with no levels in range returns `contour_count=0` and empty `created` (200). Errors: `404` when the terrain does not exist or is not a `TerrainModel`; `400` non-positive/non-finite `interval` or non-finite `base_z`; `500` when stored `survey_points` are corrupt. Failures create no partial objects.
+- Undo/save: all objects are written as one batch, one undo step, symmetric redo, persisted by default; validation or extraction failure leaves the project and undo stack unchanged.
+- Non-goals: contour styling/label rendering, UI, automatic `FeatureLine` generation, alignment/profile objects.
 
 **Usage**: TerrainModel serves as:
 1. An external constraint target for LinearComponent End Conditions (daylight solving)
