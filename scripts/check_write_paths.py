@@ -39,6 +39,7 @@ EXECUTOR_LOCK_ALLOWED = {
     "delete_object": "builds a DeleteObject command and runs Executor",
     "execute_omcom": "runs a client-supplied OmniCommand through Executor",
     "genrule_create": "legacy genrule path; records undo via Executor::record_create",
+    "terrain_contours": "8-2-S1 contour batch creation; records undo via Executor::record_create_batch and persists",
     "undo": "pop-and-apply of the Executor undo stack",
     "redo": "pop-and-apply of the Executor redo stack",
     "import_ifc": "records a whole-project replace command on the Executor (bulk import)",

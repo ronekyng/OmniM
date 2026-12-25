@@ -1,7 +1,7 @@
 ---
 title: "Changelog"
 status: history
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ All notable changes to the OmniM project are documented in this file. Substantiv
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project does not currently use semantic versioning; entries are organized by roadmap batch.
 
-**Last updated: 2026-12-24**
+**Last updated: 2026-12-25**
 
 ## Keep a Changelog legend
 
@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Not implemented (known gaps)** — planned but absent capabilities, stated explicitly for honesty
 
 ---
+
+## [2026-12-25] — 8-2-S1 terrain contour extraction and persistence
+
+- **TIN contour kernel**: `crates/model/src/civil.rs` adds `TinModel::contours(interval, base_z)` and `ContourPolyline`: extracts levels `base_z + k×interval` strictly inside the TIN elevation range, linearly interpolates along triangle edges, stitches per-triangle segments across shared edges into open chains / closed loops, drops zero-length or degenerate segments, and sorts stably by first point. Invalid `interval`/`base_z` returns an error; it never re-triangulates or extrapolates outside the hull. Unit tests cover a plane, a hill and invalid parameters.
+- **Server endpoint**: adds `POST /api/terrain/{id}/contours` (modeler) with `{interval, base_z?}`; response `{terrain_id, interval, base_z, elevations, contour_count, point_count, created}`; each polyline is persisted as a `ContourLine` object (type 502, thin guide-tube geometry at the contour elevation) with `terrain_id`/`elevation`/`interval`/`contour_index`/`closed`/`points`/`point_count` properties. Batch creation is one undo/redo step and persists by default; missing or non-terrain ids return 404, invalid parameters 400, and no levels in range return a 200 empty result. `ROUTE_TABLE` and the write-path allowlist are synced.
+- **Tests and docs**: `crates/server/tests/civil.rs` covers extraction/properties/undo-redo/empty result/errors/persistence; DATA_MODEL §6.8, DOMAINS, ROADMAP (8-2-S1 delivered, Q7), NEXT_STAGE_PLAN and CHANGELOG are synced; 8-1, 8-3 and the rest of 8-2 stay frozen.
 
 ## [2026-12-24] — 8-4 precise takeoff/mass properties (BOM mesh volume, surface area and mass)
 
