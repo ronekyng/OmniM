@@ -1,9 +1,9 @@
 ---
 title: "AMIR 规范 (AI 中间表示层)"
 status: design
-last_updated: 2026-10-27
-applies_to: "proto/, crates/model"
-evidence: "n/a (design contract)"
+last_updated: 2026-12-24
+applies_to: "crates/amir, crates/server, web/, proto/"
+evidence: "P9-S0..S6 已交付：crates/amir 多智能体编排/计划/风险/置信度与本地 RAG、crates/server 引用自动修正与预览期校验、web AiPlanPreview/aiPlan；测试见 crates/amir/src/{orchestrator,rag}.rs、crates/server/tests/amir_plan.rs、web/src/__tests__/aiPlan.test.ts、web/e2e/aiPlan.spec.ts"
 ---
 # AMIR 规范 (AI 中间表示层)
 
@@ -91,7 +91,8 @@ Executor → 模型
 **职责**：将解析后的意图转换为类型化 OmniCommand 信封（`crates/amir/src/generator.rs`）。
 
 - **指令映射**：意图 → 对应的 Omcom 动作与操作消息
-- **多步规划**：复杂操作拆分为一组 OmniCommand 信封
+- **多步规划**：复杂操作拆分为一组 OmniCommand 信封；多步请求按计划顺序保留为独立步骤，每步携带摘要、解释、置信度与风险等级
+- **计划输出与预览**：生成 `AmirPlan`（见 §3.6），由服务端在返回前针对当前项目运行 Omcom Validator；**AMIR 绝不自动执行命令**
 - **参数补全**：补充默认参数、计算隐含参数
 - **引用解析**：将自然语言中的对象引用（"那堵墙"、"楼层1"）解析为对象 ID
 
@@ -134,25 +135,64 @@ Executor → 模型
 
 ### 3.4 多智能体编排器
 
-**职责**：协调多个领域专用智能体，完成复杂的跨领域任务。
+**职责**：按领域协调专用智能体，完成跨领域任务（P9-S6 基线）。
 
-- **领域智能体**：
-  - 建筑智能体（熟悉墙、梁、板、门、窗等建筑元素）
-  - 土木智能体（熟悉道路、桥梁、隧道等土木元素）
-  - 工厂智能体（熟悉储罐、管道、阀门等工厂元素）
-  - 机械智能体（熟悉零件、装配、齿轮等机械元素）
-- **编排逻辑**：根据用户输入的领域，路由到对应的智能体
-- **结果合并**：跨领域操作的结果整合为统一的 Omcom 命令序列
-- **冲突解决**：当不同智能体的输出存在冲突时，协调解决
+- **领域智能体**：建筑（building）、土木（civil）、工厂（plant）、机械（mechanical）与通用（general）五个智能体，各自拥有领域系统提示与关键词路由。
+- **领域检测**：从用户输入检测涉及的领域（英文/中文关键词）。检测到 0 或 1 个领域时走单次解析（保持现有行为）；检测到多个领域时逐领域调用对应智能体。
+- **作用域约束**：每个领域智能体的系统提示包含 `[agent:<domain>]` 标记与本领域指令，只返回本领域步骤；该领域无操作时返回 `{"steps":[]}`，合并时跳过。
+- **合并与排序**：按固定领域顺序（building → civil → plant → mechanical）合并步骤，随后统一执行冲突检测、计划排序、预览期校验与引用修正。
+- **结果归属**：`plan.steps[].agent` 记录产出该步骤的领域智能体（`building` / `civil` / `plant` / `mechanical` / `general`）。
+- **冲突解决**：在合并后的步骤集上检测冲突并排序；仍遵守 §3.5/§3.6 的人在回路与禁止自动执行约束。
 
 ### 3.5 验证反馈
 
 **职责**：当 Omcom 验证失败时，将错误信息翻译回自然语言。
 
 - **错误解释**：将验证器的结构化错误转换为用户易懂的自然语言
-- **修正建议**：基于错误类型和上下文，给出修改建议
-- **AI 重试**：在简单错误情况下，AMIR 可自动修正后重试
-- **人在回路**：复杂或高风险操作，提请用户确认
+- **修正建议**：基于错误类型和上下文，给出修改建议（前端按 issue code 本地化展示）
+- **预览期校验**：`/api/amir/translate` 与 `/api/amir/chat` 在返回计划前，对每条生成命令针对当前项目调用 Omcom Validator；问题写入对应步骤的 `issues`，有 issue 时 `can_apply=false`
+- **自动修正与复验（P9-S5）**：服务端在预览校验前执行有界、确定性的引用修正（不调用 LLM 改写语义）：`selected` 在单选时解析为所选对象 ID；引用字段值若不匹配现有 ID、但唯一匹配项目对象名称（忽略大小写）则解析为该对象 ID。每次替换记录到 `plan.repairs[]`；修正后再次运行 Validator；多选、名称不唯一或仍无法解析时不改并保留 `issues`。
+- **AI 重试边界**：通用 LLM 重写/多轮修正不在此基线自动执行；不得无提示改变语义、自动创建缺失对象或绕过 Validator
+- **人在回路**：所有含命令的计划必须先预览；由用户在界面显式点击“应用”后，客户端才逐条提交 `/api/omcom`；多步、高风险或低置信度（< 0.8）计划额外显示警示
+
+### 3.6 计划与预览协议
+
+`/api/amir/translate` 与 `/api/amir/chat` 的响应除兼容字段 `commands`/`summary`/`reply` 外，必须携带 `plan`：
+AMIR 生成的执行计划。响应结构形状见 [API 参考](../reference/API.zh-CN.md#amir-端点)。
+
+| 字段 | 含义 |
+|---|---|
+| `steps[].index` | 步骤序号（1 起） |
+| `steps[].agent` | 产出该步骤的领域智能体：`building` / `civil` / `plant` / `mechanical` / `general` |
+| `steps[].summary` | 该步骤命令的自然语言摘要 |
+| `steps[].explanation` | 来自模型的理由（可选） |
+| `steps[].confidence` | 0..1；缺省 0.5 |
+| `steps[].risk` | `low` / `medium` / `high` |
+| `steps[].commands[]` | 该步骤的 `OmniCommand` JSON 数组 |
+| `steps[].issues[]` | `{code, message}`；校验器原始信息与稳定错误码 |
+| `confidence` | 所有步骤置信度的最小值（保守取法） |
+| `risk` | 所有步骤风险的最高值 |
+| `can_apply` | 仅当每步至少一条命令且所有步骤均无 issue 时为 `true` |
+| `requires_confirmation` | 计划含步骤即为 `true`；界面必须显式确认后才能应用 |
+| `warnings` | 编排/冲突检测产生的非阻断警告 |
+| `repairs[]` | 自动修正记录：`{step, field, from, to, reason}`；`reason` 为 `selected_ref` 或 `name_match` |
+| `sources[]` | 本地工程指南命中引用：`{id, title, source, snippet}`；无命中为空（见 §4.3） |
+
+**风险分级规则：**
+
+- `low`：创建对象/草图/特征、定义与发布构件、创建系列、导出、查询、撤销/重做。
+- `medium`：修改、移动、设置属性、新增包含关系/连接、生命周期记录、工单、排程/成本/进度更新。
+- `high`：删除对象/生命周期记录、移除包含关系、布尔运算、导入文件、未知意图。
+
+**稳定 issue code：** `not_found`、`empty_name`、`invalid_type`、`out_of_range`、`permission_denied`、`duplicate`、`unsupported_intent`、`malformed_command`、`validation_failed`。
+
+**客户端义务：**
+
+1. 收到响应后只渲染计划预览（步骤与智能体归属、命令、置信度、风险、issue、警告、自动修正记录、引用来源），**不得自动调用 `/api/omcom`**。
+2. `can_apply=false` 时禁用“应用”按钮并展示问题；`requires_confirmation=true` 时必须由用户显式点击“应用”。
+3. 应用后逐条执行并汇总 warnings；任一命令失败即停止并显示错误，同时刷新模型状态以反映已成功的前置命令。
+4. 低置信度（`confidence < 0.8`）、高风险或多步计划需显示可见警示与可访问文本（颜色不是唯一信号）。
+5. 自动修正记录需在预览中可见（转义渲染），并保持显式“应用”确认；请求应带上当前选择（`selected_ids`）以支持 `selected` 引用解析。
 
 ## 4. AI 集成
 
@@ -188,11 +228,14 @@ AMIR 输出 (OmniCommand 信封, JSON):
 
 ### 4.3 RAG 增强
 
-针对工程标准和规范查询，AMIR 支持检索增强生成：
+针对工程标准和规范查询，AMIR 使用**本地、可关闭的词法检索基线**（P9-S4）：
 
-- 嵌入工程规范、标准文档
-- 当用户查询涉及规范时，检索相关条款作为 prompt 上下文
-- 确保 AI 生成的建模指令符合工程规范
+- **本地语料**：内置项目自编工程指南 `fixtures/standards/omnim-engineering-guidance.md`，按 `## [ID] Title` 分块并记录关键词；它是非规范性示例指南，不抄录或替代版权标准正文。部署方可替换语料后重建索引。
+- **检索方式**：进程内确定性 BM25 风格词法检索（ASCII 词 + 中文单字/关键词），取 top 3 并设置最低相关阈值；不调用外部 embedding 服务、不访问网络、不使用向量数据库。
+- **注入与引用**：命中的条款以 ID/title/source/text 注入 LLM prompt 上下文；响应中的 `plan.sources[] = [{id, title, source, snippet}]` 只包含命中条款，供界面显示来源。
+- **隐私边界**：检索与语料读取都在服务端本地完成，不新增遥测或日志记录查询/条款；若配置云端 LLM 供应商，命中条款会随请求上下文发送给该供应商（与项目上下文同理）。设置 `AMIR_RAG=0|false|off` 可完全关闭检索。
+- **界面义务**：计划预览展示来源列表（ID、标题、路径、摘要），所有文本按不可信内容转义渲染（禁止 `dangerouslySetInnerHTML`），并标注“本地指南引用，非强制标准正文”。
+- **非目标**：本次基线不做向量嵌入、重排、外部标准抓取或合规认证；检索命中不改变 Omcom Validator 的硬校验。
 
 ## 5. 反向解析 (模型 → 命令)
 

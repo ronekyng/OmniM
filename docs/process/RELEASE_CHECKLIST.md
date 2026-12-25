@@ -1,9 +1,9 @@
 ---
 title: "OmniM Release and Support Checklist"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-12-24
 applies_to: "web/, crates/server"
-evidence: "n/a (process contract)"
+evidence: "phase-8 is the first release prepared with artifacts from this checklist (2026-12-24); external sign-off pending"
 ---
 # OmniM Release and Support Checklist
 
@@ -11,7 +11,7 @@ evidence: "n/a (process contract)"
 >
 > **Dual-track maintenance obligation**: `RELEASE_CHECKLIST.zh-CN.md` is a maintained translation. Section numbering and checklist items must match.
 >
-> **Status.** Design contract. No release has been executed under this checklist yet.
+> **Status.** Design contract. phase-8 (2026-12-24) is the first release to prepare artifacts using this checklist (release notes, support runbook and ACR/VPAT draft); formal external review and gate signatures are still pending (see KI-2026-01).
 
 ## 1. Purpose and Scope
 

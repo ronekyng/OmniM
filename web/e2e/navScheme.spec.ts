@@ -10,13 +10,19 @@ test('nav scheme cycles through the palette, persists and applies', async ({ pag
   await expect(page.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
   const before = await page.evaluate(() => localStorage.getItem('omnim.nav'));
-
-  await page.keyboard.press('ControlOrMeta+K');
-  await page.keyboard.type('navigation');
   const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
-  await expect(palette.getByRole('combobox', { name: /Search commands|搜索命令/ })).toBeFocused();
-  await expect(palette.getByText('Viewport navigation scheme')).toBeVisible();
-  await page.keyboard.press('Enter');
+  const search = palette.getByRole('combobox', { name: /Search commands|搜索命令/ });
+  const cycle = async () => {
+    await page.keyboard.press('ControlOrMeta+K');
+    await expect(palette).toBeVisible();
+    await expect(search).toBeFocused();
+    await page.keyboard.type('navigation');
+    await expect(palette.getByText('Viewport navigation scheme')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(palette).toBeHidden();
+  };
+
+  await cycle();
   const afterCycle1 = await page.evaluate(() => localStorage.getItem('omnim.nav'));
   expect(afterCycle1).toBe(before === 'contract' ? 'current' : 'contract');
 
@@ -27,9 +33,7 @@ test('nav scheme cycles through the palette, persists and applies', async ({ pag
   expect(await page.evaluate(() => localStorage.getItem('omnim.nav'))).toBe(afterCycle1);
 
   // Cycle back to restore the shipped scheme for other specs.
-  await page.keyboard.press('ControlOrMeta+K');
-  await page.keyboard.type('navigation');
-  await page.keyboard.press('Enter');
+  await cycle();
   expect(await page.evaluate(() => localStorage.getItem('omnim.nav'))).toBe('current');
 });
 
@@ -67,20 +71,33 @@ test('right-drag is a viewport gesture and the canvas context menu is suppressed
     expect(after.equals(before)).toBe(false);
   };
 
+  const cycle = async () => {
+    await page.keyboard.press('ControlOrMeta+K');
+    const palette = page.getByRole('dialog', { name: /Command palette|命令面板/ });
+    await expect(palette).toBeVisible();
+    await expect(
+      palette.getByRole('combobox', { name: /Search commands|搜索命令/ }),
+    ).toBeFocused();
+    await page.keyboard.type('navigation');
+    await expect(palette.getByText('Viewport navigation scheme')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(palette).toBeHidden();
+  };
+
   // current scheme: right-drag = orbit.
   await dragAndCheck();
 
   // contract scheme: right-drag = pan — still a gesture, still no menu.
-  await page.keyboard.press('ControlOrMeta+K');
-  await page.keyboard.type('navigation');
-  await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => localStorage.getItem('omnim.nav'))).toBe('contract');
+  await cycle();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('omnim.nav')))
+    .toBe('contract');
   await page.waitForTimeout(300);
   await dragAndCheck();
 
   // Restore the shipped scheme for other specs.
-  await page.keyboard.press('ControlOrMeta+K');
-  await page.keyboard.type('navigation');
-  await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => localStorage.getItem('omnim.nav'))).toBe('current');
+  await cycle();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('omnim.nav')))
+    .toBe('current');
 });

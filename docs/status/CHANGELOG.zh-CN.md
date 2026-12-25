@@ -1,7 +1,7 @@
 ---
 title: "变更日志（Changelog）"
 status: history
-last_updated: 2026-11-27
+last_updated: 2026-12-25
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ evidence: "audited against code 2026-10-27"
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；本项目暂不使用语义化版本，条目按路线图批次组织。
 
-**最后更新：2026-11-27**
+**最后更新：2026-12-25**
 
 ## Keep a Changelog 图例
 
@@ -21,6 +21,67 @@ evidence: "audited against code 2026-10-27"
 - **未实现（已知缺口）** — 已计划但缺失的能力，为诚实起见明确列出
 
 ---
+
+## [2026-12-25] — Phase-9 发布（批次 9 AI 编译基线与领域切片）
+
+- **发布流程**：`release/phase-9` → `main` 以 Merge commit 合并并创建 annotated tag `phase-9`；代码基线 `develop ae0b50c`，范围包含批次 9 AI 编译基线（P9-S0..S6）与阶段 8 切片 8-5、8-4、8-2-S1；8-1、8-3 与 8-2 其余范围继续冻结；发布分支通过完整 CI（含三引擎浏览器矩阵）。
+- **发布制品**：新增 [RELEASE_NOTES_PHASE_9](../process/RELEASE_NOTES_PHASE_9.zh-CN.md)、[SUPPORT_RUNBOOK_PHASE_9](../process/SUPPORT_RUNBOOK_PHASE_9.zh-CN.md)（3 个合成场景演练与 KI-2026-01..04 登记）；`RELEASE_READINESS`、`ROADMAP`、`NEXT_STAGE_PLAN` 更新 phase-9 发布记录；ACR/VPAT 沿用 phase-8 草稿，外部签核继续挂 KI-2026-01。
+- **兼容性说明**：项目模式未变、无需迁移；BOM `totals.total_volume_m3` 改为精确网格体积合计，旧包围盒合计保留为 `total_bbox_volume_m3`；AI 计划必须先预览再显式应用；新增等高线端点与 `ContourLine` 持久化。
+
+## [2026-12-25] — 8-2-S1 地形等高线提取与持久化
+
+- **TIN 等高线内核**：`crates/model/src/civil.rs` 新增 `TinModel::contours(interval, base_z)` 与 `ContourPolyline`：按 `base_z + k×interval` 在 TIN 高程范围内提取高程层，沿三角形边线性插值、跨共享边拼接折线并区分开放链/闭合环；丢弃零长度/退化段，按首点字典序稳定排序；非法 `interval`/`base_z` 返回错误，不重三角化、不外推凸包。附平面/山丘/非法参数单测。
+- **服务端端点**：新增 `POST /api/terrain/{id}/contours`（modeler），请求 `{interval, base_z?}`；响应 `{terrain_id, interval, base_z, elevations, contour_count, point_count, created}`；每条折线持久化为 `ContourLine`（对象类型 502，细导管几何 z=等高线高程），属性 `terrain_id`/`elevation`/`interval`/`contour_index`/`closed`/`points`/`point_count`；批量创建记为单步撤销/重做并默认落盘；缺失或非地形 404，非法参数 400，范围内无高程层 200 空结果；`ROUTE_TABLE` 同步，写入路径白名单登记。
+- **测试与文档**：`crates/server/tests/civil.rs` 覆盖提取/属性/撤销重做/空结果/错误/落盘；DATA_MODEL §6.8、DOMAINS、ROADMAP（8-2-S1 交付、Q7）、NEXT_STAGE_PLAN、CHANGELOG 同步；8-1、8-3 与 8-2 其余范围继续冻结。
+
+## [2026-12-24] — 8-4 精确算量/质量属性（BOM 网格体积、表面积与质量）
+
+- **精确几何度量**：`crates/model/src/geometry.rs` 新增 `mesh_metrics`（三角扇散度定理体积 + 三角面积表面积，按顶点法线对齐面朝向；非法索引/空网格返回 None 不伪造），附单测。
+- **BOM 扩展**：`GET /api/objects/{id}/bom` 行新增 `volume_m3`、`surface_area_m2`、`material_id`/`material_name`、`density_kg_m3`、`mass_kg`；目录 Component 的 mm 几何统一 ×0.001 换算（bbox 估算一并修正为 m³）；材质解析优先 `object.material_id`，否则经 `catalog_ref` 的 `default_material` 按 ID/名称解析；totals 新增 `total_bbox_volume_m3`、`total_surface_area_m2`、`total_mass_kg`（仅当所有有体积行均有质量时给值，否则 null）。
+- **属性面板**：BOM 表新增“质量 kg”列并展示精确体积/质量；footer 显示精确体积/质量与包围盒估算对比；保留 `bbox_volume_m3` 兼容字段。
+- **测试与文档**：`crates/model/src/geometry.rs` 度量单测；`crates/server/tests/bom.rs` 覆盖精确体积/表面积/默认材质 S355 质量、自定义材质赋值后总质量；e2e `bom.spec.ts` 更新真实构件 + 新列/合计断言；ASSEMBLY §8、ROADMAP（8-4 ✅、Q7）、NEXT_STAGE_PLAN、MODELER_HANDBOOK、CHANGELOG 同步。
+
+## [2026-12-24] — 批次 9 收口评审与 8-5 领域面板筛选/领域感知拖拽
+
+- **批次 9 收口评审**：新增 [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)（中英）记录 P9-S0..S6 交付与验证、边界与非目标、结论；定向解冻 8-5 领域面板筛选与领域感知拖拽切片。
+- **领域面板筛选器（8-5）**：`DomainPanels` 内置构件列表增加搜索（名称/分类/标签/标准引用/参数名）与分类下拉（`shared/domainFilter.ts`），显示 `过滤后/总数`、无匹配空态与“清除筛选”；控件带 `aria-label` 与可见焦点。
+- **领域感知拖拽（8-5）**：`activeDomain` 提升至共享 store 并由丝带开关激活/切换；领域面板拖拽载荷携带 `domain`；`ThreeViewer` 仅接受与当前活动领域一致的放置，不匹配时 warning 提示且不创建（`shared/domainDrop.ts`）；`+` 按钮仍为键盘/触屏替代。
+- **测试与文档**：单测 `web/src/__tests__/domainFilters.test.ts`（筛选/分类/拖放校验）、e2e `web/e2e/domainFilters.spec.ts`（筛选/空态/清除与拖放匹配/拒绝）；IA_SHELL §3.6、ROADMAP（8-5 ✅、Q7 更新）、NEXT_STAGE_PLAN、MODELER_HANDBOOK、CHANGELOG 同步。
+
+## [2026-12-24] — P9-S6 多智能体编排（批次 9 基线完成）
+
+- **领域智能体路由**：`Orchestrator::detect_domains` 支持中英文关键词检测建筑/土木/工厂/机械领域（固定顺序）；0 或 1 个领域保持单次解析，多领域请求逐领域调用专用智能体。
+- **作用域代理调用**：`PromptParser::parse_plan_for_agent` 在系统提示中附加 `[agent:<domain>]` 与领域指令，仅返回本领域步骤，空作用域返回 `{"steps":[]}` 并在合并时跳过；mock 供应商支持按智能体域返回确定性响应。
+- **归属与合并**：`AMIR_SPEC §3.4` 定义的五智能体合并流程落地；`plan.steps[].agent` 记录 `building`/`civil`/`plant`/`mechanical`/`general`；合并后统一做冲突/排序/校验/引用修正；`AiPlanPreview` 展示本地化智能体归属。
+- **测试与文档**：`orchestrator.rs` 领域检测单测、`prompt_parser.rs` 代理解析/空步骤单测、`crates/amir` 跨领域计划单测、`crates/server/tests/amir_plan.rs` 跨领域执行断言、e2e `aiPlan.spec.ts` 智能体归属；API/AMIR_SPEC/ROADMAP/NEXT_STAGE_PLAN/GETTING_STARTED/CHANGELOG 同步（批次 9 基线完成，收口评审待进行）。
+
+## [2026-12-24] — P9-S5 引用自动修正与复验（批次 9）
+
+- **有界确定性引用修正**：服务端在预览校验前对 AI 计划命令做引用修复（`crates/server/src/lib.rs`）：`selected` 在单选时解析为 `selected_ids[0]`；引用字段（`object_id`/`parent_id`/`source_object_id`/`new_parent_id`/`target_object_id`/`from_id`/`to_id`/`child_id`）若不匹配现有 ID 但唯一匹配对象名称（忽略大小写）则解析为对象 ID；多选或名称不唯一不改并保留 issue。
+- **`plan.repairs[]` 与复验**：记录 `{step, field, from, to, reason}`（`selected_ref` / `name_match`）；修复后重新运行 Omcom Validator，`can_apply` 仍要求无 issue；同步 legacy `commands` 与修正结果。
+- **客户端选择上下文与提示**：`OmniPanel`/`AiChat` 请求携带当前 `selectedIds`；`AiPlanPreview` 展示可访问的“已自动修正引用”区块（本地化原因 + step/field/from→to），仍保持显式应用确认。
+- **测试与文档**：`crates/server/tests/amir_plan.rs` 覆盖选择解析、名称匹配与多选不猜测；e2e `aiPlan.spec.ts` 覆盖 UI 修正提示；AMIR_SPEC §3.5/§3.6、API 参考、ROADMAP、NEXT_STAGE_PLAN、CHANGELOG 同步（批次 9 剩余仅多智能体）。
+
+## [2026-12-24] — Q7 冻结决定与 P9-S4 本地规范检索引用（批次 9）
+
+- **Q7 决策落地**：阶段 8 剩余项（8-1 至 8-5）冻结至批次 9 收口评审，仅保留安全/数据丢失/回归修复例外；评审后按业务价值选切片解冻，优先评估 8-5；同步 `ROADMAP §5/§7.2/§7.3/§10` 与 `NEXT_STAGE_PLAN D1/D2`。
+- **本地规范检索（P9-S4）**：新增 `fixtures/standards/omnim-engineering-guidance.md`（项目自编非规范指南，不含外部标准正文）与 `crates/amir/src/rag.rs`：进程内确定性 BM25 风格词法检索（ASCII + 中文关键词，top 3、最低分 2.0），不联网/不调用嵌入服务；命中条款按 `[ID] 标题` 注入 prompt 上下文，`AMIR_RAG=0|false|off` 可关闭。
+- **引用呈现与隐私边界**：`AmirPlan.sources[]` 输出 `{id, title, source, snippet}`；`AiPlanPreview` 新增可展开“引用来源”区块并标注非强制标准正文；文本按不可信内容转义渲染；不新增遥测/日志；有 `AMIR_RAG` 环境开关说明（BUILDING/API/AMIR_SPEC §4.3 同步）。
+- **测试**：`crates/amir/src/rag.rs` 单测（英文/中文关键词、无关查询空结果、排序确定、prompt 上下文）、`crates/amir` RAG 开关单测、`crates/server/tests/amir_plan.rs` 服务端引用断言、e2e `aiPlan.spec.ts` RAG 引用与不自动应用 + `axe.spec.ts` 浅/深主题审计。
+
+## [2026-12-24] — P9-S1..S3 AI 计划预览、校验与人在回路（批次 9）
+
+- **多步计划与预览（P9-S1）**：AMIR 解析 `{"steps":[...]}` 多步 LLM 响应，每步携带摘要、解释、置信度、风险与命令；`/api/amir/translate` 与 `/api/amir/chat` 返回 `plan`（`steps/confidence/risk/can_apply/requires_confirmation/warnings`）；mock 供应商改为最长键匹配并优先当前用户输入，新增多步/低置信度/缺失目标夹具；新增 Rust 单测与 `crates/server/tests/amir_plan.rs`。
+- **预览期校验（P9-S2）**：服务端在返回前按当前项目调用 Omcom Validator，把错误映射为稳定 issue code（`not_found`、`unsupported_intent` 等）与原始消息；有 issue 时 `can_apply=false`；预览不修改模型。
+- **可信应用与人在回路（P9-S3）**：新增 `web/src/shared/aiPlan.ts` 与 `AiPlanPreview`：AI 响应不再自动执行，先展示步骤/风险/置信度/校验问题/警告；“应用计划”显式确认后逐条提交 `/api/omcom` 并汇总警告，支持放弃/已应用/失败状态与中英词典；`AiChat` 同步；单测 4 例 + e2e `aiPlan.spec.ts`；AI 计划预览通过 `axe.spec.ts` 浅/深双主题审计。
+- **契约与文档**：AMIR_SPEC §3.1/3.2/3.5/§3.6 与 API 参考已更新；路线图批次 9 状态同步；下一阶段主线已定批次 9 AI 编译，阶段 8 剩余项仍按 Q7 冻结。
+
+## [2026-12-24] — Phase 8 发布收尾、发布制品与下一阶段准备（G1 25/25 · G2 37/37 · G3 34/34）
+
+- **Phase-8 发布与仓库收尾**：`main b0bfb5f` 合并 `release/phase-8` 并创建/推送 annotated tag `phase-8`；CI 修复经 PR #4（`943b0aa`）同步到 `develop`；合并后的任务分支与远端 `release/phase-8` 已删除。
+- **发布流程制品**：按 `RELEASE_CHECKLIST` 交付 [phase-8 发布说明](../process/RELEASE_NOTES_PHASE_8.zh-CN.md)（项目模式未变、无需迁移）、[支持运行手册](../process/SUPPORT_RUNBOOK_PHASE_8.zh-CN.md)（3 个合成场景演练与 KI-2026-01..04 登记）与 [ACR/VPAT 草稿](../process/ACR_VPAT_PHASE_8_DRAFT.zh-CN.md)；`RELEASE_READINESS` §6 三项制品置 ✅ 并链接，ACR/VPAT 外部签核仍待办（KI-2026-01）。
+- **路线图与下一阶段准备**：`ROADMAP` 同步 7b ✅ 与 G1–G3 门禁状态，明确阶段 8 剩余项仍为 🔀 且冻结待决（Q7）；新增 [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.zh-CN.md) 提案，列出结转项、候选主线（建议批次 9 AI 编译收口，待确认）、首批候选切片与决策清单；尚未启动新代码。
+- **文档清理**：从技术债账本移除已随 phase-8 关闭的条目（硬编码颜色、英文硬编码扫描、可访问性语义、未发射错误码、性能预算未进 CI、无 e2e/视觉/性能基线）。
 
 ## [2026-11-27] — G1 收口：选择手势与离场守卫（UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25）
 

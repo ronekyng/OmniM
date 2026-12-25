@@ -69,6 +69,7 @@ cargo run -p omnim-server --bin omnim
 | `AMIR_BASE_URL` | 供应商默认 | 自定义/代理 base URL（如自部署的 OpenAI 兼容 API）。 |
 | `AMIR_TEMPERATURE` | `0.1` | 采样温度。 |
 | `AMIR_MAX_TOKENS` | `1024` | 每次回复的最大 token。 |
+| `AMIR_RAG` | 启用 | 本地工程指南检索；`0` / `false` / `off` 关闭（P9-S4）。 |
 
 供应商细节（精确的 env 回退）在 `crates/amir/src/llm/openai.rs` 与 `anthropic.rs`：未设置 `AMIR_API_KEY` 时，OpenAI 供应商回退到 `OPENAI_API_KEY`，Anthropic 回退到 `ANTHROPIC_API_KEY`。没有可用 key 时调用会失败——无密钥开发请坚持 `AMIR_PROVIDER=mock`。
 

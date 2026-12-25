@@ -89,7 +89,7 @@ This path creates real `Component` objects with a feature tree; it is not the sa
 3. Parameters in the catalog panel are **mm**; position is **m**. The **系列** selector narrows the list by domain.
 4. `skip_series_gate` is true when no series is selected; with a series, the gate checks only reachability.
 
-Domain panels (**建筑/土木/工厂/机械**) also offer one-click quick actions that bypass the series gate and instantiate catalog components. They create `Component` objects, so do not expect a semantic `Tank`/`Beam`/`Door` object from them.
+Domain panels (**建筑/土木/工厂/机械**) also offer one-click quick actions that bypass the series gate and instantiate catalog components. They create `Component` objects, so do not expect a semantic `Tank`/`Beam`/`Door` object from them. The built-in list supports search and category filters (filtered count, empty state and clear action); components can be dragged into the viewport only when the drag source domain matches the active domain, otherwise a warning is shown and nothing is created.
 
 ### 2.6 What is not available in Building
 - **Levels/elevation**: a storey is a **datum-only container** created with an `elevation` in metres (mapped to `IfcBuildingStorey.Elevation`, P8-S1) and generates no geometry; vertical extents cascade one step via `bottom_level_id`/`top_level_id` on path-driven objects (P8-S2); the floor view selector (P8-S4) filters meshes by level and places the section plane. Levels are managed in the left-dock **Grids** tab. Still missing: `level_id` attachment for ordinary geometry is API-only.
@@ -157,7 +157,7 @@ Limits: straight segments only — **no elbows, tees, reducers, flanges, branche
 5. Moving the container cascades to all parts (one undo); deleting it removes the whole subtree by default (`DELETE /api/objects/{id}` cascades for containers; other objects still promote children).
 6. The legacy `POST /api/genrule` `{"type":"assembly",...}` path still works but returns a **merged mesh** (no structure), for scripts/backward compatibility and built-in equipment types (Stair/AHU/Chiller/Transformer/Reactor).
 
-Limits: parts have no live placement (poses are baked), no BOM/quantity endpoint, no kinematic joints or constrained assemblies; nested assemblies are not exposed. Contract: [ASSEMBLY](specification/ASSEMBLY.md).
+Limits: parts have no live placement (poses are baked), nested assemblies are not exposed. The BOM/quantity endpoint is delivered (`GET /api/objects/{id}/bom`, with precise mesh volume/surface area, material resolution and mass, see §8); basic motion joints are delivered (§9), while a kinematic solver/constrained assembly remains planned. Contract: [ASSEMBLY](specification/ASSEMBLY.md).
 
 ### 5.3 Kinematics and manufacturing (planned)
 - **Joints, constraints, axes, kinematic pairs and actuators** are planned-only; no mate solver or motion study. **Fasteners** (bolt/nut/washer/screw/rivet/pin) and the manufacturing object types (hole/pocket/slot/thread/PMI) are planned-only.

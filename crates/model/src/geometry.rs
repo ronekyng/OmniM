@@ -178,6 +178,84 @@ pub fn scale_mesh(mesh: &MeshGeometry, factor: f64) -> MeshGeometry {
     out
 }
 
+/// Mesh measurements in metres (P8-4 precise takeoff).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MeshMetrics {
+    /// Absolute signed volume via the divergence theorem (m³).
+    pub volume_m3: f64,
+    /// Sum of triangle areas (m²).
+    pub surface_area_m2: f64,
+}
+
+/// Compute mesh volume and surface area from triangle faces. Returns `None`
+/// for empty/malformed/degenerate meshes instead of fabricating numbers.
+pub fn mesh_metrics(mesh: &MeshGeometry) -> Option<MeshMetrics> {
+    if mesh.vertices.is_empty() || mesh.faces.is_empty() {
+        return None;
+    }
+    let mut volume6 = 0.0_f64;
+    let mut area = 0.0_f64;
+    let mut triangles = 0usize;
+
+    for face in &mesh.faces {
+        let indices = &face.vertex_indices;
+        if indices.len() < 3 {
+            continue;
+        }
+        let vertex = |idx: i32| -> Option<&Point3D> {
+            let idx = usize::try_from(idx).ok()?;
+            mesh.vertices.get(idx)
+        };
+        let v0 = vertex(indices[0])?;
+        let n0 = usize::try_from(indices[0])
+            .ok()
+            .and_then(|i| mesh.normals.get(i));
+        for pair in indices[1..].windows(2) {
+            let v1 = vertex(pair[0])?;
+            let v2 = vertex(pair[1])?;
+            let ax = v1.x - v0.x;
+            let ay = v1.y - v0.y;
+            let az = v1.z - v0.z;
+            let bx = v2.x - v0.x;
+            let by = v2.y - v0.y;
+            let bz = v2.z - v0.z;
+            let cx = ay * bz - az * by;
+            let cy = az * bx - ax * bz;
+            let cz = ax * by - ay * bx;
+            area += 0.5 * (cx * cx + cy * cy + cz * cz).sqrt();
+            let mut term = v0.x * (v1.y * v2.z - v1.z * v2.y) - v0.y * (v1.x * v2.z - v1.z * v2.x)
+                + v0.z * (v1.x * v2.y - v1.y * v2.x);
+            // Some generators emit a mix of triangle windings while keeping
+            // outward per-vertex normals. Align each face's contribution with
+            // the stored normal when normals are present.
+            let n1 = usize::try_from(pair[0])
+                .ok()
+                .and_then(|i| mesh.normals.get(i));
+            let n2 = usize::try_from(pair[1])
+                .ok()
+                .and_then(|i| mesh.normals.get(i));
+            if let (Some(n0), Some(n1), Some(n2)) = (n0, n1, n2) {
+                let nx = n0.x + n1.x + n2.x;
+                let ny = n0.y + n1.y + n2.y;
+                let nz = n0.z + n1.z + n2.z;
+                if cx * nx + cy * ny + cz * nz < 0.0 {
+                    term = -term;
+                }
+            }
+            volume6 += term;
+            triangles += 1;
+        }
+    }
+
+    if triangles == 0 {
+        return None;
+    }
+    Some(MeshMetrics {
+        volume_m3: (volume6 / 6.0).abs(),
+        surface_area_m2: area,
+    })
+}
+
 pub fn compute_bbox(mesh: &MeshGeometry) -> BoundingBox {
     if mesh.vertices.is_empty() {
         return BoundingBox {
@@ -477,6 +555,57 @@ pub fn compute_section_lines(mesh: &MeshGeometry, plane_z: f64) -> Vec<SectionLi
 mod tests {
     use super::*;
     use c::parametric_operation::Operation;
+
+    #[test]
+    fn mesh_metrics_computes_volume_and_surface_area() {
+        let op = Operation::Box(c::Box {
+            length: 2.0,
+            width: 1.0,
+            height: 3.0,
+        });
+        let (vertices, normals, faces) = dispatch(&op);
+        let mesh = MeshGeometry {
+            vertices,
+            normals,
+            uvs: Vec::new(),
+            faces,
+        };
+        let metrics = mesh_metrics(&mesh).expect("box metrics");
+        assert!(
+            (metrics.volume_m3 - 6.0).abs() < 1e-9,
+            "{}",
+            metrics.volume_m3
+        );
+        assert!(
+            (metrics.surface_area_m2 - 22.0).abs() < 1e-9,
+            "{}",
+            metrics.surface_area_m2
+        );
+        assert!(mesh_metrics(&MeshGeometry {
+            vertices: Vec::new(),
+            normals: Vec::new(),
+            uvs: Vec::new(),
+            faces: Vec::new(),
+        })
+        .is_none());
+    }
+
+    #[test]
+    fn mesh_metrics_handles_invalid_indices_without_panicking() {
+        let mesh = MeshGeometry {
+            vertices: vec![Point3D {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+            }],
+            normals: Vec::new(),
+            uvs: Vec::new(),
+            faces: vec![FaceIndices {
+                vertex_indices: vec![0, 1, 2],
+            }],
+        };
+        assert!(mesh_metrics(&mesh).is_none());
+    }
 
     #[test]
     fn test_dispatch_box() {

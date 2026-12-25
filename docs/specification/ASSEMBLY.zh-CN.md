@@ -1,9 +1,9 @@
 ---
 title: "装配容器与子件（Assembly Container & Parts）"
 status: design
-last_updated: 2026-11-03
+last_updated: 2026-12-24
 applies_to: "proto/, crates/model, crates/omcom, crates/server, web/"
-evidence: "Phase-8 装配升级的设计契约；同一变更集内增量实现"
+evidence: "Phase-8 装配升级的设计契约；§8 精确算量/质量属性已实现：crates/model/src/geometry.rs、crates/server/src/lib.rs、crates/server/tests/bom.rs、web/e2e/bom.spec.ts"
 ---
 # 装配容器与子件（Assembly Container & Parts）
 
@@ -83,7 +83,7 @@ AssemblyPart { string name = 1; oneof source {
 - 逐子件 live placement 字段与子件非破坏移动。
 - 运动学**求解器**（运动仿真/干涉）；基础运动副已交付（§9）。
 
-## 8. BOM / 工程量端点（已交付）
+## 8. BOM / 工程量端点（已交付，含 8-4 精确算量/质量属性）
 
 `GET /api/objects/{id}/bom`（Phase 8-4）：容器返回**全部子孙**行（容器自身无几何不入行）；叶子返回自身一条。
 
@@ -92,10 +92,17 @@ AssemblyPart { string name = 1; oneof source {
 | `object_id/name/object_type` | 实例标识与类型名 |
 | `kind` | `component`（catalog_ref）/ `part`（基本体）/ `proxy`（域对象） |
 | `component_def_id / series_id` | 目录来源 |
-| `bbox_volume_m3` | 包围盒体积（m³，估算；零或负不返回） |
-| `totals` | `row_count` 与 `total_volume_m3` |
+| `bbox_volume_m3` | 包围盒体积估算（m³；零或负不返回，保留兼容） |
+| `volume_m3` | 精确网格体积（m³，三角扇散度定理；无几何/退化/表面对象如 TerrainModel 为 null；目录 Component 的 mm 几何先 ×0.001） |
+| `surface_area_m2` | 网格表面积（m²，三角形面积和） |
+| `material_id` / `material_name` | 有效材质：优先 `object.material_id`，否则由 `catalog_ref` 解析目录 `default_material`（按 ID 或名称忽略大小写查找项目材质） |
+| `density_kg_m3` | 材质密度（kg/m³，>0 才返回） |
+| `mass_kg` | `volume_m3 × density_kg_m3`（二者齐备时；否则 null） |
 
-响应带 `root_object_type`：`Assembly` 表示容器清单。属性面板选中装配容器时展示本表（含"合计（包围盒估算）"）。
+`totals`：`row_count`、`total_volume_m3`（行 `volume_m3` 之和）、`total_bbox_volume_m3`（行 `bbox_volume_m3` 之和）、`total_surface_area_m2`（表面积之和）、`total_mass_kg`（仅当至少一行有体积且所有有体积行均有 `mass_kg` 时为总和，否则 null）。
+
+计算边界：体积/面积为真实网格计算而非包围盒估算；开放表面、缺失几何、索引非法或退化网格不伪造数值。`total_volume_m3` 保留既有字段名，`total_bbox_volume_m3` 保留旧估算供对比。属性面板展示精确体积/质量行与“精确体积 / 质量 / 包围盒估算”合计。
+响应带 `root_object_type`：`Assembly` 表示容器清单。
 - 嵌套装配与子件替换工作流。
 
 ## 9. 运动副（已交付，Phase 8-4）

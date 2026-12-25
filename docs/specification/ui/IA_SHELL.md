@@ -1,9 +1,9 @@
 ---
 title: "OmniM UI Shell and Information Architecture"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-12-24
 applies_to: "web/"
-evidence: "n/a (design contract)"
+evidence: "implemented in web/src/shared/{domainFilter,domainDrop}.ts, appStore activeDomain, DomainPanels/ThreeViewer; tests web/src/__tests__/domainFilters.test.ts, web/e2e/domainFilters.spec.ts; other clauses n/a (design contract)"
 ---
 # OmniM UI Shell and Information Architecture
 
@@ -144,6 +144,15 @@ Owns the 3D scene, view cube, vertical tool strip, section handle, measurement o
 | Domain | Discipline quick actions | Manual |
 
 Auto-activation must not steal focus from the viewport: the tab changes, keyboard focus stays in the viewport.
+
+**Domain panel slice (8-5, selectively unfrozen 2026-12-24):**
+
+| Item | Rule |
+|---|---|
+| Domain filter | The built-in component list shows only the panel's domain (`component.domain === panel domain`) |
+| Search and category filters | Text search covers name, category, tags, standard reference and parameter names; category select; filtered/total count; no-match state with clear-filters action; reset when the panel reopens |
+| Domain-aware drag-to-place | The drag payload carries the source `domain`; the viewport accepts a drop only when it matches the shared store `activeDomain`; mismatch warns and creates nothing; matching drops instantiate at the cursor plane; the `+` button remains the keyboard/touch alternative |
+| Accessibility | Filter controls have labels and visible focus; result count/empty state are exposed as accessible text |
 
 ### 3.7 Bottom dock
 

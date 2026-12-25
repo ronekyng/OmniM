@@ -1,9 +1,9 @@
 ---
 title: "OmniM 界面外壳与信息架构"
 status: design
-last_updated: 2026-10-29
+last_updated: 2026-12-24
 applies_to: "web/"
-evidence: "n/a (design contract)"
+evidence: "实现：web/src/shared/{domainFilter,domainDrop}.ts、appStore activeDomain、DomainPanels/ThreeViewer；测试 web/src/__tests__/domainFilters.test.ts、web/e2e/domainFilters.spec.ts；其余条款 n/a (design contract)"
 ---
 # OmniM 界面外壳与信息架构
 
@@ -144,6 +144,15 @@ evidence: "n/a (design contract)"
 | 领域 | 专业快捷操作 | 手动 |
 
 自动激活不得从视口抢走焦点：标签切换，但键盘焦点仍在视口。
+
+**领域面板切片（8-5，2026-12-24 定向解冻）：**
+
+| 项 | 规则 |
+|---|---|
+| 领域过滤 | 内置构件列表仅显示当前面板领域（`component.domain === 面板 domain`） |
+| 搜索与分类筛选 | 文本搜索覆盖名称、分类、标签、标准引用与参数名；分类下拉；显示过滤后/总数；无匹配时展示空态并可清除筛选；重新打开面板时重置 |
+| 领域感知拖拽 | 拖拽载荷携带来源 `domain`；视口仅在载荷领域与当前活动领域（共享 store `activeDomain`）一致时接受放置；不匹配时提示且不创建对象；匹配时在光标平面实例化；`+` 按钮保留为键盘/触屏替代 |
+| 可访问性 | 筛选控件有标签与可见焦点；结果计数/无匹配状态以可访问文本呈现 |
 
 ### 3.7 底停靠
 

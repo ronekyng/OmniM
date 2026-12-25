@@ -95,3 +95,23 @@ test('critical paths have no serious axe violations', async ({ page }) => {
   await expect(page.locator('.bottom-panel .error-boundary')).toBeVisible({ timeout: 20_000 });
   await audit(page, 'error-fallback');
 });
+
+test('AI plan preview has no serious axe violations', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('omnim.theme', 'light'));
+  await openSample(page);
+  await page.locator('.omni-toggles button', { hasText: '>_ Console' }).click();
+  const panel = page.locator('.omni-panel');
+  await panel.locator('.omni-tab', { hasText: 'AI' }).click();
+  await panel.locator('textarea.aichat-input').fill('fire rated wall guidance');
+  await panel.locator('button.aichat-send').click();
+  await expect(panel.locator('.ai-plan')).toBeVisible();
+  await panel.locator('.ai-plan-sources summary').click();
+  await page.waitForTimeout(300);
+  await audit(page, 'ai-plan-light');
+  await page.getByRole('button', { name: /切换到(浅色|深色|高对比)主题/ }).click();
+  await page.getByRole('button', { name: /切换到(浅色|深色|高对比)主题/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.waitForTimeout(300);
+  await audit(page, 'ai-plan-dark');
+});

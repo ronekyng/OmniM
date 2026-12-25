@@ -1,7 +1,7 @@
 ---
 title: "Changelog"
 status: history
-last_updated: 2026-11-27
+last_updated: 2026-12-25
 applies_to: "repo"
 evidence: "audited against code 2026-10-27"
 ---
@@ -11,7 +11,7 @@ All notable changes to the OmniM project are documented in this file. Substantiv
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project does not currently use semantic versioning; entries are organized by roadmap batch.
 
-**Last updated: 2026-11-27**
+**Last updated: 2026-12-25**
 
 ## Keep a Changelog legend
 
@@ -21,6 +21,67 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Not implemented (known gaps)** — planned but absent capabilities, stated explicitly for honesty
 
 ---
+
+## [2026-12-25] — Phase-9 release (batch-9 AI compilation baseline and domain slices)
+
+- **Release flow**: `release/phase-9` merged into `main` with a Merge commit and annotated tag `phase-9`; code baseline `develop ae0b50c`, covering batch-9 AI compilation baseline (P9-S0..S6) and stage-8 slices 8-5, 8-4, 8-2-S1; 8-1, 8-3 and the rest of 8-2 stay frozen; the release branch passed full CI including the three-engine browser matrix.
+- **Release artifacts**: added [RELEASE_NOTES_PHASE_9](../process/RELEASE_NOTES_PHASE_9.md) and [SUPPORT_RUNBOOK_PHASE_9](../process/SUPPORT_RUNBOOK_PHASE_9.md) (3 synthetic drills and KI-2026-01..04 register); `RELEASE_READINESS`, `ROADMAP` and `NEXT_STAGE_PLAN` carry the phase-9 release record; ACR/VPAT reuses the phase-8 draft with external sign-off tracked under KI-2026-01.
+- **Compatibility notes**: project mode unchanged with no migration required; BOM `totals.total_volume_m3` is now the precise mesh-volume sum with the former bbox sum preserved as `total_bbox_volume_m3`; AI plans require preview and explicit Apply; new contour endpoint and `ContourLine` persistence.
+
+## [2026-12-25] — 8-2-S1 terrain contour extraction and persistence
+
+- **TIN contour kernel**: `crates/model/src/civil.rs` adds `TinModel::contours(interval, base_z)` and `ContourPolyline`: extracts levels `base_z + k×interval` strictly inside the TIN elevation range, linearly interpolates along triangle edges, stitches per-triangle segments across shared edges into open chains / closed loops, drops zero-length or degenerate segments, and sorts stably by first point. Invalid `interval`/`base_z` returns an error; it never re-triangulates or extrapolates outside the hull. Unit tests cover a plane, a hill and invalid parameters.
+- **Server endpoint**: adds `POST /api/terrain/{id}/contours` (modeler) with `{interval, base_z?}`; response `{terrain_id, interval, base_z, elevations, contour_count, point_count, created}`; each polyline is persisted as a `ContourLine` object (type 502, thin guide-tube geometry at the contour elevation) with `terrain_id`/`elevation`/`interval`/`contour_index`/`closed`/`points`/`point_count` properties. Batch creation is one undo/redo step and persists by default; missing or non-terrain ids return 404, invalid parameters 400, and no levels in range return a 200 empty result. `ROUTE_TABLE` and the write-path allowlist are synced.
+- **Tests and docs**: `crates/server/tests/civil.rs` covers extraction/properties/undo-redo/empty result/errors/persistence; DATA_MODEL §6.8, DOMAINS, ROADMAP (8-2-S1 delivered, Q7), NEXT_STAGE_PLAN and CHANGELOG are synced; 8-1, 8-3 and the rest of 8-2 stay frozen.
+
+## [2026-12-24] — 8-4 precise takeoff/mass properties (BOM mesh volume, surface area and mass)
+
+- **Precise geometric metrics**: `crates/model/src/geometry.rs` adds `mesh_metrics` (triangle-fan divergence-theorem volume + triangle area surface area, aligning face winding with vertex normals; invalid indices/empty meshes return None instead of fabricating), with unit tests.
+- **BOM extension**: rows from `GET /api/objects/{id}/bom` add `volume_m3`, `surface_area_m2`, `material_id`/`material_name`, `density_kg_m3` and `mass_kg`; catalog Component mm geometry is consistently scaled ×0.001 (bbox estimate also corrected to m³); material resolution prefers `object.material_id`, else resolves `default_material` through `catalog_ref` by ID/name; totals add `total_bbox_volume_m3`, `total_surface_area_m2` and `total_mass_kg` (provided only when every row with volume also has mass; otherwise null).
+- **Properties panel**: the BOM table adds a Mass kg column and shows precise volume/mass; the footer shows precise volume/mass versus the bbox estimate; `bbox_volume_m3` stays as a compatibility field.
+- **Tests and docs**: metrics unit tests in `crates/model/src/geometry.rs`; `crates/server/tests/bom.rs` covers precise volume/area/default S355 mass and custom-material total mass; e2e `bom.spec.ts` updated with a real component and new column/total assertions; ASSEMBLY §8, ROADMAP (8-4 ✅, Q7), NEXT_STAGE_PLAN, MODELER_HANDBOOK and CHANGELOG synced.
+
+## [2026-12-24] — Batch-9 closure review and 8-5 domain panel filters/domain-aware drag
+
+- **Batch-9 closure review**: added [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md) (zh/en) recording P9-S0..S6 delivery and verification, boundaries/non-goals and verdict; selectively unfroze the 8-5 domain-panel filters and domain-aware drag slice.
+- **Domain panel filters (8-5)**: the built-in component list in `DomainPanels` gains text search (name/category/tags/standard reference/param names) and a category select (`shared/domainFilter.ts`), filtered/total count, a no-match empty state and Clear filters; controls carry `aria-label` and visible focus.
+- **Domain-aware drag (8-5)**: `activeDomain` moved to the shared store and activated/toggled by ribbon switches; domain panel drag payloads carry `domain`; `ThreeViewer` accepts drops only for the current active domain, warns and creates nothing on mismatch (`shared/domainDrop.ts`); the `+` button remains the keyboard/touch alternative.
+- **Tests and docs**: unit tests `web/src/__tests__/domainFilters.test.ts` (filter/category/drop guard), e2e `web/e2e/domainFilters.spec.ts` (filter/empty/clear and drop match/reject); IA_SHELL §3.6, ROADMAP (8-5 ✅, Q7 update), NEXT_STAGE_PLAN, MODELER_HANDBOOK and CHANGELOG synced.
+
+## [2026-12-24] — P9-S6 multi-agent orchestration (batch-9 baseline complete)
+
+- **Domain agent routing**: `Orchestrator::detect_domains` detects building/civil/plant/mechanical domains from English/Chinese keywords in fixed order; 0 or 1 domain keeps single-pass parsing, while multi-domain requests fan out to dedicated domain agents.
+- **Scoped agent calls**: `PromptParser::parse_plan_for_agent` appends `[agent:<domain>]` plus domain instructions to the system prompt, returns only that domain's steps, and returns `{"steps":[]}` for an empty scope which is skipped during merging; the mock provider supports deterministic agent-scoped responses.
+- **Attribution and merging**: the five-agent merge flow defined in `AMIR_SPEC §3.4` lands; `plan.steps[].agent` records `building`/`civil`/`plant`/`mechanical`/`general`; conflict detection, ordering, validation and reference repair run on the merged set; `AiPlanPreview` shows the localised agent attribution.
+- **Tests and docs**: domain-detection tests in `orchestrator.rs`, agent-parse/empty-scope tests in `prompt_parser.rs`, cross-domain plan test in `crates/amir`, cross-domain execution assertions in `crates/server/tests/amir_plan.rs`, e2e `aiPlan.spec.ts` attribution; API/AMIR_SPEC/ROADMAP/NEXT_STAGE_PLAN/GETTING_STARTED/CHANGELOG synced (batch-9 baseline complete, closure review pending).
+
+## [2026-12-24] — P9-S5 reference auto-repair and re-validation (batch 9)
+
+- **Bounded deterministic reference repair**: before preview validation the server repairs references in AI plan commands (`crates/server/src/lib.rs`): `selected` resolves to `selected_ids[0]` for a single selection; reference fields (`object_id`/`parent_id`/`source_object_id`/`new_parent_id`/`target_object_id`/`from_id`/`to_id`/`child_id`) that are not existing IDs but uniquely match an object name (case-insensitive) resolve to that object ID; multiple selections or ambiguous names stay untouched and keep their issue.
+- **`plan.repairs[]` and re-validation**: records `{step, field, from, to, reason}` (`selected_ref` / `name_match`); the Omcom Validator runs again after repairs, and `can_apply` still requires zero issues; legacy `commands` are synced with the repaired references.
+- **Client selection context and notes**: `OmniPanel`/`AiChat` send current `selectedIds`; `AiPlanPreview` renders an accessible "References auto-corrected" section (localised reason + step/field/from→to) while keeping explicit Apply confirmation.
+- **Tests and docs**: `crates/server/tests/amir_plan.rs` covers selection resolution, unique-name match and multi-select no-guess; e2e `aiPlan.spec.ts` checks the UI repair note; AMIR_SPEC §3.5/§3.6, API reference, ROADMAP, NEXT_STAGE_PLAN and CHANGELOG synced (only multi-agent remains in batch 9).
+
+## [2026-12-24] — Q7 freeze decision and P9-S4 local guidance retrieval citations (batch 9)
+
+- **Q7 decision recorded**: stage-8 remainder (8-1 to 8-5) stays frozen until the batch-9 closure review, with only security/data-loss/regression fixes excepted; afterwards unfreeze slices by business value, evaluating 8-5 first. Synced `ROADMAP §5/§7.2/§7.3/§10` and `NEXT_STAGE_PLAN D1/D2`.
+- **Local guidance retrieval (P9-S4)**: added `fixtures/standards/omnim-engineering-guidance.md` (project-authored non-normative guidance, no external standard text) and `crates/amir/src/rag.rs`: deterministic in-process BM25-style lexical search (ASCII + Chinese keyword tokens, top 3, minimum score 2.0), no network or embedding service; matched clauses are injected into the prompt context as `[ID] title`; `AMIR_RAG=0|false|off` disables it.
+- **Citations and privacy boundary**: `AmirPlan.sources[]` returns `{id, title, source, snippet}`; `AiPlanPreview` adds an expandable Sources section labelled as non-normative local guidance; text is rendered escaped as untrusted content; no new telemetry or logs; `AMIR_RAG` documented in BUILDING/API/AMIR_SPEC §4.3.
+- **Tests**: `crates/amir/src/rag.rs` unit tests (English/CJK keywords, unrelated empty results, deterministic order, prompt context), AMIR RAG toggle test, `crates/server/tests/amir_plan.rs` server citation assertions, e2e `aiPlan.spec.ts` RAG citation/no auto-apply and `axe.spec.ts` light/dark audits.
+
+## [2026-12-24] — P9-S1..S3 AI plan preview, validation and human-in-the-loop (batch 9)
+
+- **Multi-step plan and preview (P9-S1)**: AMIR parses `{"steps":[...]}` multi-step LLM responses; each step carries summary, explanation, confidence, risk and commands; `/api/amir/translate` and `/api/amir/chat` return `plan` (`steps/confidence/risk/can_apply/requires_confirmation/warnings`); the mock provider now matches longest keys first and prefers the latest user input, with multi-step/low-confidence/missing-target fixtures; new Rust unit tests and `crates/server/tests/amir_plan.rs`.
+- **Preview-time validation (P9-S2)**: the server runs the Omcom Validator against the current project before responding and maps raw errors to stable issue codes (`not_found`, `unsupported_intent`, etc.) plus the original message; any issue sets `can_apply=false`; preview never mutates the model.
+- **Trusted apply and human-in-the-loop (P9-S3)**: added `web/src/shared/aiPlan.ts` and `AiPlanPreview`: AI responses no longer auto-execute and first show steps/risk/confidence/validation issues/warnings; after explicit confirmation, Apply plan posts commands to `/api/omcom` in order and aggregates warnings, with discard/applied/error states and zh/en dictionaries; `AiChat` synced; 4 unit tests + e2e `aiPlan.spec.ts`; the AI plan preview passes `axe.spec.ts` in both light and dark themes.
+- **Contract and docs**: AMIR_SPEC §3.1/3.2/3.5/§3.6 and the API reference updated; roadmap batch 9 status synced; next-stage mainline set to batch 9 AI compilation while the stage-8 remainder stays frozen under Q7.
+
+## [2026-12-24] — Phase 8 release close-out, release artifacts and next-stage preparation (G1 25/25 · G2 37/37 · G3 34/34)
+
+- **Phase-8 release and repository close-out**: `main b0bfb5f` merged `release/phase-8` and annotated tag `phase-8` was created/pushed; CI fixes synced to `develop` via PR #4 (`943b0aa`); merged task branches and the remote `release/phase-8` were deleted.
+- **Release-process artifacts**: per `RELEASE_CHECKLIST`, delivered the [phase-8 release notes](../process/RELEASE_NOTES_PHASE_8.md) (schema unchanged, no migration), [support runbook](../process/SUPPORT_RUNBOOK_PHASE_8.md) (3 synthetic drills and KI-2026-01..04 register) and [ACR/VPAT draft](../process/ACR_VPAT_PHASE_8_DRAFT.md); `RELEASE_READINESS` §6 marks the three artifacts ✅ with links, while external ACR/VPAT sign-off remains pending (KI-2026-01).
+- **Roadmap and next-stage preparation**: `ROADMAP` synced 7b ✅ and G1–G3 gate state, keeping the stage-8 remainder 🔀 and frozen pending decision (Q7); added [NEXT_STAGE_PLAN](NEXT_STAGE_PLAN.md) proposal listing carry-over items, candidate mainlines (suggesting batch 9 AI compilation closure, pending confirmation), initial candidate slices and decision list; no new code started.
+- **Doc cleanup**: removed entries already closed in phase-8 from the technical-debt ledger (hard-coded colours, hard-coded English scan, accessibility semantics, unemitted error codes, performance budgets missing from CI, no e2e/visual/performance baseline).
 
 ## [2026-11-27] — G1 close-out: selection gestures and leave guard (UI-INT-01 ✅ · UI-DAT-06 ✅ · G1 25/25)
 

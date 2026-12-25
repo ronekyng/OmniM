@@ -44,6 +44,12 @@ Given user input, extract:
 
 6. **confidence**: 0.0 to 1.0
 
+7. **Multi-step requests**: when the user asks for more than one distinct operation, return
+   {"steps": [ <intent object>, ... ]} where every step uses the same intent schema above and
+   includes its own `confidence` and optional `explanation`. Keep steps in execution order.
+   For a single operation, return one intent object as above. Never invent object IDs; use
+   "selected" only when the user refers to the current selection.
+
 Respond in JSON format only. No additional text outside the JSON object."#;
 
 /// 系统 Prompt：反向描述（模型 → 自然语言）
