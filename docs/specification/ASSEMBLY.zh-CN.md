@@ -3,7 +3,7 @@ title: "装配容器与子件（Assembly Container & Parts）"
 status: design
 last_updated: 2026-12-24
 applies_to: "proto/, crates/model, crates/omcom, crates/server, web/"
-evidence: "Phase-8 装配升级的设计契约；§8 补充 8-4 精确算量/质量属性（网格体积、表面积、材质密度与质量）"
+evidence: "Phase-8 装配升级的设计契约；§8 精确算量/质量属性已实现：crates/model/src/geometry.rs、crates/server/src/lib.rs、crates/server/tests/bom.rs、web/e2e/bom.spec.ts"
 ---
 # 装配容器与子件（Assembly Container & Parts）
 

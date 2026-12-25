@@ -774,13 +774,25 @@ export type BomRow = {
   component_def_id?: string | null;
   series_id?: string | null;
   bbox_volume_m3?: number | null;
+  volume_m3?: number | null;
+  surface_area_m2?: number | null;
+  material_id?: string | null;
+  material_name?: string | null;
+  density_kg_m3?: number | null;
+  mass_kg?: number | null;
 };
 
 export type BomResponse = {
   root_id: string;
   root_object_type: string;
   rows: BomRow[];
-  totals: { row_count: number; total_volume_m3: number };
+  totals: {
+    row_count: number;
+    total_volume_m3: number;
+    total_bbox_volume_m3: number;
+    total_surface_area_m2: number;
+    total_mass_kg?: number | null;
+  };
 };
 
 /** DATA_INTEGRITY §7 (UI-DAT-10): named snapshot metadata. */

@@ -1817,7 +1817,7 @@ async fn get_object(
         .ok_or(StatusCode::NOT_FOUND)
 }
 
-/// One BOM line: an instance with its source and (bbox-based) volume.
+/// One BOM line: an instance with its source, precise mesh metrics and mass.
 #[derive(Serialize)]
 struct BomRow {
     object_id: String,
@@ -1826,13 +1826,32 @@ struct BomRow {
     kind: String,
     component_def_id: Option<String>,
     series_id: Option<String>,
+    /// Backward-compatible bounding-box estimate (m³).
     bbox_volume_m3: Option<f64>,
+    /// Precise mesh volume (m³, P8-4) — null when geometry is absent/degenerate.
+    volume_m3: Option<f64>,
+    /// Mesh surface area (m²).
+    surface_area_m2: Option<f64>,
+    material_id: Option<String>,
+    material_name: Option<String>,
+    /// Effective material density (kg/m³, only when > 0).
+    density_kg_m3: Option<f64>,
+    /// Precise mass (kg) = volume_m3 × density_kg_m3 when both are available.
+    mass_kg: Option<f64>,
 }
 
 #[derive(Serialize)]
 struct BomTotals {
     row_count: usize,
+    /// Sum of precise `volume_m3` values (m³).
     total_volume_m3: f64,
+    /// Sum of bounding-box estimates (m³), kept for comparison.
+    total_bbox_volume_m3: f64,
+    /// Sum of mesh surface areas (m²).
+    total_surface_area_m2: f64,
+    /// Sum of row masses when at least one row has volume and every row with
+    /// volume also has mass; otherwise null (never hides missing density).
+    total_mass_kg: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -1845,7 +1864,46 @@ struct BomResponse {
     totals: BomTotals,
 }
 
-fn bom_row(obj: &omnim_model::OmniObject) -> BomRow {
+fn round_decimals(value: f64, decimals: i32) -> f64 {
+    let factor = 10_f64.powi(decimals);
+    (value * factor).round() / factor
+}
+
+/// Effective material for BOM mass (P8-4): object.material_id first, then the
+/// catalog default_material (by ID or case-insensitive name) from the project
+/// material store. Unknown defaults return None instead of guessing a density.
+fn resolve_object_material<'a>(
+    obj: &omnim_model::OmniObject,
+    project: &'a omnim_model::Project,
+) -> Option<&'a omnim_core::Material> {
+    if let Some(material_id) = &obj.material_id {
+        if let Some(material) = project.materials.get(material_id) {
+            return Some(material);
+        }
+    }
+    let catalog_ref = obj.catalog_ref.as_ref()?;
+    let default_material = {
+        let library = omnim_model::LIBRARY.read().ok()?;
+        let library = library.as_ref()?;
+        let def = library
+            .catalog
+            .get(&catalog_ref.component_def_id)
+            .or_else(|| library.catalog.find_by_name(&catalog_ref.component_def_id))?;
+        def.default_material.clone()
+    };
+    if default_material.is_empty() {
+        return None;
+    }
+    if let Some(material) = project.materials.get(&default_material) {
+        return Some(material);
+    }
+    project.materials.list().into_iter().find(|material| {
+        material.name.eq_ignore_ascii_case(&default_material)
+            || material.id.eq_ignore_ascii_case(&default_material)
+    })
+}
+
+fn bom_row(obj: &omnim_model::OmniObject, project: &omnim_model::Project) -> BomRow {
     let kind = if obj.catalog_ref.is_some() {
         "component"
     } else if obj.object_type == c::ObjectType::Part as i32 {
@@ -1853,17 +1911,52 @@ fn bom_row(obj: &omnim_model::OmniObject) -> BomRow {
     } else {
         "proxy"
     };
+    // Catalog Component geometry is authored in millimetres; convert to metres
+    // for both bbox and precise mesh metrics (other object types are metres).
+    let is_mm_catalog_component =
+        obj.catalog_ref.is_some() && obj.object_type == c::ObjectType::Component as i32;
+    let bbox_scale = if is_mm_catalog_component { 0.001 } else { 1.0 };
     let bbox_volume_m3 = obj.bbox().and_then(|bbox| {
         let (min, max) = (bbox.min.as_ref()?, bbox.max.as_ref()?);
-        let dx = (max.x - min.x).abs();
-        let dy = (max.y - min.y).abs();
-        let dz = (max.z - min.z).abs();
+        let dx = (max.x - min.x).abs() * bbox_scale;
+        let dy = (max.y - min.y).abs() * bbox_scale;
+        let dz = (max.z - min.z).abs() * bbox_scale;
         if dx <= 0.0 || dy <= 0.0 || dz <= 0.0 {
             None
         } else {
-            Some((dx * dy * dz * 1000.0).round() / 1000.0)
+            Some(round_decimals(dx * dy * dz, 6))
         }
     });
+
+    let metrics = obj
+        .geometry
+        .as_ref()
+        .and_then(omnim_model::geometry::geometry_to_mesh)
+        .map(|mut mesh| {
+            if is_mm_catalog_component {
+                mesh = omnim_model::geometry::scale_mesh(&mesh, 0.001);
+            }
+            omnim_model::geometry::mesh_metrics(&mesh)
+        })
+        .flatten();
+    // Terrain is a surface; its signed volume is not physically meaningful.
+    let is_surface_only = obj.object_type == c::ObjectType::TerrainModel as i32;
+    let volume_raw = metrics
+        .filter(|m| !is_surface_only && m.volume_m3 > 1e-9)
+        .map(|m| m.volume_m3);
+    let surface_raw = metrics
+        .map(|m| m.surface_area_m2)
+        .filter(|area| *area > 1e-12);
+
+    let material = resolve_object_material(obj, project);
+    let density_raw = material
+        .map(|m| m.density)
+        .filter(|density| density.is_finite() && *density > 0.0);
+    let mass_raw = match (volume_raw, density_raw) {
+        (Some(volume), Some(density)) => Some(volume * density),
+        _ => None,
+    };
+
     BomRow {
         object_id: obj.id.clone(),
         name: obj.name.clone(),
@@ -1872,12 +1965,17 @@ fn bom_row(obj: &omnim_model::OmniObject) -> BomRow {
         component_def_id: obj.catalog_ref.as_ref().map(|r| r.component_def_id.clone()),
         series_id: obj.catalog_ref.as_ref().map(|r| r.series_id.clone()),
         bbox_volume_m3,
+        volume_m3: volume_raw.map(|v| round_decimals(v, 6)),
+        surface_area_m2: surface_raw.map(|a| round_decimals(a, 6)),
+        material_id: material.map(|m| m.id.clone()),
+        material_name: material.map(|m| m.name.clone()),
+        density_kg_m3: density_raw.map(|d| round_decimals(d, 3)),
+        mass_kg: mass_raw.map(|m| round_decimals(m, 3)),
     }
 }
 
-/// `GET /api/objects/{id}/bom` — Phase 8-4 (ASSEMBLY §1): BOM/quantity rows
-/// for an Assembly subtree. A leaf returns itself; a container returns its
-/// descendants (the container has no geometry of its own).
+/// `GET /api/objects/{id}/bom` — Phase 8-4 (ASSEMBLY §1/§8): BOM/quantity rows
+/// for an Assembly subtree with precise mesh volume/area and material mass.
 async fn object_bom(
     State(state): State<SharedState>,
     Path(id): Path<String>,
@@ -1898,13 +1996,30 @@ async fn object_bom(
             .collect();
         while let Some(obj) = stack.pop() {
             stack.extend(p.objects.children_of(&obj.id).iter().map(|o| (*o).clone()));
-            rows.push(bom_row(&obj));
+            rows.push(bom_row(&obj, &p));
         }
     } else {
-        rows.push(bom_row(&root));
+        rows.push(bom_row(&root, &p));
     }
-    let total_volume_m3 =
-        (rows.iter().filter_map(|r| r.bbox_volume_m3).sum::<f64>() * 1000.0).round() / 1000.0;
+    let total_volume_m3 = round_decimals(rows.iter().filter_map(|r| r.volume_m3).sum::<f64>(), 6);
+    let total_bbox_volume_m3 =
+        round_decimals(rows.iter().filter_map(|r| r.bbox_volume_m3).sum::<f64>(), 6);
+    let total_surface_area_m2 = round_decimals(
+        rows.iter().filter_map(|r| r.surface_area_m2).sum::<f64>(),
+        6,
+    );
+    let has_volume = rows.iter().any(|r| r.volume_m3.is_some());
+    let all_volume_rows_have_mass = rows
+        .iter()
+        .all(|r| r.volume_m3.is_none() || r.mass_kg.is_some());
+    let total_mass_kg = if has_volume && all_volume_rows_have_mass {
+        Some(round_decimals(
+            rows.iter().filter_map(|r| r.mass_kg).sum::<f64>(),
+            3,
+        ))
+    } else {
+        None
+    };
     rows.sort_by(|a, b| a.object_type.cmp(&b.object_type).then(a.name.cmp(&b.name)));
     let row_count = rows.len();
     Ok(Json(BomResponse {
@@ -1914,6 +2029,9 @@ async fn object_bom(
         totals: BomTotals {
             row_count,
             total_volume_m3,
+            total_bbox_volume_m3,
+            total_surface_area_m2,
+            total_mass_kg,
         },
     }))
 }

@@ -22,6 +22,13 @@ evidence: "audited against code 2026-10-27"
 
 ---
 
+## [2026-12-24] — 8-4 精确算量/质量属性（BOM 网格体积、表面积与质量）
+
+- **精确几何度量**：`crates/model/src/geometry.rs` 新增 `mesh_metrics`（三角扇散度定理体积 + 三角面积表面积，按顶点法线对齐面朝向；非法索引/空网格返回 None 不伪造），附单测。
+- **BOM 扩展**：`GET /api/objects/{id}/bom` 行新增 `volume_m3`、`surface_area_m2`、`material_id`/`material_name`、`density_kg_m3`、`mass_kg`；目录 Component 的 mm 几何统一 ×0.001 换算（bbox 估算一并修正为 m³）；材质解析优先 `object.material_id`，否则经 `catalog_ref` 的 `default_material` 按 ID/名称解析；totals 新增 `total_bbox_volume_m3`、`total_surface_area_m2`、`total_mass_kg`（仅当所有有体积行均有质量时给值，否则 null）。
+- **属性面板**：BOM 表新增“质量 kg”列并展示精确体积/质量；footer 显示精确体积/质量与包围盒估算对比；保留 `bbox_volume_m3` 兼容字段。
+- **测试与文档**：`crates/model/src/geometry.rs` 度量单测；`crates/server/tests/bom.rs` 覆盖精确体积/表面积/默认材质 S355 质量、自定义材质赋值后总质量；e2e `bom.spec.ts` 更新真实构件 + 新列/合计断言；ASSEMBLY §8、ROADMAP（8-4 ✅、Q7）、NEXT_STAGE_PLAN、MODELER_HANDBOOK、CHANGELOG 同步。
+
 ## [2026-12-24] — 批次 9 收口评审与 8-5 领域面板筛选/领域感知拖拽
 
 - **批次 9 收口评审**：新增 [PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.zh-CN.md)（中英）记录 P9-S0..S6 交付与验证、边界与非目标、结论；定向解冻 8-5 领域面板筛选与领域感知拖拽切片。

@@ -3,7 +3,7 @@ title: "Assembly Container & Parts (装配容器与子件)"
 status: design
 last_updated: 2026-12-24
 applies_to: "proto/, crates/model, crates/omcom, crates/server, web/"
-evidence: "design contract for the Phase-8 assembly upgrade; §8 adds the 8-4 precise takeoff/mass properties slice (mesh volume, surface area, material density and mass)"
+evidence: "design contract for the Phase-8 assembly upgrade; §8 precise takeoff/mass properties implemented in crates/model/src/geometry.rs, crates/server/src/lib.rs, crates/server/tests/bom.rs, web/e2e/bom.spec.ts"
 ---
 # Assembly Container & Parts (装配容器与子件)
 
