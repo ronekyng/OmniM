@@ -58,8 +58,16 @@ test('domain panel filters components by search and category with clear action',
 
 test('viewport rejects a drop from a different domain and accepts a matching one', async ({ page }) => {
   test.setTimeout(120_000);
+  // Wait for the sample scene mesh + camera fit before synthesizing drops; the
+  // drop handler raycasts against z=0 through the current camera matrix.
+  const meshLoaded = page.waitForResponse(
+    (resp) => resp.url().includes('/api/mesh') && resp.ok(),
+    { timeout: 20_000 },
+  );
   await openSample(page);
+  await meshLoaded;
   await expect(page.locator('.three-viewer canvas').first()).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(400);
 
   const statsBefore: { object_count: number } = await (await page.request.get('http://127.0.0.1:3100/api/stats')).json();
   const dropOnViewer = async (payload: Record<string, unknown>) => {

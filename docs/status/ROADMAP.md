@@ -129,7 +129,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 | 8-1 Building: full IFC element coverage, MEP, quantities | 🔀 | Kernel ✅ | Frame variants (leaves/mullions), sill/lintel and the openings schedule delivered (Phase 8-1); host not re-cut, full IFC/MEP element set outstanding |
 | 8-2 Civil: terrain fitting, earthwork, alignment/profile | 🔀 | Kernel ✅ | TIN fitting + elevation query + grid earthwork + full-alignment bridges/tunnels delivered (Phase 8-2); persistent alignment/profile objects and contours not started |
 | 8-3 Plant: branch piping, P&ID | 🔀 | Pipe routing ✅ | Branches (tee + branch pipe) delivered (Phase 8-3); fitting feature templates, element series and P&ID uncovered |
-| 8-4 Mechanical: BOM, quantities, kinematic joints | 🔀 | Assembly container ✅ | BOM/quantities and motion joints delivered (§9); quantities are bbox-based estimates only — precise takeoff/mass properties not started |
+| 8-4 Mechanical: BOM, quantities, kinematic joints | 🔀 | Assembly container ✅ | BOM/quantities and motion joints delivered (§9); after 8-5 the "precise takeoff/mass properties" slice (mesh volume/surface area/material density and mass) was selectively unfrozen on 2026-12-24 |
 | 8-5 Frontend: domain panels, filters, domain-aware drag-to-place | ✅ | **7b G2** | Domain panels open and read domain endpoints (mechanical = joints, building = doors/windows schedule); built-in search/category filters with count, empty state and clear; drag payload carries domain and drops require matching active domain; `activeDomain` shared store (delivered 2026-12-24) |
 
 ### 5.3 Dependency on 7b
@@ -148,7 +148,7 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 - **10 Cloud & collaboration 🔀 (subset only)**: REST + JSON files delivered; database, version history, WebSocket and collaboration not implemented.
 - **12 Analysis & ecosystem 📅**: structural analysis, clash, quantities, cost and plugins not started.
 
-**Next-stage preparation:** mainline A (batch 9 AI compilation) passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); the selectively unfrozen 8-5 domain-panel filters and domain-aware drag slice is delivered (8-5 ✅); 8-1 to 8-4 stay frozen for later evaluation.
+**Next-stage preparation:** mainline A (batch 9 AI compilation) passed its closure review ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)); 8-5 is delivered (✅); after 8-5 the 8-4 "precise takeoff/mass properties" slice is selectively unfrozen; 8-1 to 8-3 and the rest of 8-4 stay frozen.
 
 ## 7. Dependencies, Parallelism, and Freeze Rules
 
@@ -164,15 +164,16 @@ Evidence: [CAPABILITY_MATRIX](../CAPABILITY_MATRIX.md), [CHANGELOG](CHANGELOG.md
 1. **One writing stream per file domain at a time.** `web/src/` belongs to 7b; `crates/` belongs to the backend stream.
 2. Cross-stream changes land the contract first, then the code.
 3. New UI must use the panel registry, semantic tokens, `t(key)` and the unified command registry; bypassing them is booked as new debt.
-4. 7b closed with phase-8; batch 9 passed its closure review and 8-5 is delivered; 8-1 to 8-4 stay frozen under §7.3.
+4. 7b closed with phase-8; batch 9 passed its closure review and 8-5 is delivered; after 8-5 the 8-4 precise takeoff/mass properties slice is selectively unfrozen; 8-1 to 8-3 and the rest of 8-4 stay frozen under §7.3.
 
 ### 7.3 Current Freeze & Exceptions
 
-> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **updated 2026-12-24: the batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)) and the 8-5 domain-panel filters and domain-aware drag slice is delivered (8-5 ✅); 8-1 to 8-4 stay frozen, with only security/data-loss/regression fixes excepted for later business-value evaluation.**
+> phase-8 (`main b0bfb5f` / tag `phase-8`) is released and 7b is closed; **updated 2026-12-24: the batch-9 closure review is complete ([PHASE_9_CLOSURE_REVIEW](PHASE_9_CLOSURE_REVIEW.md)) and 8-5 is delivered (✅); after 8-5, the 8-4 "precise takeoff/mass properties" slice is selectively unfrozen; 8-1 to 8-3 and the rest of 8-4 stay frozen, with only security/data-loss/regression fixes excepted for later business-value evaluation.**
 
 | Frozen | Exception |
 |---|---|
-| New features in 8-1 to 8-4 | Regression fixes for already-delivered capabilities |
+| New features in 8-1 to 8-3 | Regression fixes for already-delivered capabilities |
+| Remaining 8-4 scope (only the precise takeoff/mass properties slice is unfrozen) | — |
 | New object types, new REST routes | Security or data-loss fixes |
 
 **Closed regression fixes (not 8-1 feature work):**
@@ -219,7 +220,7 @@ The text DSL is not a non-goal; it is batch 1's undelivered item, waiting on [RF
 | Q4 | Is 7b's engineering exit confirmed as G1+G2, with G3 at release? | Product | 7b / G2 |
 | Q5 | Do storey view, section, measure and 8-5 domain panels get requirement IDs? | Product / frontend | G1 / G2 |
 | Q6 | Should hard-coded English UI strings be scanned too? | Frontend | G2 |
-| Q7 | Decided (2026-12-24): batch-9 closure review complete; 8-5 delivered; 8-1 to 8-4 stay frozen for later business-value evaluation | Tech lead / Product | 7b / 8 |
+| Q7 | Decided (2026-12-24): batch-9 closure review complete; 8-5 delivered; selectively unfreeze the 8-4 "precise takeoff/mass properties" slice; 8-1 to 8-3 and the rest of 8-4 stay frozen | Tech lead / Product | 7b / 8 |
 
 ## 11. Maintenance Rules
 
